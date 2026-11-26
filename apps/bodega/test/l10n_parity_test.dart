@@ -25,6 +25,7 @@ const _sameInBothLanguages = {
   'General',
   // Brand and product names the app shows.
   'Apple',
+  'ARM64',
   'AreWeAntiCheatYet',
   'AVX',
   'Bodega',
