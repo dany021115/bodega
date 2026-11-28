@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:engine/engine.dart';
@@ -71,4 +72,86 @@ void main() {
       expect(alive(pidOf(logB)), isTrue, reason: 'the other run stays alive');
     },
   );
+
+  File exitFile(String log) =>
+      File(log.replaceFirst(RegExp(r'\.log$'), '.exit'));
+
+  group('a run that is stopped ends', () {
+    test(
+      'stopApp kills the shell that writes .exit, so it writes it',
+      () async {
+        final log = await fakeRun('blur.exe', '2026-01-01T00-00-00');
+        final ended = exitOf(log);
+        await stopApp(log);
+        expect(await ended.timeout(const Duration(seconds: 2)), 143);
+        expect(File(log).readAsStringSync(), contains('# exit=143'));
+      },
+    );
+
+    test('an exit code the run did write stays', () async {
+      final log = await fakeRun('blur.exe', '2026-01-01T00-00-00');
+      exitFile(log).writeAsStringSync('7\n');
+      await stopApp(log);
+      expect(await exitOf(log), 7);
+    });
+
+    test('a code the shell writes while it is stopped stays', () async {
+      final log = '$home/bottles/demo/logs/2026-01-01T00-00-00-a.log';
+      File(log).writeAsStringSync('');
+      final process = await Process.start('/bin/sh', [
+        '-c',
+        r'trap "echo 5 >\"$2\"; exit 5" TERM; sleep 60 & wait',
+        'bodega',
+        log,
+        exitFile(log).path,
+      ], mode: ProcessStartMode.detached);
+      groups.add(
+        int.parse(
+          (Process.runSync('ps', ['-o', 'pgid=', '-p', '${process.pid}']).stdout
+                  as String)
+              .trim(),
+        ),
+      );
+      File(log.replaceFirst(RegExp(r'\.log$'), '.pid'))
+          .writeAsStringSync('${process.pid}\na.exe\n');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await stopApp(log);
+      expect(await exitOf(log), 5);
+      expect(File(log).readAsStringSync(), isNot(contains('143')));
+    });
+
+    test('a run killed from outside Bodega ends too', () async {
+      final log = await fakeRun('blur.exe', '2026-01-01T00-00-00');
+      final ended = exitOf(log);
+      Process.runSync('kill', ['-KILL', '--', '-${groups.single}']);
+      expect(await ended.timeout(const Duration(seconds: 8)), 137);
+    });
+
+    test('Stop on a run that already died ends it', () async {
+      final log = await fakeRun('blur.exe', '2026-01-01T00-00-00');
+      Process.runSync('kill', ['-KILL', '--', '-${groups.single}']);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await stopApp(log);
+      expect(await exitOf(log).timeout(const Duration(seconds: 1)), 137);
+    });
+
+    test('a live run never ends by itself', () async {
+      final log = await fakeRun('blur.exe', '2026-01-01T00-00-00');
+      await expectLater(
+        exitOf(log).timeout(const Duration(seconds: 7)),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(exitFile(log).existsSync(), isFalse);
+    });
+
+    test('a run without a .pid yet is waited for', () async {
+      final log = '$home/bottles/demo/logs/2026-01-01T00-00-00-reg.log';
+      File(log).writeAsStringSync('');
+      await expectLater(
+        exitOf(log).timeout(const Duration(seconds: 6)),
+        throwsA(isA<TimeoutException>()),
+      );
+      exitFile(log).writeAsStringSync('0\n');
+    });
+  });
 }

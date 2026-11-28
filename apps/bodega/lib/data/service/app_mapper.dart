@@ -9,17 +9,24 @@ List<LibraryApp> libraryApps(String home, List<InstalledApp> apps) {
   bool nativeEngine(String bottle) =>
       native[bottle] ??= bottleRuntime(home, bottle) == RuntimeKind.mach9;
   return [
-    for (final app in apps)
+    for (final (app, edit) in [
+      for (final app in apps) (app, appEdit(home, app.bottle, app.key)),
+    ])
       LibraryApp(
         bottle: app.bottle,
         key: app.key,
         id: app.id,
-        title: app.title,
+        title: edit.title ?? app.title,
+        ownTitle: app.title,
         exe: app.exe.startsWith('/')
             ? app.exe
             : 'C:\\${app.exe.replaceAll('/', r'\')}',
-        args: app.args,
+        args: editedArgs(app, edit),
+        editableArgs: edit.args ?? ownArgs(app),
+        ownArgs: ownArgs(app),
+        env: edit.env,
         iconPath: appIcon(home, app),
+        customIcon: edit.icon != null,
         inLibrary: app.inLibrary,
         hud: app.hud,
         nativeEngine: nativeEngine(app.bottle),

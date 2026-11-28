@@ -323,6 +323,13 @@ class MacPlatform extends HostPlatform {
       _ensureGamepads(home, name);
 
   @override
+  String? externalVolume(String path) {
+    if (!path.startsWith('/Volumes/')) return null;
+    final mount = Process.runSync('/sbin/mount', const []);
+    return mount.exitCode == 0 ? volumeIn('${mount.stdout}', path) : null;
+  }
+
+  @override
   bool mainDisplayHiDpi() => _mainDisplayHiDpi();
 
   @override

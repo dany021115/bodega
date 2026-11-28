@@ -3,6 +3,7 @@ import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/presentation/bottles/new_bottle_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/run_options_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/bottle_tag.dart';
+import 'package:bodega/app/presentation/library/widgets/edit_app_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/native_options_dialog.dart';
 import 'package:bodega/app/shared/graphics_of.dart';
 import 'package:bodega/app/shared/text/backend_text.dart';
@@ -65,6 +66,8 @@ class _LibraryPageState extends State<LibraryPage> {
     switch (action) {
       case AppMenuAction.open:
         bloc.add(LibraryEvent.open(app.bottle, app.key));
+      case AppMenuAction.edit:
+        await showEditApp(anchor, app);
       case AppMenuAction.options:
         // The graphics layers installed are a bottle's, not the library's.
         (await bottles.detail(app.bottle)).match(failed, (detail) {
@@ -76,6 +79,7 @@ class _LibraryPageState extends State<LibraryPage> {
             runtime: detail.runtime,
             program: app.exe,
             args: app.args,
+            env: app.env,
             title: app.title,
           );
         });

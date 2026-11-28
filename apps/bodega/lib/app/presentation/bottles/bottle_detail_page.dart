@@ -10,6 +10,7 @@ import 'package:bodega/app/presentation/bottles/widgets/bottle_column.dart';
 import 'package:bodega/app/presentation/bottles/widgets/bottle_empty_apps.dart';
 import 'package:bodega/app/presentation/bottles/widgets/library_toggle.dart';
 import 'package:bodega/app/presentation/bottles/widgets/run_options_dialog.dart';
+import 'package:bodega/app/presentation/library/widgets/edit_app_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/native_options_dialog.dart';
 import 'package:bodega/app/router.dart';
 import 'package:bodega/app/shared/graphics_of.dart';
@@ -95,6 +96,8 @@ class BottleDetailView extends StatelessWidget {
     switch (action) {
       case AppMenuAction.open:
         anchor.read<LibraryBloc>().add(LibraryEvent.open(detail.name, app.key));
+      case AppMenuAction.edit:
+        await showEditApp(anchor, app);
       case AppMenuAction.options:
         showRunOptions(
           anchor,
@@ -103,6 +106,7 @@ class BottleDetailView extends StatelessWidget {
           runtime: detail.runtime,
           program: app.exe,
           args: app.args,
+          env: app.env,
           title: app.title,
         );
       case AppMenuAction.hud:

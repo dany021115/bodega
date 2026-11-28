@@ -18,6 +18,8 @@ part 'backends.dart';
 part 'catalog.dart';
 part 'cli.dart';
 part 'dependencies.dart';
+part 'drives.dart';
+part 'edits.dart';
 part 'english.dart';
 part 'failures.dart';
 part 'fixes.dart';
@@ -399,6 +401,8 @@ Future<String> _launchIn(
       ...await _syncRetina(home, name, dir, rt, settings.retina),
       if (mach9) ...await _syncGamepads(home, name, dir, rt),
     ],
+    // VD2: also before the session, which lists its drives as it boots.
+    if (program.contains('/')) ...await _syncVolumeDrive(rt, dir, exe),
   ];
   // The HUD saved for the program, or else asked for by this launch.
   final hudOn = hud || (settings.programs[key]?.hud ?? false);
@@ -690,10 +694,15 @@ String? _serverRuntime(String home, String dir) {
 /// renames into place (R14).
 Future<int> exitOf(String log) async {
   final exitFile = File(log.replaceFirst(RegExp(r'\.log$'), '.exit'));
-  // ponytail: no timeout; if the shell dies by SIGKILL there is no .exit and
-  // `bodega run` waits until Ctrl-C.
-  while (!exitFile.existsSync()) {
+  // A shell that was killed writes no .exit: every 5 s, whether it still runs,
+  // and again a moment later, in case it was just writing it.
+  var died = false;
+  for (var tick = 1; !exitFile.existsSync(); tick++) {
     await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!died && tick % 20 != 0) continue;
+    final gone = _runDied(log);
+    if (died && gone) _markExit(log, 137);
+    died = gone;
   }
   return int.parse(exitFile.readAsStringSync().trim());
 }

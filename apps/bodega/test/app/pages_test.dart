@@ -11,6 +11,7 @@ import 'package:bodega/app/bloc/backends/backends_bloc.dart';
 import 'package:bodega/app/bloc/bottle_detail/bottle_detail_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
+import 'package:bodega/app/bloc/edit_app/edit_app_bloc.dart';
 import 'package:bodega/app/bloc/gamepads/gamepads_bloc.dart';
 import 'package:bodega/app/bloc/install/install_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
@@ -36,6 +37,7 @@ import 'package:bodega/app/presentation/games/game_detail_page.dart';
 import 'package:bodega/app/presentation/games/games_page.dart';
 import 'package:bodega/app/presentation/library/library_page.dart';
 import 'package:bodega/app/presentation/library/widgets/bottle_tag.dart';
+import 'package:bodega/app/presentation/library/widgets/edit_app_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/native_options_dialog.dart';
 import 'package:bodega/app/shared/widgets/language_menu.dart';
 import 'package:bodega/app/presentation/setup/setup_page.dart';
@@ -77,6 +79,7 @@ import 'package:bodega/domain/entities/runtime_info.dart';
 import 'package:bodega/domain/entities/runtime_kind.dart';
 import 'package:bodega/domain/entities/switch_game.dart';
 import 'package:bodega/domain/entities/switch_status.dart';
+import 'package:bodega/domain/repository/bottle_repository.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
 import 'package:bodega/domain/entities/dependency.dart';
@@ -120,6 +123,8 @@ class _MockSections extends MockBloc<SectionsEvent, SectionsState>
 
 class _MockViewMode extends MockBloc<ViewModeEvent, ViewModeState>
     implements ViewModeBloc {}
+
+class _MockBottleRepository extends Mock implements BottleRepository {}
 
 class _MockRunOptions extends MockBloc<RunOptionsEvent, RunOptionsState>
     implements RunOptionsBloc {}
@@ -1787,6 +1792,29 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => bottle.add(const BottleDetailEvent.moveToNative()))
           .called(1);
+    });
+
+    testWidgets('AE7 every app can be edited from its menu', (tester) async {
+      final app = LibraryApp(
+        bottle: _longName,
+        key: 'g/setup.exe',
+        id: 'custom',
+        title: 'setup',
+        ownTitle: 'setup',
+        env: const {'A': '1'},
+      );
+      showBottle(_bottle(apps: [app]));
+      getIt.registerFactory<EditAppBloc>(
+        () => EditAppBloc(_MockBottleRepository()),
+      );
+      addTearDown(() => getIt.unregister<EditAppBloc>());
+      await pump(tester, 1150, bottleView(), height: 1200);
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.appMenuEdit));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditAppDialog), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'A=1'), findsOneWidget);
     });
 
     testWidgets('PA2 a Native app has its options in the menu', (tester) async {

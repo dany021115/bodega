@@ -291,8 +291,6 @@ class LibraryBloc extends Bloc<LibraryEvent, LibraryState> {
 
   /// A launched app stays open until its first process is gone and then the
   /// last one: Steam restarting itself exits with 42 while the bottle lives on.
-  // ponytail: if the launch script dies by SIGKILL there is no exit file, and
-  // it stays open until Bodega is reopened.
   Future<void> _follow(String bottle, String log) async {
     await _repository.firstExit(log);
     await _repository.waitBottle(bottle);

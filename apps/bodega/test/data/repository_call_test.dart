@@ -228,6 +228,10 @@ void main() {
       ),
       (const engine.CrossOverCopy(), const AppError.crossOverCopy()),
       (
+        const engine.BadChoice(engine.ChoiceKind.icon, '/me/a.txt'),
+        const AppError.badPicture('/me/a.txt'),
+      ),
+      (
         const engine.MountFailed('/d/GPTK.dmg', 'hdiutil: attach failed'),
         const AppError.mountFailed('/d/GPTK.dmg'),
       ),

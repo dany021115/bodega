@@ -6,6 +6,7 @@ sealed class RunOptionsEvent with _$RunOptionsEvent {
     required String bottle,
     @Default('') String program,
     @Default('') String args,
+    @Default('') String env,
     @Default('') String title,
   }) = RunOptionsStartEvent;
 

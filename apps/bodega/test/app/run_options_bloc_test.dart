@@ -165,4 +165,24 @@ void main() {
       const AppError.badEnvLine(3, '1A=2'),
     );
   });
+
+  blocTest<RunOptionsBloc, RunOptionsState>(
+    'AE10 starts with the variables of the app',
+    build: () => RunOptionsBloc(repository),
+    act: (bloc) => bloc.add(
+      const RunOptionsEvent.start(bottle: 'steam', program: 'a', env: 'A=1'),
+    ),
+    verify: (bloc) => expect(bloc.state.env, 'A=1'),
+  );
+
+  test('joinArgs is what splitArgs reads back', () {
+    const args = ['-one', 'two three', '', 'tab\there'];
+    expect(joinArgs(args), '-one "two three" "" "tab\there"');
+    expect(splitArgs(joinArgs(args)), args);
+  });
+
+  test('joinEnv is what parseEnv reads back', () {
+    const env = {'A': '1', 'B': 'x=y z', 'C': ''};
+    expect(parseEnv(joinEnv(env)).toNullable(), env);
+  });
 }

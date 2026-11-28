@@ -1,0 +1,171 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:bodega/app/bloc/edit_app/edit_app_bloc.dart';
+import 'package:bodega/app/bloc/library/library_bloc.dart';
+import 'package:bodega/app/presentation/library/widgets/edit_app_dialog.dart';
+import 'package:bodega/app/shared/widgets/app_icon.dart';
+import 'package:bodega/domain/entities/app_changes.dart';
+import 'package:bodega/domain/entities/app_error.dart';
+import 'package:bodega/domain/entities/library_app.dart';
+import 'package:bodega/domain/repository/bottle_repository.dart';
+import 'package:bodega/l10n/l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../support/pump.dart';
+
+class _MockBottles extends Mock implements BottleRepository {}
+
+class _MockLibrary extends MockBloc<LibraryEvent, LibraryState>
+    implements LibraryBloc {}
+
+const _app = LibraryApp(
+  bottle: 'games',
+  key: 'g/setup.exe',
+  id: 'custom',
+  title: 'Mine',
+  ownTitle: 'setup',
+  editableArgs: ['-a'],
+  ownArgs: ['-own'],
+  env: {'A': '1'},
+  iconPath: '/nowhere/edit-1.png',
+  customIcon: true,
+);
+
+void main() {
+  final en = lookupAppL10n(const Locale('en'));
+  late _MockBottles repository;
+  late _MockLibrary library;
+  late EditAppBloc bloc;
+
+  setUpAll(() {
+    registerFallbackValue(const AppChanges(title: ''));
+    registerFallbackValue(const LibraryEvent.load());
+  });
+
+  setUp(() {
+    repository = _MockBottles();
+    library = _MockLibrary();
+    when(() => repository.editApp(any(), any(), any()))
+        .thenAnswer((_) async => right(unit));
+  });
+
+  Future<void> pump(WidgetTester tester, {double width = 1100}) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 700);
+    addTearDown(tester.view.reset);
+    bloc = EditAppBloc(repository)..add(const EditAppEvent.start(_app));
+    await tester.pumpWidget(
+      wrapApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => MultiBlocProvider(
+                providers: [
+                  BlocProvider<LibraryBloc>.value(value: library),
+                  BlocProvider<EditAppBloc>.value(value: bloc),
+                ],
+                child: const EditAppDialog(),
+              ),
+            ),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+  }
+
+  Finder field(String label) => find.widgetWithText(TextField, label);
+  String text(WidgetTester tester, String label) =>
+      tester.widget<TextField>(field(label)).controller!.text;
+
+  testWidgets('shows what the app has, and fits a narrow window', (
+    tester,
+  ) async {
+    await pump(tester, width: 420);
+    expect(tester.takeException(), isNull);
+    expect(text(tester, en.editAppName), 'Mine');
+    expect(text(tester, en.runOptionsArgs), '-a');
+    expect(text(tester, en.runOptionsEnv), 'A=1');
+  });
+
+  testWidgets('saves what was typed, reloads the library and closes', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.enterText(field(en.editAppName), 'Black Ops 2');
+    await tester.enterText(field(en.runOptionsArgs), '-w 1');
+    await tester.enterText(field(en.runOptionsEnv), 'B=2');
+    await tester.tap(find.text(en.commonSave));
+    await tester.pumpAndSettle();
+    verify(
+      () => repository.editApp(
+        'games',
+        'g/setup.exe',
+        const AppChanges(
+          title: 'Black Ops 2',
+          args: ['-w', '1'],
+          env: {'B': '2'},
+        ),
+      ),
+    ).called(1);
+    verify(() => library.add(const LibraryEvent.load())).called(1);
+    expect(find.byType(EditAppDialog), findsNothing);
+  });
+
+  testWidgets('cancel saves nothing', (tester) async {
+    await pump(tester);
+    await tester.enterText(field(en.editAppName), 'Other');
+    await tester.tap(find.text(en.commonCancel));
+    await tester.pumpAndSettle();
+    verifyNever(() => repository.editApp(any(), any(), any()));
+    verifyNever(() => library.add(any()));
+    expect(find.byType(EditAppDialog), findsNothing);
+  });
+
+  testWidgets('restore defaults fills the fields', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text(en.editAppRestore));
+    await tester.pumpAndSettle();
+    expect(text(tester, en.editAppName), 'setup');
+    expect(text(tester, en.runOptionsArgs), '-own');
+    expect(text(tester, en.runOptionsEnv), '');
+    expect(tester.widget<AppIcon>(find.byType(AppIcon)).iconPath, isNull);
+    verifyNever(() => repository.editApp(any(), any(), any()));
+  });
+
+  testWidgets('its own icon can come back only if another was chosen', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text(en.editAppOwnPicture));
+    await tester.pumpAndSettle();
+    expect(find.text(en.editAppOwnPicture), findsNothing);
+    expect(tester.widget<AppIcon>(find.byType(AppIcon)).iconPath, isNull);
+    await tester.tap(find.text(en.commonSave));
+    await tester.pumpAndSettle();
+    final changes =
+        verify(() => repository.editApp(any(), any(), captureAny()))
+                .captured
+                .single
+            as AppChanges;
+    expect(changes.resetIcon, isTrue);
+    expect(changes.icon, isNull);
+  });
+
+  testWidgets('AE9 an error stays in the dialog', (tester) async {
+    when(() => repository.editApp(any(), any(), any()))
+        .thenAnswer((_) async => left(const AppError.badPicture('/me/a.txt')));
+    await pump(tester);
+    await tester.tap(find.text(en.commonSave));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditAppDialog), findsOneWidget);
+    expect(find.text(en.errBadPicture('/me/a.txt')), findsOneWidget);
+    verifyNever(() => library.add(any()));
+  });
+}

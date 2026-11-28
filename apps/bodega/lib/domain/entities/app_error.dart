@@ -71,6 +71,10 @@ sealed class AppError with _$AppError implements Exception {
   const factory AppError.badEnvLine(int line, String text, {String? detail}) =
       BadEnvLineError;
 
+  /// The file at [path] is no picture Bodega can use for an app (AE9).
+  const factory AppError.badPicture(String path, {String? detail}) =
+      BadPictureError;
+
   // The runtime, backends and D3DMetal.
   const factory AppError.noRuntime({String? detail}) = NoRuntimeError;
 

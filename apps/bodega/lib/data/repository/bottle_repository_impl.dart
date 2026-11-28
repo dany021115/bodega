@@ -7,6 +7,7 @@ import 'package:bodega/data/service/app_mapper.dart';
 import 'package:bodega/data/service/code_mapper.dart';
 import 'package:bodega/data/service/engine_home.dart';
 import 'package:bodega/data/service/repository_call.dart';
+import 'package:bodega/domain/entities/app_changes.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/bottle.dart';
 import 'package:bodega/domain/entities/bottle_detail.dart';
@@ -122,6 +123,28 @@ class BottleRepositoryImpl implements BottleRepository {
         await engine.removeBottle(_home.path, name);
         return unit;
       });
+
+  @override
+  Future<Either<AppError, Unit>> editApp(
+    String name,
+    String key,
+    AppChanges changes,
+  ) => repositoryCall(() {
+    // The picture first: it is what can be refused, and then nothing else is
+    // saved (AE9).
+    if (changes.icon != null || changes.resetIcon) {
+      engine.setAppIcon(_home.path, name, key, changes.icon);
+    }
+    engine.editApp(
+      _home.path,
+      name,
+      key,
+      title: changes.title,
+      args: changes.args,
+      env: changes.env,
+    );
+    return unit;
+  });
 
   @override
   Future<Either<AppError, Unit>> hideApp(String name, String key) =>

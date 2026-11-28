@@ -347,6 +347,9 @@ final class BadChoice extends EngineFailure {
         ChoiceKind.verdict => gameVerdicts.join(', '),
         ChoiceKind.retina => retinaModes.join(', '),
         ChoiceKind.app => 'an app added from a folder outside its bottle',
+        ChoiceKind.icon =>
+          'PNG, JPEG, GIF, WebP, BMP or ICO up to 16 MB, '
+              'or a program with an icon',
       };
 }
 
@@ -632,7 +635,10 @@ enum ChoiceKind {
 
   /// An app to move to the Rosetta engine: one whose exe is a host path
   /// outside Bodega's bottles (ER6).
-  app('app to open on the Rosetta engine');
+  app('app to open on the Rosetta engine'),
+
+  /// A picture for an app (AE5).
+  icon('picture');
 
   const ChoiceKind(this.english);
 

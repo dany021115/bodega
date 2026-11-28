@@ -259,6 +259,9 @@ class LinuxPlatform extends HostPlatform {
       _ensureLayers(home, name);
 
   @override
+  String? externalVolume(String path) => null;
+
+  @override
   bool mainDisplayHiDpi() => false;
 
   @override
