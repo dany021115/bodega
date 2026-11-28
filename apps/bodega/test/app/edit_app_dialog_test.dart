@@ -80,27 +80,27 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder field(String label) => find.widgetWithText(TextField, label);
-  String text(WidgetTester tester, String label) =>
-      tester.widget<TextField>(field(label)).controller!.text;
+  Finder field(String name) => find.byKey(ValueKey('edit $name'));
+  String text(WidgetTester tester, String name) =>
+      tester.widget<TextField>(field(name)).controller!.text;
 
   testWidgets('shows what the app has, and fits a narrow window', (
     tester,
   ) async {
     await pump(tester, width: 420);
     expect(tester.takeException(), isNull);
-    expect(text(tester, en.editAppName), 'Mine');
-    expect(text(tester, en.runOptionsArgs), '-a');
-    expect(text(tester, en.runOptionsEnv), 'A=1');
+    expect(text(tester, 'name'), 'Mine');
+    expect(text(tester, 'args'), '-a');
+    expect(text(tester, 'env'), 'A=1');
   });
 
   testWidgets('saves what was typed, reloads the library and closes', (
     tester,
   ) async {
     await pump(tester);
-    await tester.enterText(field(en.editAppName), 'Black Ops 2');
-    await tester.enterText(field(en.runOptionsArgs), '-w 1');
-    await tester.enterText(field(en.runOptionsEnv), 'B=2');
+    await tester.enterText(field('name'), 'Black Ops 2');
+    await tester.enterText(field('args'), '-w 1');
+    await tester.enterText(field('env'), 'B=2');
     await tester.tap(find.text(en.commonSave));
     await tester.pumpAndSettle();
     verify(
@@ -120,7 +120,7 @@ void main() {
 
   testWidgets('cancel saves nothing', (tester) async {
     await pump(tester);
-    await tester.enterText(field(en.editAppName), 'Other');
+    await tester.enterText(field('name'), 'Other');
     await tester.tap(find.text(en.commonCancel));
     await tester.pumpAndSettle();
     verifyNever(() => repository.editApp(any(), any(), any()));
@@ -132,9 +132,9 @@ void main() {
     await pump(tester);
     await tester.tap(find.text(en.editAppRestore));
     await tester.pumpAndSettle();
-    expect(text(tester, en.editAppName), 'setup');
-    expect(text(tester, en.runOptionsArgs), '-own');
-    expect(text(tester, en.runOptionsEnv), '');
+    expect(text(tester, 'name'), 'setup');
+    expect(text(tester, 'args'), '-own');
+    expect(text(tester, 'env'), '');
     expect(tester.widget<AppIcon>(find.byType(AppIcon)).iconPath, isNull);
     verifyNever(() => repository.editApp(any(), any(), any()));
   });

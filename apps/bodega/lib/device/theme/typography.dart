@@ -18,59 +18,59 @@ class AppTextStyle {
   TextStyle? get screenTitle => textTheme.headlineLarge?.copyWith(
     color: colorScheme.onSurface,
     fontWeight: FontWeight.w700,
-    fontSize: 28,
-    height: 1.2,
+    fontSize: 26,
+    height: 1.23,
   );
 
   TextStyle? get sectionTitle => textTheme.headlineMedium?.copyWith(
     color: colorScheme.onSurface,
     fontWeight: FontWeight.w600,
-    fontSize: 20,
+    fontSize: 17,
     height: 1.3,
   );
 
   TextStyle? get subsectionTitle => textTheme.titleLarge?.copyWith(
     color: colorScheme.onSurface,
     fontWeight: FontWeight.w700,
-    fontSize: 16,
-    height: 1.3,
+    fontSize: 13,
+    height: 1.25,
   );
 
   TextStyle? get cardTitle => textTheme.titleLarge?.copyWith(
     color: colorScheme.onSurface,
     fontWeight: FontWeight.w600,
-    fontSize: 15,
-    height: 1.4,
+    fontSize: 13,
+    height: 1.25,
   );
 
   TextStyle? get body => textTheme.bodyMedium?.copyWith(
     color: colorScheme.onSurface,
-    fontSize: 14,
-    height: 1.45,
+    fontSize: 13,
+    height: 1.25,
   );
 
   TextStyle? get bodySecondary => textTheme.bodyMedium?.copyWith(
     color: colorScheme.onSurfaceVariant,
-    fontSize: 14,
-    height: 1.45,
+    fontSize: 13,
+    height: 1.25,
   );
 
   TextStyle? get caption => textTheme.bodySmall?.copyWith(
     color: colorScheme.onSurfaceVariant,
-    fontSize: 12,
-    height: 1.4,
+    fontSize: 11,
+    height: 1.3,
   );
 
   TextStyle? get label => textTheme.labelMedium?.copyWith(
     fontWeight: FontWeight.w600,
-    fontSize: 12,
+    fontSize: 11,
     height: 1.3,
   );
 
   TextStyle? get mono => textTheme.bodySmall?.copyWith(
     fontFamily: monoFamily,
     color: colorScheme.onSurface,
-    fontSize: 12,
-    height: 1.45,
+    fontSize: 11,
+    height: 1.35,
   );
 }

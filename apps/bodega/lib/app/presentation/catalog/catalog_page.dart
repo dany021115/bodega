@@ -2,6 +2,7 @@ import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
 import 'package:bodega/app/presentation/catalog/widgets/anti_cheat_section.dart';
 import 'package:bodega/app/presentation/catalog/widgets/catalog_card.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
+import 'package:bodega/app/shared/widgets/app_search_field.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
 import 'package:bodega/device/theme/spacing.dart';
@@ -53,15 +54,9 @@ class _CatalogPageState extends State<CatalogPage> {
                     children: [
                       Text(l10n.catalogTitle, style: styles.screenTitle),
                       const SizedBox(height: AppSpacing.lg),
-                      TextFormField(
-                        initialValue: state.query,
-                        decoration: InputDecoration(
-                          hintText: l10n.catalogSearchHint,
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            size: 20,
-                          ),
-                        ),
+                      AppSearchField(
+                        initial: state.query,
+                        hint: l10n.catalogSearchHint,
                         onChanged: (query) => context.read<CatalogBloc>().add(
                           CatalogEvent.search(query),
                         ),

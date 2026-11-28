@@ -21,10 +21,12 @@ import 'package:bodega/app/bloc/run_options/run_options_bloc.dart';
 import 'package:bodega/app/bloc/sections/sections_bloc.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/bloc/switch/switch_bloc.dart';
+import 'package:bodega/app/bloc/theme/theme_bloc.dart';
 import 'package:bodega/app/bloc/update/update_bloc.dart';
 import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/presentation/add_app/add_app_dialog.dart';
 import 'package:bodega/app/presentation/backends/backends_page.dart';
+import 'package:bodega/app/presentation/backends/widgets/backend_card.dart';
 import 'package:bodega/app/presentation/backends/widgets/engine_card.dart';
 import 'package:bodega/app/presentation/bottles/bottle_detail_page.dart';
 import 'package:bodega/app/presentation/bottles/new_bottle_dialog.dart';
@@ -50,6 +52,7 @@ import 'package:bodega/app/shared/text/switch_text.dart';
 import 'package:bodega/app/shared/widgets/empty_state.dart';
 import 'package:bodega/app/shared/widgets/gradient_button.dart';
 import 'package:bodega/app/shared/widgets/install_panel.dart';
+import 'package:bodega/app/shared/widgets/resizable_panel.dart';
 import 'package:bodega/app/shared/widgets/side_bar.dart';
 import 'package:bodega/device/theme/theme.dart';
 import 'package:bodega/di.dart';
@@ -140,6 +143,9 @@ class _MockSetup extends MockBloc<SetupEvent, SetupState>
 
 class _MockLocale extends MockBloc<LocaleEvent, LocaleState>
     implements LocaleBloc {}
+
+class _MockTheme extends MockBloc<ThemeEvent, ThemeState>
+    implements ThemeBloc {}
 
 class _MockSwitch extends MockBloc<SwitchEvent, SwitchState>
     implements SwitchBloc {}
@@ -619,6 +625,7 @@ void main() {
   late _MockLibrary library;
   late _MockBackends backends;
   late _MockBottles bottles;
+  late _MockTheme appearance;
   late _MockBottle bottle;
   late _MockAddApp addApp;
   late _MockSections sections;
@@ -729,6 +736,12 @@ void main() {
       const Stream<ViewModeState>.empty(),
       initialState: const ViewModeState(),
     );
+    appearance = _MockTheme();
+    whenListen(
+      appearance,
+      const Stream<ThemeState>.empty(),
+      initialState: const ThemeState(),
+    );
     language = _MockLocale();
     whenListen(
       language,
@@ -809,6 +822,7 @@ void main() {
     BlocProvider<GamepadsBloc>.value(value: gamepads),
     BlocProvider<ViewModeBloc>.value(value: viewMode),
     BlocProvider<LocaleBloc>.value(value: language),
+    BlocProvider<ThemeBloc>.value(value: appearance),
     BlocProvider<SetupBloc>.value(value: setup),
     BlocProvider<SwitchBloc>.value(value: switchGames),
     BlocProvider<DependenciesBloc>.value(value: dependencies),
@@ -1560,10 +1574,8 @@ void main() {
   });
 
   group('the bottle screen', () {
-    // The panel is the box of its width: it is only there when it is beside.
-    final panel = find.byWidgetPredicate(
-      (w) => w is SizedBox && w.width == BottleDetailView.panelWidth,
-    );
+    // It is only there when the panel is beside.
+    final panel = find.byType(ResizablePanel);
 
     testWidgets('the column goes beside when there is room', (tester) async {
       await pump(tester, 1150, bottleView());
@@ -1785,6 +1797,7 @@ void main() {
         state.copyWith(detail: state.detail!.copyWith(nativeInstalled: true)),
       );
       await pump(tester, 1150, bottleView(), height: _tall);
+      await tester.ensureVisible(find.text(en.bottleMoveToNative));
       await tester.tap(find.text(en.bottleMoveToNative));
       await tester.pumpAndSettle();
       expect(find.text(en.bottleMoveTitle(_longName)), findsOneWidget);
@@ -2010,7 +2023,7 @@ void main() {
     await pump(tester, 1150, const BackendsPage(), height: 3000);
     final d3dmetal = find.ancestor(
       of: find.text('d3dmetal'),
-      matching: find.byType(Card),
+      matching: find.byType(BackendCard),
     );
     Finder inCard(String text) =>
         find.descendant(of: d3dmetal, matching: find.text(text));

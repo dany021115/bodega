@@ -139,7 +139,7 @@ void main() {
     await pumpShell(tester, 1000);
     expect(find.text('Library'), findsOneWidget);
     expect(find.text('BOTTLES'), findsOneWidget);
-    expect(find.text('Backends'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
     expect(find.text('steam'), findsOneWidget);
     // The catalog has no sidebar item since the redesign.
     expect(find.text(en.catalogTitle), findsNothing);
@@ -151,9 +151,9 @@ void main() {
     expect(find.text(en.navBottles), findsNothing);
     expect(find.text('steam'), findsNothing);
     expect(find.byIcon(Icons.apps_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.memory_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
     expect(find.byTooltip('Library'), findsOneWidget);
-    expect(find.byTooltip('Backends'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
     expect(find.byTooltip('New bottle'), findsOneWidget);
     expect(find.text('S'), findsNothing);
     expect(find.text('G'), findsNothing);
@@ -169,7 +169,7 @@ void main() {
       double top(Finder finder) => tester.getTopLeft(finder).dy;
       final item = find.text('Language');
       expect(item, findsOneWidget);
-      expect(top(item), greaterThan(top(find.text('Backends'))));
+      expect(top(item), greaterThan(top(find.text('Settings'))));
       expect(top(item), lessThan(top(find.byType(AppVersion))));
     });
 
@@ -301,7 +301,7 @@ void main() {
 
     testWidgets('marks a section only by its own path', (tester) async {
       await pumpBar(tester, '/backends');
-      expect(rowFor(tester, 'Backends').properties.selected, isTrue);
+      expect(rowFor(tester, 'Settings').properties.selected, isTrue);
       expect(rowFor(tester, 'Library').properties.selected, isFalse);
       expect(rowFor(tester, 'Switch').properties.selected, isFalse);
       expect(rowFor(tester, 'Bottle steam').properties.selected, isFalse);
@@ -331,7 +331,7 @@ void main() {
       await pumpBar(tester, '/library');
       expect(tester.takeException(), isNull);
       // The items above the bottles and below them all stay on screen.
-      for (final item in ['Library', 'Switch', 'Backends', 'Language']) {
+      for (final item in ['Library', 'Switch', 'Settings', 'Language']) {
         expect(find.text(item).hitTestable(), findsOneWidget, reason: item);
       }
     });

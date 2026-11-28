@@ -1,4 +1,3 @@
-import 'package:bodega/device/theme/gradient.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -23,21 +22,14 @@ class SideBarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final foreground = selected ? colors.onSurface : colors.onSurfaceVariant;
-    final brand = AppGradient.brand;
-    final tint = LinearGradient(
-      begin: brand.begin,
-      end: brand.end,
-      colors: [for (final c in brand.colors) c.withValues(alpha: 0.16)],
-      stops: brand.stops,
-    );
+    final foreground = selected ? colors.onPrimary : colors.onSurface;
 
     final content = Row(
       mainAxisAlignment: expanded
           ? MainAxisAlignment.start
           : MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 20, color: foreground),
+        Icon(icon, size: 18, color: selected ? foreground : colors.primary),
         if (expanded) ...[
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -62,22 +54,20 @@ class SideBarItem extends StatelessWidget {
         message: expanded ? '' : label,
         child: Material(
           color: Colors.transparent,
-          borderRadius: AppRadius.xsBorder,
+          borderRadius: AppRadius.smBorder,
           child: Ink(
             decoration: BoxDecoration(
-              gradient: selected ? tint : null,
-              borderRadius: AppRadius.xsBorder,
-              border: selected ? Border.all(color: colors.primary) : null,
+              color: selected ? colors.primary : null,
+              borderRadius: AppRadius.smBorder,
             ),
             child: InkWell(
-              borderRadius: AppRadius.xsBorder,
+              borderRadius: AppRadius.smBorder,
               onTap: onTap,
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  // The compact bar is 68 px: with the selected item's border
-                  // only an icon and a small padding fit.
+                  // The compact bar only fits an icon and a small padding.
                   horizontal: expanded ? AppSpacing.md : AppSpacing.sm,
-                  vertical: AppSpacing.md,
+                  vertical: 7,
                 ),
                 child: content,
               ),

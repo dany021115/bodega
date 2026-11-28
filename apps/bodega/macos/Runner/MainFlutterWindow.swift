@@ -11,6 +11,11 @@ class MainFlutterWindow: NSWindow {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
     self.minSize = NSSize(width: 720, height: 480)
+    // The page reaches the top of the window, under a title bar that shows
+    // only its buttons.
+    self.titlebarAppearsTransparent = true
+    self.titleVisibility = .hidden
+    self.styleMask.insert(.fullSizeContentView)
     // Starts at a fixed size, centered and never larger than the screen's
     // usable area: maximized, an ultrawide screen stretched every page across
     // it. Zoom still maximizes.

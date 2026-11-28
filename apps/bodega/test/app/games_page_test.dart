@@ -6,7 +6,9 @@ import 'package:bodega/app/presentation/games/games_page.dart';
 import 'package:bodega/app/presentation/games/widgets/game_card.dart';
 import 'package:bodega/app/router.dart';
 import 'package:bodega/app/shared/text/game_text.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/device/router/manager.dart';
+import 'package:bodega/device/theme/theme.dart';
 import 'package:bodega/domain/entities/game.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -78,6 +80,60 @@ void main() {
       );
     });
 
+    Future<void> choose<T>(WidgetTester tester, String item) async {
+      await tester.tap(find.byType(SettingsPopup<T>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, item));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('AD11 the filters can be taken off again', (tester) async {
+      whenListen(
+        bloc,
+        const Stream<GamesState>.empty(),
+        initialState: const GamesState(
+          isLoading: false,
+          games: [_alpha, _ours],
+          rating: RatingFilter.broken,
+          backend: 'dxmt',
+        ),
+      );
+      await tester.pumpWidget(
+        wrapApp(
+          BlocProvider<GamesBloc>.value(value: bloc, child: const GamesView()),
+        ),
+      );
+      // The bloc's event of the chosen one turns it off.
+      await choose<RatingFilter?>(tester, en.gamesAllRatings);
+      verify(() => bloc.add(const GamesEvent.rating(RatingFilter.broken)))
+          .called(1);
+      await choose<String?>(tester, en.gamesAllBackends);
+      verify(() => bloc.add(const GamesEvent.backend('dxmt'))).called(1);
+    });
+
+    for (final (width, height) in [(1000.0, 34.0), (420.0, 60.0)]) {
+      testWidgets('AD11 a game takes little room at $width px', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 600);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          wrapApp(
+            BlocProvider<GamesBloc>.value(
+              value: bloc,
+              child: const GamesView(),
+            ),
+            theme: AppTheme.getDarkTheme(),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(find.byType(GameCard).first).height,
+          lessThanOrEqualTo(height),
+        );
+        expect(find.text(en.gamesStatusCommunity), findsOneWidget);
+      });
+    }
+
     testWidgets('a card per game, with its chips, and the filters', (
       tester,
     ) async {
@@ -89,11 +145,15 @@ void main() {
       expect(find.byType(GameCard), findsNWidgets(2));
       expect(find.text(en.gamesStatusCommunity), findsOneWidget);
       expect(find.text(en.gamesStatusVerified), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilterChip, en.gamesRatingBroken));
-      verify(() => bloc.add(const GamesEvent.rating(RatingFilter.broken)));
-      await tester.tap(find.widgetWithText(FilterChip, 'dxmt'));
-      verify(() => bloc.add(const GamesEvent.backend('dxmt')));
-      await tester.enterText(find.byType(TextFormField), 'alp');
+      await choose<RatingFilter?>(tester, en.gamesRatingBroken);
+      verify(() => bloc.add(const GamesEvent.rating(RatingFilter.broken)))
+          .called(1);
+      await choose<String?>(tester, 'dxmt');
+      verify(() => bloc.add(const GamesEvent.backend('dxmt'))).called(1);
+      // What is already chosen changes nothing.
+      await choose<String?>(tester, en.gamesAllBackends);
+      verifyNever(() => bloc.add(any()));
+      await tester.enterText(find.byType(TextField), 'alp');
       verify(() => bloc.add(const GamesEvent.search('alp')));
     });
 

@@ -2,6 +2,7 @@ import 'package:bodega/app/bloc/backends/backends_bloc.dart';
 import 'package:bodega/app/presentation/backends/widgets/probe_dialog.dart';
 import 'package:bodega/app/shared/text/progress_text.dart';
 import 'package:bodega/app/shared/text/runtime_text.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/app/shared/widgets/status_chip.dart';
 import 'package:bodega/device/theme/color.dart';
 import 'package:bodega/device/theme/spacing.dart';
@@ -104,164 +105,143 @@ class EngineCard extends StatelessWidget {
         (state.runtimeStep == Mach9Step.downloading ||
             state.runtimeStep == Mach9Step.downloadingMono);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(l10n.engineNativeTitle, style: styles.cardTitle),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                if (runtime.installed)
-                  StatusChip(
-                    label: l10n.engineInstalled,
-                    color: AppColor.statusTested,
-                  )
-                else
-                  StatusChip(
-                    label: l10n.engineNotInstalled,
-                    color: AppColor.statusUntested,
-                  ),
-              ],
+    return SettingsRow(
+      leading: const SettingsIcon(Icons.bolt_rounded, AppColor.tileOrange),
+      title: l10n.engineNativeTitle,
+      notes: [l10n.engineNativeDescription, l10n.engineNativeIncludes],
+      trailing: runtime.installed
+          ? StatusChip(
+              label: l10n.engineInstalled,
+              color: AppColor.statusTested,
+            )
+          : StatusChip(
+              label: l10n.engineNotInstalled,
+              color: AppColor.statusUntested,
+            ),
+      below: [
+        if (tooOld) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.engineNeedsMacos(runtime.minimumMacos ?? ''),
+            style: styles.body?.copyWith(color: AppColor.statusFlaky),
+          ),
+        ] else ...[
+          for (final line in _status(l10n)) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(line, style: styles.body),
+          ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '${l10n.engineOwnCopy} ${l10n.engineNativeDock}',
+            style: styles.caption,
+          ),
+          if (installing) ...[
+            const SizedBox(height: AppSpacing.md),
+            LinearProgressIndicator(
+              value: downloading ? state.fraction : null,
+              minHeight: 2,
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(l10n.engineNativeDescription, style: styles.bodySecondary),
-            const SizedBox(height: AppSpacing.xs),
-            Text(l10n.engineNativeIncludes, style: styles.caption),
-            if (tooOld) ...[
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                l10n.engineNeedsMacos(runtime.minimumMacos ?? ''),
-                style: styles.body?.copyWith(color: AppColor.statusFlaky),
-              ),
-            ] else ...[
-              for (final line in _status(l10n)) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(line, style: styles.body),
-              ],
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                '${l10n.engineOwnCopy} ${l10n.engineNativeDock}',
-                style: styles.caption,
-              ),
-              if (installing) ...[
-                const SizedBox(height: AppSpacing.md),
-                LinearProgressIndicator(
-                  value: downloading ? state.fraction : null,
-                  minHeight: 2,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(_progress(l10n), style: styles.caption),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  if (downloading)
-                    OutlinedButton(
-                      onPressed: () => bloc.add(const BackendsEvent.cancel()),
-                      child: Text(l10n.commonCancel),
-                    ),
-                  if (!runtime.installed) ...[
-                    FilledButton(
-                      onPressed: blocked
-                          ? null
-                          : () => bloc.add(
-                              const BackendsEvent.installRuntime(
-                                RuntimeKind.mach9,
-                              ),
-                            ),
-                      child: Text(l10n.commonInstall),
-                    ),
-                    OutlinedButton(
-                      onPressed: blocked ? null : () => _pickFile(context),
-                      child: Text(l10n.commonChooseFile),
-                    ),
-                  ] else if (runtime.updateAvailable)
-                    FilledButton(
-                      onPressed: blocked
-                          ? null
-                          : () => bloc.add(
-                              const BackendsEvent.installRuntime(
-                                RuntimeKind.mach9,
-                              ),
-                            ),
-                      child: Text(l10n.engineUpdate(runtime.latestVersion!)),
-                    ),
-                  if (runtime.installed)
-                    OutlinedButton(
-                      onPressed: blocked || state.nativeBottles.isEmpty
-                          ? null
-                          : () => _check(context),
-                      child: Text(l10n.backendCheck),
-                    ),
-                ],
-              ),
-              if (!runtime.installed)
-                CheckboxListTile(
-                  value: state.deleteDmg,
-                  onChanged: downloading
-                      ? null
-                      : (on) =>
-                            bloc.add(BackendsEvent.setDeleteDmg(on ?? true)),
-                  title: Text(l10n.engineDeleteDmg, style: styles.caption),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                ),
-              if (runtime.installed && state.nativeBottles.isEmpty) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(l10n.engineCheckNoBottle, style: styles.caption),
-              ],
-              if (state.checking == mach9Check) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(l10n.backendChecking, style: styles.caption),
-                ),
-              ],
-              for (final name in mach9Checks)
-                if (state.results['$mach9Check:$name'] case final results?) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(name, style: styles.body),
-                  for (final result in results) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      children: [
-                        if (result.ok)
-                          StatusChip(
-                            label: l10n.backendCheckPassed,
-                            color: AppColor.statusTested,
-                          )
-                        else
-                          StatusChip(
-                            label: l10n.backendCheckFailed,
-                            color: AppColor.statusBlocked,
-                          ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Flexible(
-                          child: Text(
-                            l10n.backendCheckCase(result.bits, result.d3d),
-                            style: styles.body,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SelectableText(result.log, style: styles.caption),
-                  ],
-                ],
-            ],
+            Semantics(
+              liveRegion: true,
+              child: Text(_progress(l10n), style: styles.caption),
+            ),
           ],
-        ),
-      ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              if (downloading)
+                OutlinedButton(
+                  onPressed: () => bloc.add(const BackendsEvent.cancel()),
+                  child: Text(l10n.commonCancel),
+                ),
+              if (!runtime.installed) ...[
+                FilledButton(
+                  onPressed: blocked
+                      ? null
+                      : () => bloc.add(
+                          const BackendsEvent.installRuntime(RuntimeKind.mach9),
+                        ),
+                  child: Text(l10n.commonInstall),
+                ),
+                OutlinedButton(
+                  onPressed: blocked ? null : () => _pickFile(context),
+                  child: Text(l10n.commonChooseFile),
+                ),
+              ] else if (runtime.updateAvailable)
+                FilledButton(
+                  onPressed: blocked
+                      ? null
+                      : () => bloc.add(
+                          const BackendsEvent.installRuntime(RuntimeKind.mach9),
+                        ),
+                  child: Text(l10n.engineUpdate(runtime.latestVersion!)),
+                ),
+              if (runtime.installed)
+                OutlinedButton(
+                  onPressed: blocked || state.nativeBottles.isEmpty
+                      ? null
+                      : () => _check(context),
+                  child: Text(l10n.backendCheck),
+                ),
+            ],
+          ),
+          if (!runtime.installed)
+            CheckboxListTile(
+              value: state.deleteDmg,
+              onChanged: downloading
+                  ? null
+                  : (on) => bloc.add(BackendsEvent.setDeleteDmg(on ?? true)),
+              title: Text(l10n.engineDeleteDmg, style: styles.caption),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+            ),
+          if (runtime.installed && state.nativeBottles.isEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(l10n.engineCheckNoBottle, style: styles.caption),
+          ],
+          if (state.checking == mach9Check) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Semantics(
+              liveRegion: true,
+              child: Text(l10n.backendChecking, style: styles.caption),
+            ),
+          ],
+          for (final name in mach9Checks)
+            if (state.results['$mach9Check:$name'] case final results?) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(name, style: styles.body),
+              for (final result in results) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  children: [
+                    if (result.ok)
+                      StatusChip(
+                        label: l10n.backendCheckPassed,
+                        color: AppColor.statusTested,
+                      )
+                    else
+                      StatusChip(
+                        label: l10n.backendCheckFailed,
+                        color: AppColor.statusBlocked,
+                      ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Text(
+                        l10n.backendCheckCase(result.bits, result.d3d),
+                        style: styles.body,
+                      ),
+                    ),
+                  ],
+                ),
+                SelectableText(result.log, style: styles.caption),
+              ],
+            ],
+        ],
+      ],
     );
   }
 }

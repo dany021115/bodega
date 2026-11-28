@@ -14,8 +14,15 @@ class SectionsBloc extends Bloc<SectionsEvent, SectionsState> {
 
   SectionsBloc(this.preferences)
     : super(
-        SectionsState(collapsed: preferences.getCollapsedSections().toSet()),
+        SectionsState(
+          collapsed: preferences.getCollapsedSections().toSet(),
+          panel: preferences.getBottlePanel() ?? 1 / 3,
+        ),
       ) {
+    on<SectionsResizeEvent>((event, emit) async {
+      emit(state.copyWith(panel: event.part ?? 1 / 3));
+      await preferences.saveBottlePanel(event.part);
+    });
     on<SectionsToggleEvent>((event, emit) async {
       final collapsed = {...state.collapsed};
       if (!collapsed.remove(event.id)) collapsed.add(event.id);

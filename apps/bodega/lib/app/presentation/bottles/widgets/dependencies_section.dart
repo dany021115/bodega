@@ -110,6 +110,7 @@ class _DependenciesSectionState extends State<DependenciesSection> {
 
     return CollapsibleSection(
       id: 'dependencies',
+      grouped: true,
       title: l10n.depsTitle,
       children: [
         if (data?.checkedAt case final checked?)

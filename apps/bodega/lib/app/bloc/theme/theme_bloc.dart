@@ -12,11 +12,10 @@ class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
   final Preferences preferences;
 
   ThemeBloc(this.preferences)
-    : super(ThemeState(isDark: preferences.getDarkTheme() ?? true)) {
-    on<ToggleThemeEvent>((event, emit) async {
-      final value = !state.isDark;
-      await preferences.saveDarkTheme(value);
-      emit(state.copyWith(isDark: value));
+    : super(ThemeState(isDark: preferences.getDarkTheme())) {
+    on<SetThemeEvent>((event, emit) async {
+      await preferences.saveDarkTheme(event.isDark);
+      emit(ThemeState(isDark: event.isDark));
     });
   }
 }

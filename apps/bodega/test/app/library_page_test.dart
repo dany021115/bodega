@@ -5,6 +5,7 @@ import 'package:bodega/app/presentation/library/library_page.dart';
 import 'package:bodega/app/shared/widgets/app_card.dart';
 import 'package:bodega/app/shared/widgets/app_row.dart';
 import 'package:bodega/app/shared/widgets/empty_state.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/device/theme/theme.dart';
 import 'package:bodega/domain/entities/library_app.dart';
 import 'package:bodega/l10n/l10n.dart';
@@ -132,6 +133,29 @@ void main() {
 
     expect(find.byType(AppCard), findsOneWidget);
     expect(find.text('1 app in 1 bottle'), findsOneWidget);
+  });
+
+  testWidgets('the bottle filter goes back to all the bottles', (tester) async {
+    givenLibrary(LibraryState(isLoading: false, apps: _apps));
+    givenView(isGrid: true);
+    await pump(tester, 1100);
+    Future<void> choose(String shown, String item) async {
+      final popup = find.byType(SettingsPopup<String?>);
+      expect(
+        find.descendant(of: popup, matching: find.text(shown)),
+        findsOneWidget,
+      );
+      await tester.tap(popup);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, item));
+      await tester.pumpAndSettle();
+    }
+
+    await choose('All bottles', 'bottle-1');
+    expect(find.text('4 apps in 1 bottle'), findsOneWidget);
+
+    await choose('bottle-1', 'All bottles');
+    expect(find.text('12 apps in 3 bottles'), findsOneWidget);
   });
 
   testWidgets('the count agrees with each number (L10)', (tester) async {

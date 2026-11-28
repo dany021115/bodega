@@ -4,6 +4,7 @@ import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/widgets/app_icon.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
 import 'package:bodega/di.dart';
@@ -81,6 +82,18 @@ class _EditAppDialogState extends State<EditAppDialog> {
     _change((s) => s.copyWith(icon: file.path, resetIcon: false, error: null));
   }
 
+  /// Without a box of its own: the row is the box.
+  InputDecoration _plain(BuildContext context, String? hint) => InputDecoration(
+    filled: false,
+    isCollapsed: true,
+    contentPadding: EdgeInsets.zero,
+    hintText: hint,
+    hintStyle: AppTextStyle(context).bodySecondary,
+    border: InputBorder.none,
+    enabledBorder: InputBorder.none,
+    focusedBorder: InputBorder.none,
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -145,37 +158,57 @@ class _EditAppDialogState extends State<EditAppDialog> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  TextField(
-                    controller: _title,
-                    decoration: InputDecoration(
-                      labelText: l10n.editAppName,
-                      hintText: app?.ownTitle,
-                    ),
-                    onChanged: (value) =>
-                        _change((s) => s.copyWith(title: value)),
+                  SettingsGroup(
+                    children: [
+                      _EditRow(
+                        label: l10n.editAppName,
+                        child: TextField(
+                          key: const ValueKey('edit name'),
+                          controller: _title,
+                          style: styles.body,
+                          textAlign: TextAlign.end,
+                          decoration: _plain(context, app?.ownTitle),
+                          onChanged: (value) =>
+                              _change((s) => s.copyWith(title: value)),
+                        ),
+                      ),
+                      _EditRow(
+                        label: l10n.runOptionsArgs,
+                        child: TextField(
+                          key: const ValueKey('edit args'),
+                          controller: _args,
+                          style: styles.mono,
+                          textAlign: TextAlign.end,
+                          decoration: _plain(context, '-windowed'),
+                          onChanged: (value) =>
+                              _change((s) => s.copyWith(args: value)),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: _args,
-                    decoration: InputDecoration(labelText: l10n.runOptionsArgs),
-                    onChanged: (value) =>
-                        _change((s) => s.copyWith(args: value)),
+                  const SizedBox(height: AppSpacing.lg),
+                  SettingsGroup(
+                    title: l10n.runOptionsEnv,
+                    footer: l10n.editAppNote,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
+                        child: TextField(
+                          key: const ValueKey('edit env'),
+                          controller: _env,
+                          minLines: 4,
+                          maxLines: 8,
+                          style: styles.mono,
+                          decoration: _plain(context, l10n.runOptionsEnvHint),
+                          onChanged: (value) =>
+                              _change((s) => s.copyWith(env: value)),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: _env,
-                    minLines: 3,
-                    maxLines: 8,
-                    style: styles.mono,
-                    decoration: InputDecoration(
-                      labelText: l10n.runOptionsEnv,
-                      hintText: l10n.runOptionsEnvHint,
-                    ),
-                    onChanged: (value) =>
-                        _change((s) => s.copyWith(env: value)),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(l10n.editAppNote, style: styles.caption),
                   if (state.error case final error?) ...[
                     const SizedBox(height: AppSpacing.md),
                     SelectableText(
@@ -218,4 +251,29 @@ class _EditAppDialogState extends State<EditAppDialog> {
       },
     );
   }
+}
+
+/// A row of the dialog: its label, and its field in the room left.
+class _EditRow extends StatelessWidget {
+  final String label;
+  final Widget child;
+
+  const _EditRow({required this.label, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: 11,
+    ),
+    child: Row(
+      children: [
+        ExcludeSemantics(child: Text(label, style: AppTextStyle(context).body)),
+        const SizedBox(width: AppSpacing.lg),
+        Expanded(
+          child: Semantics(label: label, child: child),
+        ),
+      ],
+    ),
+  );
 }

@@ -15,12 +15,16 @@ class AppIcon extends StatelessWidget {
   final String? iconPath;
   final double size;
 
+  /// Without a tile behind a picture: what is behind it shows.
+  final bool plain;
+
   const AppIcon({
     super.key,
     required this.id,
     required this.title,
     this.iconPath,
     this.size = 48,
+    this.plain = false,
   });
 
   // Epic's 313131 counts as black: it would not show on the dark theme.
@@ -45,7 +49,7 @@ class AppIcon extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: colors.surfaceContainerHigh,
+          color: plain && iconPath != null ? null : colors.surfaceContainerHigh,
           borderRadius: AppRadius.smBorder,
         ),
         child: switch (iconPath) {

@@ -1,5 +1,4 @@
 import 'package:bodega/device/theme/color.dart';
-import 'package:bodega/device/theme/gradient.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -41,14 +40,7 @@ class BottleRow extends StatelessWidget {
     final styles = AppTextStyle(context);
     final colors = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    final foreground = selected ? colors.onSurface : colors.onSurfaceVariant;
-    final brand = AppGradient.brand;
-    final tint = LinearGradient(
-      begin: brand.begin,
-      end: brand.end,
-      colors: [for (final c in brand.colors) c.withValues(alpha: 0.16)],
-      stops: brand.stops,
-    );
+    final foreground = selected ? colors.onPrimary : colors.onSurface;
     final count = appCount;
 
     final mark = bottle.ready
@@ -75,20 +67,19 @@ class BottleRow extends StatelessWidget {
         message: expanded ? '' : l10n.bottleRowTooltip(bottle.name, _state),
         child: Material(
           color: Colors.transparent,
-          borderRadius: AppRadius.xsBorder,
+          borderRadius: AppRadius.smBorder,
           child: Ink(
             decoration: BoxDecoration(
-              gradient: selected ? tint : null,
-              borderRadius: AppRadius.xsBorder,
-              border: selected ? Border.all(color: colors.primary) : null,
+              color: selected ? colors.primary : null,
+              borderRadius: AppRadius.smBorder,
             ),
             child: InkWell(
-              borderRadius: AppRadius.xsBorder,
+              borderRadius: AppRadius.smBorder,
               onTap: onTap,
               child: Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: expanded ? AppSpacing.md : AppSpacing.sm,
-                  vertical: AppSpacing.sm,
+                  vertical: 7,
                 ),
                 child: expanded
                     ? Row(
@@ -115,7 +106,9 @@ class BottleRow extends StatelessWidget {
                           if (count != null) ...[
                             Text(
                               l10n.bottleAppCount(count),
-                              style: styles.caption,
+                              style: styles.caption?.copyWith(
+                                color: selected ? foreground : null,
+                              ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
                           ],
