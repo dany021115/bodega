@@ -77,6 +77,7 @@ class _GamesSectionState extends State<GamesSection> {
       child: BlocBuilder<AppGamesBloc, AppGamesState>(
         builder: (context, state) => CollapsibleSection(
           id: 'games',
+          grouped: true,
           title: l10n.gamesSectionTitle,
           children: [
             Text(l10n.gamesSectionIntro, style: styles.bodySecondary),

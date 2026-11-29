@@ -11,7 +11,6 @@ import 'package:bodega/app/shared/widgets/custom_loading.dart';
 import 'package:bodega/app/shared/widgets/gradient_button.dart';
 import 'package:bodega/device/helpers/app_toast.dart';
 import 'package:bodega/device/router/manager.dart';
-import 'package:bodega/device/theme/gradient.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -468,7 +467,7 @@ class _Segment extends StatelessWidget {
         borderRadius: AppRadius.smBorder,
         child: Ink(
           decoration: BoxDecoration(
-            gradient: selected ? AppGradient.brand : null,
+            color: selected ? Theme.of(context).colorScheme.primary : null,
             borderRadius: AppRadius.smBorder,
           ),
           child: InkWell(

@@ -1,7 +1,13 @@
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum PreferenceKey { darkTheme, collapsedSections, libraryViewGrid, language }
+enum PreferenceKey {
+  darkTheme,
+  collapsedSections,
+  bottlePanel,
+  libraryViewGrid,
+  language,
+}
 
 @lazySingleton
 class Preferences {
@@ -11,8 +17,10 @@ class Preferences {
 
   bool? getDarkTheme() => _prefs.getBool(PreferenceKey.darkTheme.name);
 
-  Future<void> saveDarkTheme(bool value) =>
-      _prefs.setBool(PreferenceKey.darkTheme.name, value);
+  /// Null forgets it.
+  Future<void> saveDarkTheme(bool? value) => value == null
+      ? _prefs.remove(PreferenceKey.darkTheme.name)
+      : _prefs.setBool(PreferenceKey.darkTheme.name, value);
 
   bool? getLibraryViewGrid() =>
       _prefs.getBool(PreferenceKey.libraryViewGrid.name);
@@ -25,6 +33,13 @@ class Preferences {
 
   Future<void> saveCollapsedSections(List<String> value) =>
       _prefs.setStringList(PreferenceKey.collapsedSections.name, value);
+
+  /// The part of a bottle's page its panel takes, or null for a third.
+  double? getBottlePanel() => _prefs.getDouble(PreferenceKey.bottlePanel.name);
+
+  Future<void> saveBottlePanel(double? value) => value == null
+      ? _prefs.remove(PreferenceKey.bottlePanel.name)
+      : _prefs.setDouble(PreferenceKey.bottlePanel.name, value);
 
   /// The language chosen in Settings, as a language code, or null when the
   /// app follows the system's.

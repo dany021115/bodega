@@ -4,6 +4,7 @@ import 'package:bodega/app/presentation/backends/widgets/probe_dialog.dart';
 import 'package:bodega/app/shared/text/backend_text.dart';
 import 'package:bodega/app/shared/text/progress_text.dart';
 import 'package:bodega/app/shared/text/step_text.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/app/shared/widgets/status_chip.dart';
 import 'package:bodega/device/theme/color.dart';
 import 'package:bodega/device/theme/spacing.dart';
@@ -69,112 +70,107 @@ class BackendCard extends StatelessWidget {
     final blocked = state.busy != null || state.checking != null;
     final results = state.results[name] ?? const [];
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(name, style: styles.cardTitle)),
-                if (backend.installed)
-                  StatusChip(
-                    label: l10n.backendInstalled,
-                    color: AppColor.statusTested,
-                  )
-                else
-                  StatusChip(
-                    label: l10n.backendNotInstalled,
-                    color: AppColor.statusUntested,
-                  ),
-              ],
+    return SettingsRow(
+      leading: const SettingsIcon(Icons.layers_rounded, AppColor.tileIndigo),
+      title: name,
+      notes: [
+        ?description,
+        if (backend.role case final role?)
+          l10n.backendUsedFor(backendRoleText(l10n, role)),
+      ],
+      trailing: Wrap(
+        spacing: AppSpacing.sm,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (backend.installed)
+            StatusChip(
+              label: l10n.backendInstalled,
+              color: AppColor.statusTested,
+            )
+          else
+            StatusChip(
+              label: l10n.backendNotInstalled,
+              color: AppColor.statusUntested,
             ),
-            if (description != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(description, style: styles.bodySecondary),
-            ],
-            if (backend.role case final role?) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                l10n.backendUsedFor(backendRoleText(l10n, role)),
-                style: styles.caption,
-              ),
-            ],
-            if (name == 'd3dmetal') ...[
-              const SizedBox(height: AppSpacing.md),
-              GptkSection(state: state, installed: backend.version),
-            ],
-            if (isBusy || isChecking) ...[
-              const SizedBox(height: AppSpacing.md),
-              LinearProgressIndicator(
-                value: isBusy && state.fraction != 1 ? state.fraction : null,
-                minHeight: 2,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _progress(l10n, isChecking: isChecking),
-                  style: styles.caption,
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                if (isBusy && state.isDownloading && state.fraction != 1)
-                  OutlinedButton(
-                    onPressed: () => bloc.add(const BackendsEvent.cancel()),
-                    child: Text(l10n.commonCancel),
-                  ),
-                if (!backend.installed && backend.downloadable) ...[
-                  FilledButton(
-                    onPressed: blocked
-                        ? null
-                        : () => bloc.add(BackendsEvent.download(name)),
-                    child: Text(l10n.commonInstall),
-                  ),
-                  OutlinedButton(
-                    onPressed: blocked ? null : () => _pickFile(context),
-                    child: Text(l10n.commonChooseFile),
-                  ),
-                ],
-                if (backend.installed)
-                  OutlinedButton(
-                    onPressed: blocked ? null : () => _check(context),
-                    child: Text(l10n.backendCheck),
-                  ),
-              ],
+          if (backend.installed)
+            OutlinedButton(
+              onPressed: blocked ? null : () => _check(context),
+              child: Text(l10n.backendCheck),
             ),
-            for (final result in results) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  if (result.ok)
-                    StatusChip(
-                      label: l10n.backendCheckPassed,
-                      color: AppColor.statusTested,
-                    )
-                  else
-                    StatusChip(
-                      label: l10n.backendCheckFailed,
-                      color: AppColor.statusBlocked,
-                    ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    l10n.backendCheckCase(result.bits, result.d3d),
-                    style: styles.body,
-                  ),
-                ],
-              ),
-              SelectableText(result.log, style: styles.caption),
-            ],
-          ],
-        ),
+        ],
       ),
+      below: [
+        if (name == 'd3dmetal') ...[
+          const SizedBox(height: AppSpacing.md),
+          GptkSection(state: state, installed: backend.version),
+        ],
+        if (isBusy || isChecking) ...[
+          const SizedBox(height: AppSpacing.md),
+          LinearProgressIndicator(
+            value: isBusy && state.fraction != 1 ? state.fraction : null,
+            minHeight: 2,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _progress(l10n, isChecking: isChecking),
+              style: styles.caption,
+            ),
+          ),
+        ],
+        if (!backend.installed && backend.downloadable ||
+            isBusy && state.isDownloading && state.fraction != 1) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              if (isBusy && state.isDownloading && state.fraction != 1)
+                OutlinedButton(
+                  onPressed: () => bloc.add(const BackendsEvent.cancel()),
+                  child: Text(l10n.commonCancel),
+                ),
+              if (!backend.installed && backend.downloadable) ...[
+                FilledButton(
+                  onPressed: blocked
+                      ? null
+                      : () => bloc.add(BackendsEvent.download(name)),
+                  child: Text(l10n.commonInstall),
+                ),
+                OutlinedButton(
+                  onPressed: blocked ? null : () => _pickFile(context),
+                  child: Text(l10n.commonChooseFile),
+                ),
+              ],
+            ],
+          ),
+        ],
+        for (final result in results) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              if (result.ok)
+                StatusChip(
+                  label: l10n.backendCheckPassed,
+                  color: AppColor.statusTested,
+                )
+              else
+                StatusChip(
+                  label: l10n.backendCheckFailed,
+                  color: AppColor.statusBlocked,
+                ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                l10n.backendCheckCase(result.bits, result.d3d),
+                style: styles.body,
+              ),
+            ],
+          ),
+          SelectableText(result.log, style: styles.caption),
+        ],
+      ],
     );
   }
 }

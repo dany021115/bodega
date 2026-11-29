@@ -15,15 +15,25 @@ void main() {
     when(() => preferences.saveDarkTheme(any())).thenAnswer((_) async {});
   });
 
-  test('starts dark', () {
-    expect(ThemeBloc(preferences).state.isDark, isTrue);
+  test('AD8 follows the system until told otherwise', () {
+    expect(ThemeBloc(preferences).state.isDark, isNull);
+  });
+
+  test('starts with what was saved', () {
+    when(() => preferences.getDarkTheme()).thenReturn(false);
+    expect(ThemeBloc(preferences).state.isDark, isFalse);
   });
 
   blocTest<ThemeBloc, ThemeState>(
-    'toggle changes the theme and saves it',
+    'a choice applies and is saved, and the system can come back',
     build: () => ThemeBloc(preferences),
-    act: (bloc) => bloc.add(const ThemeEvent.toggle()),
-    expect: () => [const ThemeState(isDark: false)],
-    verify: (_) => verify(() => preferences.saveDarkTheme(false)).called(1),
+    act: (bloc) => bloc
+      ..add(const ThemeEvent.set(true))
+      ..add(const ThemeEvent.set(null)),
+    expect: () => [const ThemeState(isDark: true), const ThemeState()],
+    verify: (_) => verifyInOrder([
+      () => preferences.saveDarkTheme(true),
+      () => preferences.saveDarkTheme(null),
+    ]),
   );
 }

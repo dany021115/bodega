@@ -1,4 +1,5 @@
 import 'package:bodega/app/shared/widgets/app_icon.dart';
+import 'package:bodega/app/shared/widgets/icon_backdrop.dart';
 import 'package:bodega/app/shared/widgets/status_chip.dart';
 import 'package:bodega/device/theme/color.dart';
 import 'package:bodega/device/theme/gradient.dart';
@@ -144,17 +145,20 @@ class AppCard extends StatelessWidget {
                     Expanded(
                       child: Stack(
                         alignment: Alignment.center,
+                        fit: StackFit.passthrough,
                         children: [
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: AppGradient.cover(from, to),
-                            ),
+                          IconBackdrop(
+                            path: iconPath,
+                            fallback: AppGradient.cover(from, to),
                           ),
-                          AppIcon(
-                            id: id,
-                            title: title,
-                            iconPath: iconPath,
-                            size: 64,
+                          Center(
+                            child: AppIcon(
+                              id: id,
+                              title: title,
+                              iconPath: iconPath,
+                              size: 64,
+                              plain: true,
+                            ),
                           ),
                           if (graphics case final graphics?)
                             Positioned(
@@ -176,9 +180,17 @@ class AppCard extends StatelessWidget {
                             Positioned(
                               top: AppSpacing.sm,
                               left: AppSpacing.sm,
-                              child: StatusChip(
-                                label: l10n.appRunning,
-                                color: AppColor.statusTested,
+                              // Over the window's color, so it reads on any
+                              // cover.
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: colors.surface.withValues(alpha: 0.8),
+                                  borderRadius: AppRadius.xsBorder,
+                                ),
+                                child: StatusChip(
+                                  label: l10n.appRunning,
+                                  color: AppColor.statusTested,
+                                ),
                               ),
                             ),
                         ],
@@ -220,8 +232,9 @@ class AppCard extends StatelessWidget {
                     height: 32,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: running ? null : AppGradient.brand,
-                      color: running ? colors.surfaceContainerHighest : null,
+                      color: running
+                          ? colors.surfaceContainerHighest
+                          : colors.primary,
                     ),
                     child: InkWell(
                       customBorder: const CircleBorder(),

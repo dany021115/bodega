@@ -51,6 +51,7 @@ import 'package:bodega/app/shared/text/step_text.dart';
 import 'package:bodega/app/shared/text/switch_text.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/app/shared/widgets/install_panel.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/app/shared/widgets/shell_body.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/backend_info.dart';
@@ -1439,7 +1440,7 @@ void main() {
           expect(find.text(l10n.bottleChangeCloses), findsOneWidget);
 
           // msync is on: the switch turns it off.
-          await tester.tap(find.widgetWithText(SwitchListTile, 'msync'));
+          await tester.tap(find.widgetWithText(SettingsRow, 'msync'));
           await tester.pumpAndSettle();
           expect(find.text(l10n.bottleMsyncOff), findsOneWidget);
           expect(find.text(l10n.bottleStopConfirm(_bottle)), findsOneWidget);

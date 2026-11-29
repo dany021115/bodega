@@ -1,4 +1,3 @@
-import 'package:bodega/device/theme/color.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -21,18 +20,18 @@ class LibraryToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
-    final color = inLibrary ? AppColor.cyan : colors.onSurfaceVariant;
+    final color = inLibrary ? colors.primary : colors.onSurfaceVariant;
 
     return Semantics(
       button: true,
       selected: inLibrary,
       child: Material(
         color: inLibrary
-            ? AppColor.cyan.withValues(alpha: 0.12)
+            ? colors.primary.withValues(alpha: 0.16)
             : colors.surfaceContainerHighest,
-        borderRadius: AppRadius.xsBorder,
+        borderRadius: AppRadius.xlBorder,
         child: InkWell(
-          borderRadius: AppRadius.xsBorder,
+          borderRadius: AppRadius.xlBorder,
           onTap: onPressed,
           child: Padding(
             padding: const EdgeInsets.symmetric(

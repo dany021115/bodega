@@ -82,7 +82,6 @@ class _AppView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ponytail: no switch yet; ThemeEvent.toggle is there for when one comes.
     final theme = context.watch<ThemeBloc>().state;
     final language = context.select((LocaleBloc bloc) => bloc.state.code);
 
@@ -100,7 +99,11 @@ class _AppView extends StatelessWidget {
           child: child!,
           breakpoints: appBreakpoints,
         ),
-        themeMode: theme.isDark ? ThemeMode.dark : ThemeMode.light,
+        themeMode: switch (theme.isDark) {
+          null => ThemeMode.system,
+          true => ThemeMode.dark,
+          false => ThemeMode.light,
+        },
         theme: AppTheme.getLightTheme(),
         darkTheme: AppTheme.getDarkTheme(),
         routerConfig: router,

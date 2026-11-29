@@ -7,6 +7,7 @@ import 'package:bodega/app/shared/widgets/language_menu.dart';
 import 'package:bodega/app/shared/widgets/app_version.dart';
 import 'package:bodega/app/shared/widgets/main_shell.dart';
 import 'package:bodega/app/shared/widgets/side_bar.dart';
+import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/domain/entities/bottle.dart';
 import 'package:bodega/domain/entities/host_capabilities.dart';
 import 'package:bodega/l10n/l10n.dart';
@@ -107,7 +108,10 @@ void main() {
         ShellRoute(
           builder: (context, state, child) => MainShell(child: child),
           routes: [
-            GoRoute(path: '/', builder: (_, _) => const SizedBox.expand()),
+            GoRoute(
+              path: '/',
+              builder: (_, _) => const SizedBox.expand(key: ValueKey('page')),
+            ),
             GoRoute(
               path: '/switch',
               builder: (_, _) => const SizedBox.expand(),
@@ -139,7 +143,7 @@ void main() {
     await pumpShell(tester, 1000);
     expect(find.text('Library'), findsOneWidget);
     expect(find.text('BOTTLES'), findsOneWidget);
-    expect(find.text('Backends'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
     expect(find.text('steam'), findsOneWidget);
     // The catalog has no sidebar item since the redesign.
     expect(find.text(en.catalogTitle), findsNothing);
@@ -151,9 +155,9 @@ void main() {
     expect(find.text(en.navBottles), findsNothing);
     expect(find.text('steam'), findsNothing);
     expect(find.byIcon(Icons.apps_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.memory_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
     expect(find.byTooltip('Library'), findsOneWidget);
-    expect(find.byTooltip('Backends'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
     expect(find.byTooltip('New bottle'), findsOneWidget);
     expect(find.text('S'), findsNothing);
     expect(find.text('G'), findsNothing);
@@ -169,7 +173,7 @@ void main() {
       double top(Finder finder) => tester.getTopLeft(finder).dy;
       final item = find.text('Language');
       expect(item, findsOneWidget);
-      expect(top(item), greaterThan(top(find.text('Backends'))));
+      expect(top(item), greaterThan(top(find.text('Settings'))));
       expect(top(item), lessThan(top(find.byType(AppVersion))));
     });
 
@@ -253,6 +257,60 @@ void main() {
     }
   });
 
+  // AD7: where MainFlutterWindow.swift puts the close, minimize and zoom
+  // buttons, and how far down the title bar takes the clicks. Measured in the
+  // app's window on macOS 27.2.
+  group('the window buttons', () {
+    const buttons = Rect.fromLTRB(17, 17, 77, 31);
+    const band = 32.0;
+
+    Rect panel(WidgetTester tester) => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(SideBar),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+
+    for (final width in [1000.0, 720.0]) {
+      testWidgets('lie inside the sidebar at $width px', (tester) async {
+        await pumpShell(tester, width);
+        final bar = panel(tester);
+        // As far from the side edges as from the top one, on both sides.
+        expect(buttons.left - bar.left, 9);
+        expect(buttons.top - bar.top, 9);
+        expect(bar.right - buttons.right, greaterThanOrEqualTo(9));
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+      testWidgets('cover nothing of the sidebar at $width px', (tester) async {
+        await pumpShell(tester, width);
+        final logo = tester.getRect(
+          find.descendant(
+            of: find.byType(SideBar),
+            matching: find.byType(Image),
+          ),
+        );
+        expect(logo.top, greaterThanOrEqualTo(buttons.bottom + 8));
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+      testWidgets('leave the page below their title bar at $width px', (
+        tester,
+      ) async {
+        await pumpShell(tester, width);
+        final page = tester.getRect(find.byKey(const ValueKey('page')));
+        // A page's own margin (24) is above its first control.
+        expect(page.top + AppSpacing.xxl, greaterThanOrEqualTo(band));
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    }
+
+    testWidgets('take no room on Linux, which has none', (tester) async {
+      await pumpShell(tester, 720);
+      expect(panel(tester).width, 60);
+      expect(tester.getTopLeft(find.byKey(const ValueKey('page'))).dy, 0);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  });
+
   testWidgets('in Spanish, its words are Spanish (L1)', (tester) async {
     final es = lookupAppL10n(const Locale('es'));
     await pumpShell(tester, 1000, locale: const Locale('es'));
@@ -301,7 +359,7 @@ void main() {
 
     testWidgets('marks a section only by its own path', (tester) async {
       await pumpBar(tester, '/backends');
-      expect(rowFor(tester, 'Backends').properties.selected, isTrue);
+      expect(rowFor(tester, 'Settings').properties.selected, isTrue);
       expect(rowFor(tester, 'Library').properties.selected, isFalse);
       expect(rowFor(tester, 'Switch').properties.selected, isFalse);
       expect(rowFor(tester, 'Bottle steam').properties.selected, isFalse);
@@ -331,7 +389,7 @@ void main() {
       await pumpBar(tester, '/library');
       expect(tester.takeException(), isNull);
       // The items above the bottles and below them all stay on screen.
-      for (final item in ['Library', 'Switch', 'Backends', 'Language']) {
+      for (final item in ['Library', 'Switch', 'Settings', 'Language']) {
         expect(find.text(item).hitTestable(), findsOneWidget, reason: item);
       }
     });

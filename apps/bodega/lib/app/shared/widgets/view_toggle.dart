@@ -1,11 +1,10 @@
-import 'package:bodega/device/theme/gradient.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// Switches the library between its grid and its list. The chosen one is in
-/// the brand gradient.
+/// Switches the library between its grid and its list. A segmented
+/// control (AD4).
 class ViewToggle extends StatelessWidget {
   final bool isGrid;
   final ValueChanged<bool> onChanged;
@@ -28,18 +27,21 @@ class ViewToggle extends StatelessWidget {
         selected: selected,
         child: Ink(
           decoration: BoxDecoration(
-            gradient: selected ? AppGradient.brand : null,
-            borderRadius: AppRadius.xsBorder,
+            color: selected ? colors.surface : null,
+            borderRadius: AppRadius.xlBorder,
           ),
           child: InkWell(
-            borderRadius: AppRadius.xsBorder,
+            borderRadius: AppRadius.xlBorder,
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 5,
+              ),
               child: Icon(
                 icon,
                 size: 18,
-                color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+                color: selected ? colors.onSurface : colors.onSurfaceVariant,
               ),
             ),
           ),
@@ -53,10 +55,10 @@ class ViewToggle extends StatelessWidget {
     final l10n = context.l10n;
 
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-      borderRadius: AppRadius.smBorder,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: AppRadius.xlBorder,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xs),
+        padding: const EdgeInsets.all(AppSpacing.xxs),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

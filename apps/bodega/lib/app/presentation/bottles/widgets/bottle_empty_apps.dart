@@ -1,5 +1,4 @@
 import 'package:bodega/app/shared/widgets/gradient_button.dart';
-import 'package:bodega/device/theme/gradient.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -26,7 +25,7 @@ class BottleEmptyApps extends StatelessWidget {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              gradient: AppGradient.brand,
+              color: colors.primary,
               borderRadius: AppRadius.lgBorder,
             ),
             child: ExcludeSemantics(

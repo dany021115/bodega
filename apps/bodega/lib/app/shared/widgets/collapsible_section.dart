@@ -1,4 +1,5 @@
 import 'package:bodega/app/bloc/sections/sections_bloc.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -11,11 +12,15 @@ class CollapsibleSection extends StatelessWidget {
   final String title;
   final List<Widget> children;
 
+  /// Whether its children go in one [SettingsGroup] of the section's own.
+  final bool grouped;
+
   const CollapsibleSection({
     super.key,
     required this.id,
     required this.title,
     required this.children,
+    this.grouped = false,
   });
 
   @override
@@ -56,7 +61,23 @@ class CollapsibleSection extends StatelessWidget {
             ),
           ),
         ),
-        if (expanded) ...[...children, const SizedBox(height: AppSpacing.md)],
+        if (expanded) ...[
+          if (grouped)
+            SettingsGroup(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
+                  ),
+                ),
+              ],
+            )
+          else
+            ...children,
+          const SizedBox(height: AppSpacing.md),
+        ],
       ],
     );
   }
