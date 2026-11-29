@@ -8,7 +8,7 @@ The app looks like a current macOS app. It replaces the palette and tokens of `u
 - **AD4** Push buttons and segmented controls are capsules of 28 px. The main action is filled with the accent; the rest are not.
 - **AD5** The sidebar floats over the window: inset, rounded and without a divider. The selected row is filled with the accent.
 - **AD6** Cards are quiet: one neutral surface, the app's own icon as the only color.
-- **AD7** The window has a transparent, full-size title bar that shows only its buttons (macOS only). Pending: a system material behind the sidebar.
+- **AD7** The window has a transparent, full-size title bar that shows only its buttons (macOS only). They lie inside the sidebar, 9 px from its edges, folded too, and within the title bar's own height: macOS takes the clicks of a taller one. Pending: a system material behind the sidebar.
 - **AD8** The appearance follows the system, light or dark.
 
 - **AD9** Settings, a bottle's settings and an app's editor are groups of rows, as in System Settings: the control at the right, pop-up buttons and small switches.

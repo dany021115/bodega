@@ -54,6 +54,7 @@ class _SideBarState extends State<SideBar> {
     final styles = AppTextStyle(context);
     final l10n = context.l10n;
     final expanded = widget.expanded;
+    final isMac = Theme.of(context).platform == TargetPlatform.macOS;
     final bottles = context.select((BottlesBloc bloc) => bloc.state.bottles);
     final apps = context.select((LibraryBloc bloc) => bloc.state.apps);
     final loading = context.select((LibraryBloc bloc) => bloc.state.isLoading);
@@ -67,7 +68,8 @@ class _SideBarState extends State<SideBar> {
     }
 
     return Container(
-      width: expanded ? 220 : 60,
+      // On macOS it holds the window's three buttons, folded too (AD7).
+      width: expanded ? 220 : (isMac ? 78 : 60),
       // AD5: it floats over the window.
       margin: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
@@ -84,9 +86,7 @@ class _SideBarState extends State<SideBar> {
               Padding(
                 padding: EdgeInsets.only(
                   // Under the window's buttons, which lie over it (AD7).
-                  top: Theme.of(context).platform == TargetPlatform.macOS
-                      ? 28
-                      : 0,
+                  top: isMac ? 28 : 0,
                   left: expanded ? AppSpacing.md : 0,
                   bottom: AppSpacing.lg,
                 ),

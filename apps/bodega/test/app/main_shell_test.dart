@@ -7,6 +7,7 @@ import 'package:bodega/app/shared/widgets/language_menu.dart';
 import 'package:bodega/app/shared/widgets/app_version.dart';
 import 'package:bodega/app/shared/widgets/main_shell.dart';
 import 'package:bodega/app/shared/widgets/side_bar.dart';
+import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/domain/entities/bottle.dart';
 import 'package:bodega/domain/entities/host_capabilities.dart';
 import 'package:bodega/l10n/l10n.dart';
@@ -107,7 +108,10 @@ void main() {
         ShellRoute(
           builder: (context, state, child) => MainShell(child: child),
           routes: [
-            GoRoute(path: '/', builder: (_, _) => const SizedBox.expand()),
+            GoRoute(
+              path: '/',
+              builder: (_, _) => const SizedBox.expand(key: ValueKey('page')),
+            ),
             GoRoute(
               path: '/switch',
               builder: (_, _) => const SizedBox.expand(),
@@ -251,6 +255,60 @@ void main() {
         expect(find.byTooltip('Switch'), findsNothing);
       });
     }
+  });
+
+  // AD7: where MainFlutterWindow.swift puts the close, minimize and zoom
+  // buttons, and how far down the title bar takes the clicks. Measured in the
+  // app's window on macOS 27.2.
+  group('the window buttons', () {
+    const buttons = Rect.fromLTRB(17, 17, 77, 31);
+    const band = 32.0;
+
+    Rect panel(WidgetTester tester) => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(SideBar),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+
+    for (final width in [1000.0, 720.0]) {
+      testWidgets('lie inside the sidebar at $width px', (tester) async {
+        await pumpShell(tester, width);
+        final bar = panel(tester);
+        // As far from the side edges as from the top one, on both sides.
+        expect(buttons.left - bar.left, 9);
+        expect(buttons.top - bar.top, 9);
+        expect(bar.right - buttons.right, greaterThanOrEqualTo(9));
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+      testWidgets('cover nothing of the sidebar at $width px', (tester) async {
+        await pumpShell(tester, width);
+        final logo = tester.getRect(
+          find.descendant(
+            of: find.byType(SideBar),
+            matching: find.byType(Image),
+          ),
+        );
+        expect(logo.top, greaterThanOrEqualTo(buttons.bottom + 8));
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+      testWidgets('leave the page below their title bar at $width px', (
+        tester,
+      ) async {
+        await pumpShell(tester, width);
+        final page = tester.getRect(find.byKey(const ValueKey('page')));
+        // A page's own margin (24) is above its first control.
+        expect(page.top + AppSpacing.xxl, greaterThanOrEqualTo(band));
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    }
+
+    testWidgets('take no room on Linux, which has none', (tester) async {
+      await pumpShell(tester, 720);
+      expect(panel(tester).width, 60);
+      expect(tester.getTopLeft(find.byKey(const ValueKey('page'))).dy, 0);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
   });
 
   testWidgets('in Spanish, its words are Spanish (L1)', (tester) async {
