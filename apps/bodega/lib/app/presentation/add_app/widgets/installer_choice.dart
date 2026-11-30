@@ -1,4 +1,3 @@
-import 'package:bodega/device/theme/gradient.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -48,8 +47,9 @@ class InstallerChoice extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    gradient: selected ? AppGradient.brand : null,
-                    color: selected ? null : colors.surfaceContainerHigh,
+                    color: selected
+                        ? colors.primary
+                        : colors.surfaceContainerHigh,
                     borderRadius: AppRadius.smBorder,
                   ),
                   child: Icon(

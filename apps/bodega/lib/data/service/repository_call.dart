@@ -98,6 +98,8 @@ AppError appErrorOf(engine.EngineFailure failure) {
       path,
       detail: detail,
     ),
+    engine.BadChoice(kind: engine.ChoiceKind.icon, :final value) =>
+      AppError.badPicture(value, detail: detail),
     // The app never triggers these (design §5): its capabilities hide what
     // the host lacks, only pinned backends offer a download, its choices come
     // from lists, a blocked app has no install button and the app passes the

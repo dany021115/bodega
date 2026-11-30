@@ -43,13 +43,16 @@ typedef _Store = ({
   List<Map<String, dynamic>> apps,
   List<String> hidden,
   List<String> offLibrary,
+  Map<String, AppEdit> edits,
 });
 
 /// `apps.json`, or the `app.json` of a bottle from before it existed.
 _Store _readStore(String dir) {
   final current = File('$dir/apps.json');
   final file = current.existsSync() ? current : File('$dir/app.json');
-  if (!file.existsSync()) return (apps: [], hidden: [], offLibrary: []);
+  if (!file.existsSync()) {
+    return (apps: [], hidden: [], offLibrary: [], edits: {});
+  }
   try {
     final json = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
     final _Store store = file.path == current.path
@@ -60,8 +63,14 @@ _Store _readStore(String dir) {
             offLibrary: List<String>.from(
               (json['offLibrary'] ?? const []) as List,
             ),
+            edits: {
+              for (final MapEntry(:key, :value)
+                  in ((json['edits'] ?? const <String, dynamic>{}) as Map)
+                      .entries)
+                key as String: _editOf(value as Map<String, dynamic>),
+            },
           )
-        : (apps: [json], hidden: [], offLibrary: []);
+        : (apps: [json], hidden: [], offLibrary: [], edits: {});
     store.apps.forEach((app) => _appOf('', app, store.offLibrary));
     return store;
   } on Object catch (e) {
@@ -75,6 +84,11 @@ void _writeStore(String dir, _Store store) {
     'apps': store.apps,
     'hidden': store.hidden,
     'offLibrary': store.offLibrary,
+    if (store.edits.isNotEmpty)
+      'edits': {
+        for (final MapEntry(:key, :value) in store.edits.entries)
+          key: _editJson(value),
+      },
   });
   final legacy = File('$dir/app.json');
   if (legacy.existsSync()) legacy.deleteSync();
@@ -211,7 +225,9 @@ void hideApp(String home, String bottle, String key) {
   );
   store.offLibrary.remove(key);
   if (!store.hidden.contains(key)) store.hidden.add(key);
+  final edit = store.edits.remove(key);
   _writeStore(dir, store);
+  _deleteIcon(dir, edit?.icon);
 }
 
 /// ER6, D5: moves the app [key] of the Mach9 bottle [bottle] to the Rosetta
@@ -242,13 +258,26 @@ Future<({String bottle, String key})> openWithRosetta(
           .firstOrNull ??
       await () async {
         final names = {for (final b in bottles) b.name};
-        final base = rosettaBottleName(app.title);
+        final edit = appEdit(home, bottle, key);
+        final base = rosettaBottleName(edit.title ?? app.title);
         var name = base;
         for (var n = 2; names.contains(name); n++) {
           name = '$base-$n';
         }
         await createBottle(home, name, onStep: onStep);
         addApp(home, name, app.title, app.exe, args: app.args);
+        editApp(
+          home,
+          name,
+          key,
+          title: edit.title,
+          args: edit.args,
+          env: edit.env,
+        );
+        if (_iconFile('$home/bottles/$bottle', edit.icon) case final icon?
+            when icon.existsSync()) {
+          setAppIcon(home, name, key, icon.path);
+        }
         return name;
       }();
   hideApp(home, bottle, key);
@@ -457,14 +486,15 @@ Future<String> openApp(
   final missed =
       fix != null && fix.needsLaunchEnv && await _steamRunning(home, bottle);
   if (fix != null) await _applyFixRegistry(home, bottle, fix);
+  final edit = appEdit(home, bottle, app.key);
   return _launchIn(
     home,
     bottle,
     _appProgram(app),
-    app.args,
+    editedArgs(app, edit),
     backend: backend,
     hud: hud,
-    env: env,
+    env: {...edit.env, ...env},
     avx: avx,
     fix: fix,
     antiCheat: antiCheat,
@@ -495,7 +525,10 @@ bool _alive(int pid) => Process.runSync('kill', ['-0', '$pid']).exitCode == 0;
 /// wineserver: SIGTERM, up to 5 s for the leader to die, then SIGKILL.
 Future<void> stopApp(String log) async {
   final pid = _runPid(log.replaceFirst(RegExp(r'\.log$'), '.pid'));
-  if (pid == null) return;
+  if (pid == null) {
+    if (_runDied(log)) _markExit(log, 137);
+    return;
+  }
   // Detached starts do not make the shell its own group leader, so the group
   // is read from the live shell, before it can exit.
   final group = int.tryParse(
@@ -508,6 +541,34 @@ Future<void> stopApp(String log) async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
   }
   await Process.run('kill', ['-KILL', '--', '-$group']);
+  _markExit(log, 143);
+}
+
+/// Writes the `.exit` of a run whose shell was killed before it could, as that
+/// shell does: [exitOf] waits for it, and with it the app's Running mark. One
+/// already written stays.
+void _markExit(String log, int code) {
+  final exit = File(log.replaceFirst(RegExp(r'\.log$'), '.exit'));
+  if (exit.existsSync()) return;
+  File(log).writeAsStringSync('# exit=$code\n', mode: FileMode.append);
+  File('$log.killed')
+    ..writeAsStringSync('$code\n')
+    ..renameSync(exit.path);
+}
+
+/// Whether the run of [log] has a `.pid` whose process is gone, or now is
+/// another program, and no `.exit`.
+bool _runDied(String log) {
+  final pidFile = log.replaceFirst(RegExp(r'\.log$'), '.pid');
+  final lines = File(pidFile).existsSync()
+      ? File(pidFile).readAsLinesSync()
+      : const <String>[];
+  // Being written still: the launch fills it just after the process starts.
+  if (lines.isEmpty || int.tryParse(lines.first) == null) return false;
+  if (File(log.replaceFirst(RegExp(r'\.log$'), '.exit')).existsSync()) {
+    return false;
+  }
+  return _runPid(pidFile) == null;
 }
 
 /// The apps of [bottle] with a run still alive, by their key and log (M6).
@@ -575,7 +636,9 @@ Lnk? readLnk(String path) {
 String? appIcon(String home, InstalledApp app) {
   try {
     final dir = bottleDir(home, app.bottle);
-    if (app.key.startsWith('steam:')) {
+    final chosen = _iconFile(dir, appEdit(home, app.bottle, app.key).icon);
+    if (chosen != null && chosen.existsSync()) return chosen.path;
+    if (_isSteamGame(app.key)) {
       return _steamIcon(dir, app.key.substring('steam:'.length));
     }
     final exe = File(
@@ -583,13 +646,7 @@ String? appIcon(String home, InstalledApp app) {
           ? app.exe
           : findCI('$dir/prefix/drive_c', app.exe),
     );
-    final hash = app.key.codeUnits.fold<int>(
-      0xcbf29ce484222325,
-      (hash, unit) => (hash ^ unit) * 0x100000001b3,
-    );
-    final icon = File(
-      '$dir/icons/${hash.toUnsigned(64).toRadixString(16)}.ico',
-    );
+    final icon = File('$dir/icons/${_keyHash(app.key)}.ico');
     // An empty file remembers that this exe has no icon.
     if (icon.existsSync() &&
         !icon.lastModifiedSync().isBefore(exe.lastModifiedSync())) {
@@ -605,6 +662,14 @@ String? appIcon(String home, InstalledApp app) {
     return null;
   }
 }
+
+String _keyHash(String key) => key.codeUnits
+    .fold<int>(
+      0xcbf29ce484222325,
+      (hash, unit) => (hash ^ unit) * 0x100000001b3,
+    )
+    .toUnsigned(64)
+    .toRadixString(16);
 
 /// Steam keeps a small icon named by its hash, beside its other pictures.
 String? _steamIcon(String dir, String id) {

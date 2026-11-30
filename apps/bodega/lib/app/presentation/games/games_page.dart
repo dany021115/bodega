@@ -2,8 +2,11 @@ import 'package:bodega/app/bloc/games/games_bloc.dart';
 import 'package:bodega/app/presentation/games/widgets/game_card.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/text/game_text.dart';
+import 'package:bodega/app/shared/widgets/app_search_field.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
+import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
 import 'package:bodega/di.dart';
@@ -54,40 +57,54 @@ class GamesView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(l10n.gamesTitle, style: styles.screenTitle),
-                      const SizedBox(height: AppSpacing.sm),
+                      const SizedBox(height: AppSpacing.xs),
                       Text(l10n.gamesIntro, style: styles.bodySecondary),
-                      const SizedBox(height: AppSpacing.lg),
-                      TextFormField(
-                        initialValue: state.query,
-                        decoration: InputDecoration(
-                          hintText: l10n.gamesSearchHint,
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            size: 20,
-                          ),
-                        ),
-                        onChanged: (query) =>
-                            bloc.add(GamesEvent.search(query)),
-                      ),
                       const SizedBox(height: AppSpacing.md),
                       Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          for (final rating in RatingFilter.values)
-                            FilterChip(
-                              label: Text(_ratingLabel(l10n, rating)),
-                              selected: state.rating == rating,
-                              onSelected: (_) =>
-                                  bloc.add(GamesEvent.rating(rating)),
+                          SizedBox(
+                            width: 260,
+                            child: AppSearchField(
+                              initial: state.query,
+                              hint: l10n.gamesSearchHint,
+                              onChanged: (query) =>
+                                  bloc.add(GamesEvent.search(query)),
                             ),
-                          for (final backend in backends)
-                            FilterChip(
-                              label: Text(backend),
-                              selected: state.backend == backend,
-                              onSelected: (_) =>
-                                  bloc.add(GamesEvent.backend(backend)),
-                            ),
+                          ),
+                          SettingsPopup<RatingFilter?>(
+                            label: l10n.gamesFilterRating,
+                            value: state.rating,
+                            items: [
+                              (null, l10n.gamesAllRatings),
+                              for (final rating in RatingFilter.values)
+                                (rating, _ratingLabel(l10n, rating)),
+                            ],
+                            // The event of the chosen one turns it off.
+                            onChanged: (rating) {
+                              final event = rating ?? state.rating;
+                              if (event != null && rating != state.rating) {
+                                bloc.add(GamesEvent.rating(event));
+                              }
+                            },
+                          ),
+                          SettingsPopup<String?>(
+                            label: l10n.gamesFilterBackend,
+                            value: state.backend,
+                            items: [
+                              (null, l10n.gamesAllBackends),
+                              for (final backend in backends)
+                                (backend, backend),
+                            ],
+                            onChanged: (backend) {
+                              final event = backend ?? state.backend;
+                              if (event != null && backend != state.backend) {
+                                bloc.add(GamesEvent.backend(event));
+                              }
+                            },
+                          ),
                         ],
                       ),
                     ],
@@ -130,12 +147,25 @@ class GamesView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xxl,
                   ),
-                  sliver: SliverList.separated(
-                    itemCount: games.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: AppSpacing.sm),
-                    itemBuilder: (context, index) =>
-                        GameCard(game: games[index]),
+                  // One rounded group, as a settings list: the rows are lazy,
+                  // and there are hundreds.
+                  sliver: DecoratedSliver(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.05),
+                      borderRadius: AppRadius.mdBorder,
+                    ),
+                    sliver: SliverList.separated(
+                      itemCount: games.length,
+                      separatorBuilder: (context, index) => Divider(
+                        indent: AppSpacing.md,
+                        endIndent: AppSpacing.md,
+                        color: Theme.of(context).colorScheme.outline
+                            .withValues(alpha: 0.35),
+                      ),
+                      itemBuilder: (context, index) =>
+                          GameCard(game: games[index]),
+                    ),
                   ),
                 ),
               const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxl)),

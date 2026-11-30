@@ -160,6 +160,10 @@ abstract class HostPlatform {
   /// modes and dates and never following a link (MR6).
   Future<void> copyTree(String from, String to);
 
+  /// The local, writable volume other than the startup disk that holds
+  /// [path], or null (VD1).
+  String? externalVolume(String path);
+
   /// Where a user keeps apps such as `Mach9.app` (MR4).
   List<String> get applicationDirs;
 

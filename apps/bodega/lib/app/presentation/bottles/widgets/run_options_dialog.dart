@@ -25,6 +25,7 @@ Future<void> showRunOptions(
   RuntimeKind runtime = RuntimeKind.bodega,
   String program = '',
   List<String> args = const [],
+  Map<String, String> env = const {},
   String title = '',
 }) => showDialog<void>(
   context: context,
@@ -34,8 +35,8 @@ Future<void> showRunOptions(
         RunOptionsEvent.start(
           bottle: bottle,
           program: program,
-          args: [for (final arg in args) arg.contains(' ') ? '"$arg"' : arg]
-              .join(' '),
+          args: joinArgs(args),
+          env: joinEnv(env),
           title: title,
         ),
       ),
@@ -123,6 +124,7 @@ class _RunOptionsDialogState extends State<RunOptionsDialog> {
         // The first state brings what came from an application.
         _program.text = state.program;
         _args.text = state.args;
+        _env.text = state.env;
         _title.text = state.title;
       },
       builder: (context, state) {

@@ -5,12 +5,24 @@ import FlutterMacOS
 class MainFlutterWindow: NSWindow {
   private static let frameName = "BodegaMainWindow"
 
+  // Where the close button goes, from the window's top left corner: inside the
+  // sidebar that floats under it, 9 px from its edges (AD7). The buttons end at
+  // 31 px, within the title bar's own 32: macOS takes the clicks of the whole
+  // title bar, so one made taller (an empty toolbar: 66 px) would take those of
+  // the page's controls.
+  private static let buttonsInset = NSPoint(x: 17, y: 17)
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
     self.minSize = NSSize(width: 720, height: 480)
+    // The page reaches the top of the window, under a title bar that shows
+    // only its buttons.
+    self.titlebarAppearsTransparent = true
+    self.titleVisibility = .hidden
+    self.styleMask.insert(.fullSizeContentView)
     // Starts at a fixed size, centered and never larger than the screen's
     // usable area: maximized, an ultrawide screen stretched every page across
     // it. Zoom still maximizes.
@@ -23,6 +35,7 @@ class MainFlutterWindow: NSWindow {
     // Later launches open where, and as big as, the user left the window.
     _ = self.setFrameUsingName(Self.frameName)
     self.setFrameAutosaveName(Self.frameName)
+    self.keepButtonsInset()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
@@ -34,5 +47,51 @@ class MainFlutterWindow: NSWindow {
     }
 
     super.awakeFromNib()
+  }
+
+  /// From one button to the next, as AppKit lays them out. Read once: in the
+  /// middle of a layout they are not all in place.
+  private var buttonsStep: CGFloat = 0
+  private var movingButtons = false
+
+  private var buttons: [NSButton] {
+    [.closeButton, .miniaturizeButton, .zoomButton].compactMap { self.standardWindowButton($0) }
+  }
+
+  /// AppKit puts the buttons back whenever it lays the title bar out (a resize,
+  /// the way out of full screen): they are moved again each time it does.
+  private func keepButtonsInset() {
+    let buttons = self.buttons
+    guard buttons.count == 3 else { return }
+    self.buttonsStep = buttons[1].frame.minX - buttons[0].frame.minX
+    let center = NotificationCenter.default
+    for button in buttons {
+      button.postsFrameChangedNotifications = true
+      center.addObserver(
+        self, selector: #selector(insetButtons),
+        name: NSView.frameDidChangeNotification, object: button)
+    }
+    for name in [NSWindow.didResizeNotification, NSWindow.didExitFullScreenNotification] {
+      center.addObserver(self, selector: #selector(insetButtons), name: name, object: self)
+    }
+    self.insetButtons()
+  }
+
+  @objc private func insetButtons() {
+    // In full screen they are in a bar of the system's own. A move made here is
+    // announced too, and has nothing to answer.
+    guard !self.movingButtons, !self.styleMask.contains(.fullScreen) else { return }
+    self.movingButtons = true
+    defer { self.movingButtons = false }
+    for (index, button) in self.buttons.enumerated() {
+      guard let bar = button.superview else { continue }
+      // Never past the bar, which other versions of macOS may draw shorter
+      // (measured on 27.2).
+      let y = min(Self.buttonsInset.y, bar.bounds.height - button.frame.height)
+      button.setFrameOrigin(
+        NSPoint(
+          x: Self.buttonsInset.x + CGFloat(index) * self.buttonsStep,
+          y: bar.isFlipped ? y : bar.bounds.height - y - button.frame.height))
+    }
   }
 }

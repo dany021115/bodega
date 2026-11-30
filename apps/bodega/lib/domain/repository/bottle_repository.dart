@@ -1,3 +1,4 @@
+import 'package:bodega/domain/entities/app_changes.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/bottle.dart';
 import 'package:bodega/domain/entities/bottle_detail.dart';
@@ -93,6 +94,13 @@ abstract class BottleRepository {
     String key,
     NativeOption option,
     bool on,
+  );
+
+  /// Leaves the application [key] as [changes] says (AE7).
+  Future<Either<AppError, Unit>> editApp(
+    String name,
+    String key,
+    AppChanges changes,
   );
 
   /// Takes the application out of the bottle's list.

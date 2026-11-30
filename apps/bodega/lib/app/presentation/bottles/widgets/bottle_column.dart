@@ -16,10 +16,10 @@ import 'package:bodega/app/shared/text/runtime_text.dart';
 import 'package:bodega/app/shared/widgets/collapsible_section.dart';
 import 'package:bodega/app/shared/widgets/confirm_dialog.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/app/shared/widgets/status_chip.dart';
 import 'package:bodega/app/shared/widgets/stop_bottle.dart';
 import 'package:bodega/device/theme/color.dart';
-import 'package:bodega/device/theme/gradient.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -109,18 +109,6 @@ class BottleColumn extends StatelessWidget {
     if (confirmed) bloc.add(const BottleDetailEvent.delete());
   }
 
-  Widget _action(
-    IconData icon,
-    String label,
-    VoidCallback onPressed, {
-    bool enabled = true,
-  }) => TextButton.icon(
-    style: TextButton.styleFrom(alignment: Alignment.centerLeft),
-    onPressed: isBusy || !enabled ? null : onPressed,
-    icon: Icon(icon, size: 18),
-    label: Text(label),
-  );
-
   Widget _quick(
     IconData icon,
     String label,
@@ -130,8 +118,8 @@ class BottleColumn extends StatelessWidget {
   }) => OutlinedButton.icon(
     style: OutlinedButton.styleFrom(foregroundColor: color),
     onPressed: isBusy || !enabled ? null : onPressed,
-    icon: Icon(icon, size: 18),
-    label: Text(label),
+    icon: Icon(icon, size: 16),
+    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
   );
 
   Widget _switch(
@@ -141,13 +129,14 @@ class BottleColumn extends StatelessWidget {
     bool value,
     ValueChanged<bool> onChanged,
   ) {
-    final styles = AppTextStyle(context);
-    return SwitchListTile.adaptive(
-      contentPadding: EdgeInsets.zero,
-      title: Text(title, style: styles.body),
-      subtitle: Text(note, style: styles.caption),
-      value: value,
-      onChanged: isBusy ? null : onChanged,
+    final change = isBusy ? null : onChanged;
+    return MergeSemantics(
+      child: SettingsRow(
+        title: title,
+        notes: [note],
+        trailing: SettingsSwitch(value: value, onChanged: change),
+        onTap: change == null ? null : () => change(!value),
+      ),
     );
   }
 
@@ -165,7 +154,7 @@ class BottleColumn extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                gradient: AppGradient.brand,
+                color: colors.primary,
                 borderRadius: AppRadius.smBorder,
               ),
               child: ExcludeSemantics(
@@ -234,39 +223,51 @@ class BottleColumn extends StatelessWidget {
     final styles = AppTextStyle(context);
     final colors = Theme.of(context).colorScheme;
 
-    Widget fact(String label, String value) => Expanded(
+    // One line of words instead of boxes, which cut them short.
+    Widget fact(String label, String value, {bool named = false}) => Tooltip(
+      message: label,
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.sm),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerHigh,
-          borderRadius: AppRadius.xsBorder,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: 3,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        decoration: BoxDecoration(
+          color: colors.onSurface.withValues(alpha: 0.07),
+          borderRadius: AppRadius.xlBorder,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: styles.body?.copyWith(fontWeight: FontWeight.w600),
+              style: styles.caption?.copyWith(color: colors.onSurface),
             ),
-            Text(label, style: styles.caption),
+            if (named) ...[
+              const SizedBox(width: 3),
+              Text(label, style: styles.caption),
+            ],
           ],
         ),
       ),
     );
 
-    return Row(
+    return Wrap(
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
       children: [
-        fact(l10n.bottleFactApps(detail.apps.length), '${detail.apps.length}'),
-        const SizedBox(width: AppSpacing.sm),
+        fact(
+          l10n.bottleFactApps(detail.apps.length),
+          '${detail.apps.length}',
+          named: true,
+        ),
         fact('Windows', windowsNames[detail.windows] ?? detail.windows),
-        const SizedBox(width: AppSpacing.sm),
         fact(l10n.bottleGraphics, _backendName(l10n, detail.backend)),
-        if (engine) ...[
-          const SizedBox(width: AppSpacing.sm),
-          fact(l10n.bottleEngine, runtimeChipText(l10n, detail.runtime)),
-        ],
+        if (engine)
+          fact(
+            l10n.bottleEngine,
+            runtimeChipText(l10n, detail.runtime),
+            named: true,
+          ),
       ],
     );
   }
@@ -389,52 +390,68 @@ class BottleColumn extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final name = detail.name;
 
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: [
-        if (isOpen)
-          _quick(
-            Icons.stop_rounded,
-            l10n.commonStop,
-            () => confirmStopBottle(context, name),
-            color: colors.error,
-          ),
+    final actions = [
+      if (isOpen)
         _quick(
-          Icons.play_arrow_rounded,
-          l10n.bottleRunWithOptions,
-          () => showRunOptions(
-            context,
-            bottle: name,
-            backends: detail.installedBackends,
-            runtime: detail.runtime,
-          ),
-          enabled: detail.ready,
+          Icons.stop_rounded,
+          l10n.commonStop,
+          () => confirmStopBottle(context, name),
+          color: colors.error,
         ),
-        // Runs a program once: it is not kept in the bottle's list.
-        _quick(Icons.file_open_rounded, l10n.bottleRunExe, () async {
-          final file = await openFile(
-            acceptedTypeGroups: [
-              XTypeGroup(
-                label: l10n.commonProgramsFileType,
-                extensions: const ['exe', 'EXE'],
+      _quick(
+        Icons.play_arrow_rounded,
+        l10n.bottleRunWithOptions,
+        () => showRunOptions(
+          context,
+          bottle: name,
+          backends: detail.installedBackends,
+          runtime: detail.runtime,
+        ),
+        enabled: detail.ready,
+      ),
+      // Runs a program once: it is not kept in the bottle's list.
+      _quick(Icons.file_open_rounded, l10n.bottleRunExe, () async {
+        final file = await openFile(
+          acceptedTypeGroups: [
+            XTypeGroup(
+              label: l10n.commonProgramsFileType,
+              extensions: const ['exe', 'EXE'],
+            ),
+          ],
+        );
+        if (file != null) library.add(LibraryEvent.run(name, file.path));
+      }, enabled: detail.ready),
+      _quick(
+        Icons.folder_open_rounded,
+        l10n.bottleDriveC,
+        () => launchUrl(Uri.directory(detail.driveC)),
+        enabled: detail.ready,
+      ),
+      _quick(
+        Icons.terminal_rounded,
+        l10n.bottleTerminal,
+        () => library.add(LibraryEvent.run(name, 'wineconsole', ['cmd'])),
+        enabled: detail.ready,
+      ),
+    ];
+
+    // Two equal columns, so the buttons line up whatever they say.
+    return Column(
+      children: [
+        for (var i = 0; i < actions.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Expanded(child: actions[i]),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: i + 1 < actions.length
+                    ? actions[i + 1]
+                    : const SizedBox.shrink(),
               ),
             ],
-          );
-          if (file != null) library.add(LibraryEvent.run(name, file.path));
-        }, enabled: detail.ready),
-        _quick(
-          Icons.folder_open_rounded,
-          l10n.bottleDriveC,
-          () => launchUrl(Uri.directory(detail.driveC)),
-          enabled: detail.ready,
-        ),
-        _quick(
-          Icons.terminal_rounded,
-          l10n.bottleTerminal,
-          () => library.add(LibraryEvent.run(name, 'wineconsole', ['cmd'])),
-          enabled: detail.ready,
-        ),
+          ),
+        ],
       ],
     );
   }
@@ -443,10 +460,7 @@ class BottleColumn extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: colors.error,
-        side: BorderSide(color: colors.error),
-      ),
+      style: OutlinedButton.styleFrom(foregroundColor: colors.error),
       onPressed: isBusy ? null : () => _delete(context),
       icon: const Icon(Icons.delete_outline_rounded, size: 18),
       label: Text(context.l10n.bottleDelete),
@@ -482,201 +496,184 @@ class BottleColumn extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           _monoWarning(context),
         ],
-        if (!_native && detail.nativeInstalled) ...[
-          const SizedBox(height: AppSpacing.md),
-          _moveToNative(context),
-        ],
         const SizedBox(height: AppSpacing.lg),
         _quickActions(context),
         CollapsibleSection(
           id: 'settings',
           title: l10n.bottleSectionSettings,
           children: [
-            const SizedBox(height: AppSpacing.xs),
-            DropdownButtonFormField<String>(
-              key: ValueKey('backend ${detail.backend}'),
-              initialValue: detail.backend,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.bottleGraphics),
-              items: [
-                for (final backend in backends)
-                  DropdownMenuItem(
-                    value: backend,
-                    child: Text(_backendName(l10n, backend)),
+            SettingsGroup(
+              title: l10n.bottleGroupDisplay,
+              children: [
+                SettingsRow(
+                  title: l10n.bottleGraphics,
+                  notes: [?_misfits(context)],
+                  trailing: SettingsPopup<String>(
+                    key: ValueKey('backend ${detail.backend}'),
+                    label: l10n.bottleGraphics,
+                    value: detail.backend,
+                    items: [
+                      for (final backend in backends)
+                        (backend, _backendName(l10n, backend)),
+                    ],
+                    onChanged: isBusy
+                        ? null
+                        : (backend) =>
+                              bloc.add(BottleDetailEvent.setBackend(backend)),
+                  ),
+                ),
+                // ER7: the Mac's bottles of both engines follow the display.
+                if (caps.highRes && (_native || caps.retina))
+                  SettingsRow(
+                    title: l10n.bottleRetina,
+                    below: [Text(l10n.bottleRetinaNote, style: styles.caption)],
+                    trailing: SettingsPopup<RetinaMode>(
+                      key: ValueKey('retina ${detail.retina.name}'),
+                      label: l10n.bottleRetina,
+                      value: detail.retina,
+                      items: [
+                        for (final mode in RetinaMode.values)
+                          (mode, retinaModeText(l10n, mode)),
+                      ],
+                      maxWidth: 120,
+                      onChanged: isBusy
+                          ? null
+                          : (mode) =>
+                                bloc.add(BottleDetailEvent.setRetina(mode)),
+                    ),
+                  )
+                else if (caps.highRes)
+                  // Linux: on or off, which the next session takes (ER7), so
+                  // nothing closes.
+                  _switch(
+                    context,
+                    l10n.bottleHighRes,
+                    l10n.bottleHighResNote,
+                    detail.highRes,
+                    (value) => bloc.add(BottleDetailEvent.setHighRes(value)),
+                  ),
+                if (caps.dlss && !_native)
+                  _switch(
+                    context,
+                    'DLSS',
+                    l10n.bottleDlssNote,
+                    detail.dlss,
+                    (value) => bloc.add(BottleDetailEvent.setDlss(value)),
+                  ),
+                // ER8: D3DMetal's Metal 4, to try against the default.
+                if (caps.d3dmetal && !_native)
+                  _switch(
+                    context,
+                    l10n.bottleMetal4,
+                    l10n.bottleMetal4Note,
+                    detail.metal4,
+                    (value) => bloc.add(BottleDetailEvent.setMetal4(value)),
+                  ),
+                if (caps.gpu)
+                  SettingsRow(
+                    title: l10n.bottleGpu,
+                    trailing: SettingsPopup<String>(
+                      key: ValueKey('gpu ${detail.gpu}'),
+                      label: l10n.bottleGpu,
+                      value: detail.gpu,
+                      items: [
+                        ('auto', l10n.bottleGpuAuto),
+                        ('discrete', l10n.bottleGpuDiscrete),
+                      ],
+                      onChanged: isBusy
+                          ? null
+                          : (gpu) => bloc.add(BottleDetailEvent.setGpu(gpu)),
+                    ),
                   ),
               ],
-              onChanged: isBusy
-                  ? null
-                  : (backend) {
-                      if (backend != null) {
-                        bloc.add(BottleDetailEvent.setBackend(backend));
-                      }
-                    },
             ),
-            if (_misfits(context) case final warning?) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                warning,
-                style: AppTextStyle(context).caption
-                    ?.copyWith(color: AppColor.statusFlaky),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<String>(
-              key: ValueKey('windows ${detail.windows}'),
-              initialValue: detail.windows,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.bottleWindowsVersion),
-              items: [
-                for (final MapEntry(:key, :value) in windowsNames.entries)
-                  DropdownMenuItem(value: key, child: Text(value)),
-              ],
-              onChanged: isBusy || !detail.ready
-                  ? null
-                  : (version) {
-                      if (version != null) {
-                        bloc.add(BottleDetailEvent.setWindows(version));
-                      }
-                    },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                l10n.bottleWindowsUser,
-                style: AppTextStyle(context).body,
-              ),
-              subtitle: Text(
-                detail.user.isEmpty
-                    ? l10n.bottleWindowsUserDefault(detail.macUser)
-                    : detail.user,
-                style: AppTextStyle(context).caption,
-              ),
-              trailing: TextButton(
-                onPressed: isBusy ? null : () => _changeUser(context),
-                child: Text(l10n.bottleChangeUser),
-              ),
-            ),
-            if (caps.syncModes.length > 1)
-              _switch(
-                context,
-                'msync',
-                l10n.bottleChangeCloses,
-                detail.sync == 'msync',
-                (value) async {
-                  if (await _closes(
-                    context,
-                    value ? l10n.bottleMsyncOn : l10n.bottleMsyncOff,
-                  )) {
-                    bloc.add(
-                      BottleDetailEvent.setSync(value ? 'msync' : 'none'),
-                    );
-                  }
-                },
-              ),
-            // ER7: the Mac's bottles of both engines follow the display.
-            if (caps.highRes && (_native || caps.retina)) ...[
-              const SizedBox(height: AppSpacing.md),
-              DropdownButtonFormField<RetinaMode>(
-                key: ValueKey('retina ${detail.retina.name}'),
-                initialValue: detail.retina,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: l10n.bottleRetina,
-                  helperText: l10n.bottleRetinaNote,
-                  helperMaxLines: 4,
+            const SizedBox(height: AppSpacing.lg),
+            SettingsGroup(
+              title: l10n.bottleGroupWindows,
+              children: [
+                SettingsRow(
+                  title: l10n.bottleWindowsVersion,
+                  trailing: SettingsPopup<String>(
+                    key: ValueKey('windows ${detail.windows}'),
+                    label: l10n.bottleWindowsVersion,
+                    value: detail.windows,
+                    items: [
+                      for (final MapEntry(:key, :value) in windowsNames.entries)
+                        (key, value),
+                    ],
+                    onChanged: isBusy || !detail.ready
+                        ? null
+                        : (version) =>
+                              bloc.add(BottleDetailEvent.setWindows(version)),
+                  ),
                 ),
-                items: [
-                  for (final mode in RetinaMode.values)
-                    DropdownMenuItem(
-                      value: mode,
-                      child: Text(retinaModeText(l10n, mode)),
+                SettingsRow(
+                  title: l10n.bottleWindowsUser,
+                  notes: [
+                    detail.user.isEmpty
+                        ? l10n.bottleWindowsUserDefault(detail.macUser)
+                        : detail.user,
+                  ],
+                  trailing: OutlinedButton(
+                    onPressed: isBusy ? null : () => _changeUser(context),
+                    child: Text(l10n.bottleChangeUser),
+                  ),
+                ),
+              ],
+            ),
+            if (caps.syncModes.length > 1 ||
+                caps.avx && !_native ||
+                caps.dxvkAsync ||
+                caps.gameMode) ...[
+              const SizedBox(height: AppSpacing.lg),
+              SettingsGroup(
+                title: l10n.bottleGroupPerformance,
+                children: [
+                  if (caps.syncModes.length > 1)
+                    _switch(
+                      context,
+                      'msync',
+                      l10n.bottleChangeCloses,
+                      detail.sync == 'msync',
+                      (value) async {
+                        if (await _closes(
+                          context,
+                          value ? l10n.bottleMsyncOn : l10n.bottleMsyncOff,
+                        )) {
+                          bloc.add(
+                            BottleDetailEvent.setSync(value ? 'msync' : 'none'),
+                          );
+                        }
+                      },
+                    ),
+                  if (caps.avx && !_native)
+                    _switch(
+                      context,
+                      l10n.bottleAvx,
+                      l10n.bottleAvxNote,
+                      detail.avx,
+                      (value) => bloc.add(BottleDetailEvent.setAvx(value)),
+                    ),
+                  if (caps.dxvkAsync)
+                    _switch(
+                      context,
+                      l10n.bottleDxvkAsync,
+                      l10n.bottleDxvkAsyncNote,
+                      detail.dxvkAsync,
+                      (value) =>
+                          bloc.add(BottleDetailEvent.setDxvkAsync(value)),
+                    ),
+                  if (caps.gameMode)
+                    _switch(
+                      context,
+                      'GameMode',
+                      l10n.bottleGameModeNote,
+                      detail.gamemode,
+                      (value) => bloc.add(BottleDetailEvent.setGamemode(value)),
                     ),
                 ],
-                onChanged: isBusy
-                    ? null
-                    : (mode) {
-                        if (mode != null) {
-                          bloc.add(BottleDetailEvent.setRetina(mode));
-                        }
-                      },
-              ),
-            ] else if (caps.highRes)
-              // Linux: on or off, which the next session takes (ER7), so
-              // nothing closes.
-              _switch(
-                context,
-                l10n.bottleHighRes,
-                l10n.bottleHighResNote,
-                detail.highRes,
-                (value) => bloc.add(BottleDetailEvent.setHighRes(value)),
-              ),
-            if (caps.dlss && !_native)
-              _switch(
-                context,
-                'DLSS',
-                l10n.bottleDlssNote,
-                detail.dlss,
-                (value) => bloc.add(BottleDetailEvent.setDlss(value)),
-              ),
-            // ER8: D3DMetal's Metal 4, to try against the default.
-            if (caps.d3dmetal && !_native)
-              _switch(
-                context,
-                l10n.bottleMetal4,
-                l10n.bottleMetal4Note,
-                detail.metal4,
-                (value) => bloc.add(BottleDetailEvent.setMetal4(value)),
-              ),
-            if (caps.avx && !_native)
-              _switch(
-                context,
-                l10n.bottleAvx,
-                l10n.bottleAvxNote,
-                detail.avx,
-                (value) => bloc.add(BottleDetailEvent.setAvx(value)),
-              ),
-            if (caps.dxvkAsync)
-              _switch(
-                context,
-                l10n.bottleDxvkAsync,
-                l10n.bottleDxvkAsyncNote,
-                detail.dxvkAsync,
-                (value) => bloc.add(BottleDetailEvent.setDxvkAsync(value)),
-              ),
-            if (caps.gpu) ...[
-              const SizedBox(height: AppSpacing.md),
-              DropdownButtonFormField<String>(
-                key: ValueKey('gpu ${detail.gpu}'),
-                initialValue: detail.gpu,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l10n.bottleGpu),
-                items: [
-                  DropdownMenuItem(
-                    value: 'auto',
-                    child: Text(l10n.bottleGpuAuto),
-                  ),
-                  DropdownMenuItem(
-                    value: 'discrete',
-                    child: Text(l10n.bottleGpuDiscrete),
-                  ),
-                ],
-                onChanged: isBusy
-                    ? null
-                    : (gpu) {
-                        if (gpu != null) {
-                          bloc.add(BottleDetailEvent.setGpu(gpu));
-                        }
-                      },
               ),
             ],
-            if (caps.gameMode)
-              _switch(
-                context,
-                'GameMode',
-                l10n.bottleGameModeNote,
-                detail.gamemode,
-                (value) => bloc.add(BottleDetailEvent.setGamemode(value)),
-              ),
           ],
         ),
         DependenciesSection(bottle: detail.name, isOpen: isOpen),
@@ -685,18 +682,33 @@ class BottleColumn extends StatelessWidget {
           id: 'panels',
           title: l10n.bottleSectionTools,
           children: [
-            for (final (label, program, args) in panels(l10n))
-              _action(
-                Icons.tune_rounded,
-                label,
-                () => library.add(LibraryEvent.run(name, program, args)),
-                enabled: detail.ready,
-              ),
+            SettingsGroup(
+              children: [
+                for (final (label, program, args) in panels(l10n))
+                  SettingsRow(
+                    title: label,
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: colors.onSurfaceVariant,
+                    ),
+                    color: isBusy || !detail.ready
+                        ? colors.onSurfaceVariant
+                        : null,
+                    onTap: isBusy || !detail.ready
+                        ? null
+                        : () => library.add(
+                            LibraryEvent.run(name, program, args),
+                          ),
+                  ),
+              ],
+            ),
           ],
         ),
         const GamepadsSection(),
         CollapsibleSection(
           id: 'details',
+          grouped: true,
           title: l10n.bottleSectionDetails,
           children: [
             if (detail.exceptions.isNotEmpty) ...[
@@ -755,8 +767,24 @@ class BottleColumn extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        _deleteButton(context),
+        const SizedBox(height: AppSpacing.sm),
+        SettingsGroup(
+          title: l10n.bottleGroupManage,
+          children: [
+            if (!_native && detail.nativeInstalled)
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: _moveToNative(context),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _deleteButton(context),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

@@ -9,6 +9,7 @@ import 'package:bodega/app/bloc/sections/sections_bloc.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/presentation/bottles/bottle_detail_page.dart';
+import 'package:bodega/app/presentation/bottles/widgets/bottle_column.dart';
 import 'package:bodega/app/presentation/bottles/widgets/bottle_empty_apps.dart';
 import 'package:bodega/app/shared/widgets/app_card.dart';
 import 'package:bodega/app/shared/widgets/app_row.dart';
@@ -196,6 +197,33 @@ void main() {
     });
   }
 
+  for (final width in [720.0, 1200.0]) {
+    testWidgets('AD10 the panel hides and shows at $width px', (tester) async {
+      await pump(tester, width);
+      expect(find.byType(BottleColumn), findsOneWidget);
+      await tester.tap(find.byTooltip("Hide the bottle's settings"));
+      verify(() => sections.add(const SectionsEvent.toggle('panel'))).called(1);
+
+      when(() => sections.state)
+          .thenReturn(const SectionsState(collapsed: {'panel'}));
+      await pump(tester, width);
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, width);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BottleColumn), findsNothing);
+      expect(find.byType(AppCard), findsWidgets);
+      await tester.tap(find.byTooltip("Show the bottle's settings"));
+      verify(() => sections.add(const SectionsEvent.toggle('panel'))).called(1);
+    });
+  }
+
+  testWidgets('AD10 a folded section does not hide the panel', (tester) async {
+    when(() => sections.state)
+        .thenReturn(const SectionsState(collapsed: {'settings', 'games'}));
+    await pump(tester, 1200);
+    expect(find.byType(BottleColumn), findsOneWidget);
+  });
+
   for (final backend in ['d3dmetal', 'auto']) {
     testWidgets(
       'graphics label, and the warning only for a misfit ($backend)',
@@ -260,7 +288,8 @@ void main() {
   ) async {
     await pump(tester, 1200);
     final left = tester.getTopLeft(find.text('Settings')).dx;
-    expect(left, greaterThan(1200 - BottleDetailView.panelWidth));
+    // It opens at a third of the page (AD13).
+    expect(left, greaterThan(1200 * 2 / 3));
   });
 
   testWidgets('the library toggle sets the app and reloads the library', (

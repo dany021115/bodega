@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bodega/data/repository/bottle_repository_impl.dart';
+import 'package:bodega/domain/entities/app_changes.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/bottle_detail.dart';
 import 'package:bodega/domain/entities/bottle_step.dart';
+import 'package:bodega/domain/entities/library_app.dart';
 import 'package:bodega/domain/entities/native_move_step.dart';
 import 'package:bodega/domain/entities/native_option.dart';
 import 'package:bodega/domain/entities/retina_mode.dart';
@@ -314,5 +316,82 @@ void main() {
         expect(Directory('${home.path}/bottles/native').existsSync(), isFalse);
       },
     );
+  });
+
+  group('AE7 editApp', () {
+    const png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
+    late String key;
+
+    setUp(() {
+      File('${bottle.path}/prefix/drive_c/G/setup.exe')
+          .createSync(recursive: true);
+      engine.addApp(home.path, 'steam', 'setup', 'G/setup.exe', args: ['-own']);
+      key = engine.bottleApps(home.path, 'steam').single.key;
+    });
+
+    Future<LibraryApp> app() async =>
+        (await repository.detail('steam'))
+            .getOrElse((error) => fail('$error'))
+            .apps
+            .single;
+
+    test('an app without edits is as it came', () async {
+      final it = await app();
+      expect((it.title, it.ownTitle), ('setup', 'setup'));
+      expect(it.args, ['-own']);
+      expect(it.editableArgs, ['-own']);
+      expect(it.ownArgs, ['-own']);
+      expect(it.env, isEmpty);
+      expect(it.customIcon, isFalse);
+    });
+
+    test('saves everything, and the detail shows it', () async {
+      final picture = File('${home.path}/a.png')..writeAsBytesSync(png);
+      await repository.editApp(
+        'steam',
+        key,
+        AppChanges(
+          title: 'Black Ops 2',
+          args: const ['-x'],
+          env: const {'A': '1'},
+          icon: picture.path,
+        ),
+      );
+      final it = await app();
+      expect((it.title, it.ownTitle), ('Black Ops 2', 'setup'));
+      expect(it.args, ['-x']);
+      expect(it.editableArgs, ['-x']);
+      expect(it.ownArgs, ['-own']);
+      expect(it.env, {'A': '1'});
+      expect(it.customIcon, isTrue);
+      expect(File(it.iconPath!).readAsBytesSync(), png);
+    });
+
+    test('keeps the picture unless told to reset it', () async {
+      final picture = File('${home.path}/a.png')..writeAsBytesSync(png);
+      const changes = AppChanges(title: 'X', args: ['-own']);
+      await repository.editApp(
+        'steam',
+        key,
+        changes.copyWith(icon: picture.path),
+      );
+      await repository.editApp('steam', key, changes);
+      expect((await app()).customIcon, isTrue);
+      await repository.editApp('steam', key, changes.copyWith(resetIcon: true));
+      expect((await app()).customIcon, isFalse);
+      expect((await app()).title, 'X');
+    });
+
+    test('AE9 a refused picture saves nothing else', () async {
+      final bad = File('${home.path}/a.txt')
+        ..writeAsStringSync('not a picture at all');
+      final result = await repository.editApp(
+        'steam',
+        key,
+        AppChanges(title: 'X', icon: bad.path),
+      );
+      expect(result.getLeft().toNullable(), isA<BadPictureError>());
+      expect((await app()).title, 'setup');
+    });
   });
 }

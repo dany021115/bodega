@@ -8,7 +8,6 @@ import 'package:bodega/app/shared/widgets/bottle_row.dart';
 import 'package:bodega/app/shared/widgets/language_menu.dart';
 import 'package:bodega/app/shared/widgets/side_bar_item.dart';
 import 'package:bodega/device/router/manager.dart';
-import 'package:bodega/device/theme/gradient.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -55,6 +54,7 @@ class _SideBarState extends State<SideBar> {
     final styles = AppTextStyle(context);
     final l10n = context.l10n;
     final expanded = widget.expanded;
+    final isMac = Theme.of(context).platform == TargetPlatform.macOS;
     final bottles = context.select((BottlesBloc bloc) => bloc.state.bottles);
     final apps = context.select((LibraryBloc bloc) => bloc.state.apps);
     final loading = context.select((LibraryBloc bloc) => bloc.state.isLoading);
@@ -68,16 +68,25 @@ class _SideBarState extends State<SideBar> {
     }
 
     return Container(
-      width: expanded ? 220 : 68,
-      color: colors.surfaceContainer,
+      // On macOS it holds the window's three buttons, folded too (AD7).
+      width: expanded ? 220 : (isMac ? 78 : 60),
+      // AD5: it floats over the window.
+      margin: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outline.withValues(alpha: 0.35)),
+      ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
                 padding: EdgeInsets.only(
+                  // Under the window's buttons, which lie over it (AD7).
+                  top: isMac ? 28 : 0,
                   left: expanded ? AppSpacing.md : 0,
                   bottom: AppSpacing.lg,
                 ),
@@ -88,8 +97,8 @@ class _SideBarState extends State<SideBar> {
                   children: [
                     Image.asset(
                       AssetsImages.logo,
-                      width: 40,
-                      height: 40,
+                      width: 32,
+                      height: 32,
                       excludeFromSemantics: true,
                     ),
                     if (expanded) ...[
@@ -143,9 +152,9 @@ class _SideBarState extends State<SideBar> {
                     borderRadius: AppRadius.mdBorder,
                     onTap: () => showNewBottleDialog(context),
                     child: Ink(
-                      height: 40,
+                      height: 28,
                       decoration: BoxDecoration(
-                        gradient: AppGradient.brand,
+                        color: colors.onSurface.withValues(alpha: 0.1),
                         borderRadius: AppRadius.mdBorder,
                       ),
                       child: Row(
@@ -153,8 +162,8 @@ class _SideBarState extends State<SideBar> {
                         children: [
                           Icon(
                             Icons.add_rounded,
-                            size: 20,
-                            color: colors.onPrimary,
+                            size: 16,
+                            color: colors.onSurface,
                           ),
                           if (expanded) ...[
                             const SizedBox(width: AppSpacing.xs),
@@ -164,8 +173,7 @@ class _SideBarState extends State<SideBar> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: styles.body?.copyWith(
-                                  color: colors.onPrimary,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -202,7 +210,7 @@ class _SideBarState extends State<SideBar> {
               ),
               const SizedBox(height: AppSpacing.sm),
               _section(
-                Icons.memory_rounded,
+                Icons.settings_rounded,
                 l10n.navBackends,
                 AppRoute.backends,
                 '/backends',

@@ -51,6 +51,7 @@ import 'package:bodega/app/shared/text/step_text.dart';
 import 'package:bodega/app/shared/text/switch_text.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/app/shared/widgets/install_panel.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/app/shared/widgets/shell_body.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/backend_info.dart';
@@ -1439,7 +1440,7 @@ void main() {
           expect(find.text(l10n.bottleChangeCloses), findsOneWidget);
 
           // msync is on: the switch turns it off.
-          await tester.tap(find.widgetWithText(SwitchListTile, 'msync'));
+          await tester.tap(find.widgetWithText(SettingsRow, 'msync'));
           await tester.pumpAndSettle();
           expect(find.text(l10n.bottleMsyncOff), findsOneWidget);
           expect(find.text(l10n.bottleStopConfirm(_bottle)), findsOneWidget);
@@ -1882,6 +1883,7 @@ void main() {
       (const AppError.appNotFound('steam', null, detail: detail), ['steam']),
       (const AppError.appAlreadyAdded('steam', detail: detail), ['steam']),
       (const AppError.badEnvLine(2, 'bad', detail: detail), ['2', 'bad']),
+      (const AppError.badPicture('/me/a.txt', detail: detail), ['/me/a.txt']),
       (const AppError.noRuntime(detail: detail), []),
       (
         const AppError.alreadyInstalled('/h/backends/dxvk', detail: detail),
@@ -2034,7 +2036,7 @@ void main() {
     test('the cases hold every code', () {
       expect({
         for (final (error, _) in codes) error.runtimeType,
-      }, hasLength(44));
+      }, hasLength(45));
     });
 
     for (final (language, l10n) in [('en', en), ('es', es)]) {

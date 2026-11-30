@@ -3,6 +3,7 @@ import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/presentation/bottles/new_bottle_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/run_options_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/bottle_tag.dart';
+import 'package:bodega/app/presentation/library/widgets/edit_app_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/native_options_dialog.dart';
 import 'package:bodega/app/shared/graphics_of.dart';
 import 'package:bodega/app/shared/text/backend_text.dart';
@@ -10,11 +11,12 @@ import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/widgets/app_card.dart';
 import 'package:bodega/app/shared/widgets/app_menu.dart';
 import 'package:bodega/app/shared/widgets/app_row.dart';
+import 'package:bodega/app/shared/widgets/app_search_field.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
 import 'package:bodega/app/shared/widgets/empty_state.dart';
+import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/app/shared/widgets/view_toggle.dart';
 import 'package:bodega/device/helpers/app_toast.dart';
-import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
 import 'package:bodega/di.dart';
@@ -65,6 +67,8 @@ class _LibraryPageState extends State<LibraryPage> {
     switch (action) {
       case AppMenuAction.open:
         bloc.add(LibraryEvent.open(app.bottle, app.key));
+      case AppMenuAction.edit:
+        await showEditApp(anchor, app);
       case AppMenuAction.options:
         // The graphics layers installed are a bottle's, not the library's.
         (await bottles.detail(app.bottle)).match(failed, (detail) {
@@ -76,6 +80,7 @@ class _LibraryPageState extends State<LibraryPage> {
             runtime: detail.runtime,
             program: app.exe,
             args: app.args,
+            env: app.env,
             title: app.title,
           );
         });
@@ -172,7 +177,6 @@ class _LibraryPageState extends State<LibraryPage> {
   ) {
     final bottles = apps.map((app) => app.bottle).toSet().toList()..sort();
     final styles = AppTextStyle(context);
-    final colors = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     final shownBottles = visible.map((app) => app.bottle).toSet().length;
 
@@ -200,54 +204,19 @@ class _LibraryPageState extends State<LibraryPage> {
           children: [
             SizedBox(
               width: 200,
-              child: TextField(
+              child: AppSearchField(
+                hint: l10n.librarySearch,
                 onChanged: (query) => setState(() => _query = query),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: l10n.librarySearch,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                ),
               ),
             ),
-            PopupMenuButton<String?>(
-              tooltip: l10n.libraryFilterBottle,
-              initialValue: _bottle,
-              onSelected: (bottle) => setState(() => _bottle = bottle),
-              itemBuilder: (context) => [
-                PopupMenuItem<String?>(
-                  value: null,
-                  child: Text(l10n.libraryAllBottles),
-                ),
-                for (final bottle in bottles)
-                  PopupMenuItem<String?>(value: bottle, child: Text(bottle)),
+            SettingsPopup<String?>(
+              label: l10n.libraryFilterBottle,
+              value: bottles.contains(_bottle) ? _bottle : null,
+              items: [
+                (null, l10n.libraryAllBottles),
+                for (final bottle in bottles) (bottle, bottle),
               ],
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: AppRadius.smBorder,
-                  border: Border.all(color: colors.outlineVariant),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 160),
-                        child: Text(
-                          _bottle ?? l10n.libraryAllBottles,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: styles.bodySecondary,
-                        ),
-                      ),
-                      const Icon(Icons.arrow_drop_down_rounded),
-                    ],
-                  ),
-                ),
-              ),
+              onChanged: (bottle) => setState(() => _bottle = bottle),
             ),
             BlocBuilder<ViewModeBloc, ViewModeState>(
               builder: (context, mode) => ViewToggle(
@@ -349,7 +318,7 @@ class _LibraryPageState extends State<LibraryPage> {
                               child: ListView.separated(
                                 itemCount: visible.length,
                                 separatorBuilder: (context, index) =>
-                                    const SizedBox(height: AppSpacing.sm),
+                                    const SizedBox(height: AppSpacing.xs),
                                 itemBuilder: (context, index) {
                                   final app = visible[index];
                                   return _item(

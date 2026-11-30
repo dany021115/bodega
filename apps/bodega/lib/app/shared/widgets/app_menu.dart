@@ -1,7 +1,7 @@
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-enum AppMenuAction { open, options, hud, native, rosetta, library, hide }
+enum AppMenuAction { open, edit, options, hud, native, rosetta, library, hide }
 
 /// The widest a popup menu gets.
 const double _menuWidth = 280;
@@ -44,6 +44,7 @@ Future<AppMenuAction?> showAppMenu(
     position: menuBeside(anchor),
     items: [
       PopupMenuItem(value: AppMenuAction.open, child: Text(l10n.commonOpen)),
+      PopupMenuItem(value: AppMenuAction.edit, child: Text(l10n.appMenuEdit)),
       PopupMenuItem(
         value: AppMenuAction.options,
         child: Text(l10n.bottleRunWithOptions),

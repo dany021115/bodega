@@ -1,10 +1,9 @@
-import 'package:bodega/device/theme/gradient.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
 import 'package:flutter/material.dart';
 
-/// The main action of a view, in the brand gradient. Without [onPressed] it
+/// The main action of a view, filled with the accent (AD4). Without [onPressed] it
 /// is disabled, and it looks so.
 class GradientButton extends StatelessWidget {
   final String label;
@@ -29,26 +28,22 @@ class GradientButton extends StatelessWidget {
       enabled: enabled,
       child: Material(
         color: Colors.transparent,
-        borderRadius: AppRadius.smBorder,
+        borderRadius: AppRadius.xlBorder,
         child: Ink(
           decoration: BoxDecoration(
-            gradient: enabled ? AppGradient.brand : null,
-            color: enabled ? null : colors.surfaceContainerHighest,
-            borderRadius: AppRadius.smBorder,
+            color: enabled ? colors.primary : colors.surfaceContainerHighest,
+            borderRadius: AppRadius.xlBorder,
           ),
           child: InkWell(
-            borderRadius: AppRadius.smBorder,
+            borderRadius: AppRadius.xlBorder,
             onTap: onPressed,
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.sm,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, size: 18, color: foreground),
+                    Icon(icon, size: 16, color: foreground),
                     const SizedBox(width: AppSpacing.sm),
                   ],
                   Flexible(
@@ -58,7 +53,7 @@ class GradientButton extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle(context).body?.copyWith(
                         color: foreground,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),

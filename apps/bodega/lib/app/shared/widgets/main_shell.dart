@@ -19,8 +19,17 @@ class MainShell extends StatelessWidget {
             location: GoRouterState.of(context).matchedLocation,
             expanded: expanded,
           ),
-          const VerticalDivider(width: 1),
-          Expanded(child: child),
+          Expanded(
+            // Below the part of the title bar that moves the window (AD7).
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: Theme.of(context).platform == TargetPlatform.macOS
+                    ? 12
+                    : 0,
+              ),
+              child: child,
+            ),
+          ),
         ],
       ),
     );

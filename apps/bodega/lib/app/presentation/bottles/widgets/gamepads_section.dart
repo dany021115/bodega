@@ -26,6 +26,7 @@ class GamepadsSection extends StatelessWidget {
 
     return CollapsibleSection(
       id: 'gamepads',
+      grouped: true,
       title: l10n.gamepadsTitle,
       children: [
         if (report.pads.isEmpty)

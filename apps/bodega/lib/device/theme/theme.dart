@@ -13,19 +13,19 @@ class AppTheme {
     final dark = brightness == Brightness.dark;
     final text = dark ? AppColor.text : AppColor.textLight;
     final onAccent = dark ? AppColor.onAccent : AppColor.onAccentLight;
-    final violet = dark ? AppColor.violet : AppColor.violetLight;
+    final accent = dark ? AppColor.accent : AppColor.accentLight;
     final border = dark ? AppColor.border : AppColor.borderLight;
 
     return ColorScheme(
       brightness: brightness,
-      primary: dark ? AppColor.cyan : AppColor.cyanLight,
+      primary: accent,
       onPrimary: onAccent,
-      primaryContainer: dark ? AppColor.blue : AppColor.blueLight,
-      onPrimaryContainer: dark ? AppColor.text : AppColor.onAccentLight,
-      secondary: violet,
-      onSecondary: dark ? text : onAccent,
-      tertiary: violet,
-      onTertiary: dark ? text : onAccent,
+      primaryContainer: accent,
+      onPrimaryContainer: onAccent,
+      secondary: accent,
+      onSecondary: onAccent,
+      tertiary: accent,
+      onTertiary: onAccent,
       error: dark ? AppColor.error : AppColor.errorLight,
       onError: onAccent,
       surface: dark ? AppColor.background : AppColor.backgroundLight,
@@ -66,34 +66,69 @@ class AppTheme {
           borderRadius: AppRadius.xsBorder,
           borderSide: BorderSide(color: colors.primary, width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         isDense: true,
       );
 
-  static final FilledButtonThemeData _filledButtonTheme = FilledButtonThemeData(
-    style: FilledButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.xsBorder),
+  /// A push button: a capsule of 28 px (AD4).
+  static const ButtonStyle _push = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(Size(64, 28)),
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 14, vertical: 5),
     ),
+    shape: WidgetStatePropertyAll(StadiumBorder()),
+    textStyle: WidgetStatePropertyAll(
+      TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+    ),
+    visualDensity: VisualDensity.standard,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
-  static final OutlinedButtonThemeData _outlinedButtonTheme =
+  static final _filledButtonTheme = const FilledButtonThemeData(style: _push);
+
+  /// The other actions: a grey capsule, without an outline.
+  static OutlinedButtonThemeData _outlinedButtonTheme(ColorScheme colors) =>
       OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.xsBorder),
+        style: _push.copyWith(
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          backgroundColor: WidgetStatePropertyAll(
+            colors.onSurface.withValues(alpha: 0.1),
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.onSurface.withValues(alpha: 0.38)
+                : colors.onSurface,
+          ),
         ),
       );
 
-  static final TextButtonThemeData _textButtonTheme = TextButtonThemeData(
-    style: TextButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.xsBorder),
+  static final _textButtonTheme = const TextButtonThemeData(style: _push);
+
+  /// The system's switch: a white knob on the accent.
+  static SwitchThemeData _switchTheme(ColorScheme colors) => SwitchThemeData(
+    thumbColor: const WidgetStatePropertyAll(Colors.white),
+    trackColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? colors.primary
+          : colors.onSurface.withValues(alpha: 0.18),
     ),
+    trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
   );
+
+  static PopupMenuThemeData _menuTheme(ColorScheme colors) =>
+      PopupMenuThemeData(
+        color: colors.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        elevation: 12,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.mdBorder,
+          side: BorderSide(color: colors.outline.withValues(alpha: 0.6)),
+        ),
+        textStyle: TextStyle(color: colors.onSurface, fontSize: 13),
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(color: colors.onSurface, fontSize: 13),
+        ),
+      );
 
   // === THEME BUILDER ===
 
@@ -118,10 +153,16 @@ class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.mdBorder,
-          side: BorderSide(color: colors.outline.withValues(alpha: 0.5)),
+          side: BorderSide(color: colors.outline.withValues(alpha: 0.35)),
         ),
       ),
       dialogTheme: DialogThemeData(
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(
+          color: colors.onSurface,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
         backgroundColor: colors.surfaceContainerHigh,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.lgBorder),
       ),
@@ -137,7 +178,10 @@ class AppTheme {
       ),
       inputDecorationTheme: _inputTheme(colors),
       filledButtonTheme: _filledButtonTheme,
-      outlinedButtonTheme: _outlinedButtonTheme,
+      outlinedButtonTheme: _outlinedButtonTheme(colors),
+      switchTheme: _switchTheme(colors),
+      popupMenuTheme: _menuTheme(colors),
+      splashFactory: NoSplash.splashFactory,
       textButtonTheme: _textButtonTheme,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.standard,

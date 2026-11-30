@@ -13,6 +13,7 @@ class TestMac extends MacPlatform {
     this.team = 'WLKUUJD25W',
     this.applications,
     this.hiDpi = false,
+    this.volume,
   });
 
   @override
@@ -26,6 +27,13 @@ class TestMac extends MacPlatform {
 
   @override
   bool mainDisplayHiDpi() => hiDpi;
+
+  /// A folder [externalVolume] takes for a disk's, instead of asking `mount`.
+  final String? volume;
+
+  @override
+  String? externalVolume(String path) =>
+      volume != null && path.startsWith('$volume/') ? volume : null;
 
   @override
   Future<void> afterExtract(String dir) async {}

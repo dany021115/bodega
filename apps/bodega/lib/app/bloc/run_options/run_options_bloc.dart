@@ -22,6 +22,7 @@ class RunOptionsBloc extends Bloc<RunOptionsEvent, RunOptionsState> {
           bottle: event.bottle,
           program: event.program,
           args: event.args,
+          env: event.env,
           title: event.title,
         ),
       ),
@@ -89,6 +90,17 @@ Either<AppError, Map<String, String>> parseEnv(String text) {
   }
   return right(env);
 }
+
+/// [parseEnv]'s text.
+String joinEnv(Map<String, String> env) =>
+    [for (final MapEntry(:key, :value) in env.entries) '$key=$value']
+        .join('\n');
+
+/// [splitArgs]'s text.
+String joinArgs(List<String> args) => [
+  for (final arg in args)
+    arg.isEmpty || arg.contains(RegExp(r'\s')) ? '"$arg"' : arg,
+].join(' ');
 
 /// Arguments as a shell would split them, quotes included.
 List<String> splitArgs(String text) => [

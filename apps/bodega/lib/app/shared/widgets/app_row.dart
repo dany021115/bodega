@@ -72,12 +72,11 @@ class AppRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+        vertical: 5,
       ),
       decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: AppRadius.mdBorder,
-        border: Border.all(color: colors.outlineVariant),
+        color: colors.onSurface.withValues(alpha: 0.05),
+        borderRadius: AppRadius.smBorder,
       ),
       child: Row(
         children: [
@@ -101,7 +100,7 @@ class AppRow extends StatelessWidget {
                       id: app.id,
                       title: app.title,
                       iconPath: app.iconPath,
-                      size: 40,
+                      size: 30,
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(

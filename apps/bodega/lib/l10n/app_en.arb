@@ -167,7 +167,7 @@
   "@navNewBottle": {
     "description": "Button that opens the dialog that creates a bottle: in the sidebar over the list of bottles (also its tooltip), and on the empty library. The dialog's own title is newBottleTitle."
   },
-  "navBackends": "Backends",
+  "navBackends": "Settings",
   "@navBackends": {
     "description": "The Backends page, where Wine and the graphics backends are installed and checked: the sidebar item that opens it (also its tooltip when the sidebar shows only icons), and the title of the page."
   },
@@ -322,6 +322,98 @@
   "appMenuHide": "Remove from bottle",
   "@appMenuHide": {
     "description": "Item of an app's menu: takes the app out of its bottle's list."
+  },
+  "appMenuEdit": "Edit…",
+  "@appMenuEdit": {
+    "description": "Item of an app's menu: opens the dialog that changes its name, picture, arguments and variables."
+  },
+  "editAppTitle": "Edit app",
+  "@editAppTitle": {
+    "description": "Title of the dialog that changes an app's name, picture, arguments and variables."
+  },
+  "editAppName": "Name",
+  "@editAppName": {
+    "description": "Label of the field with the app's name, in the edit dialog."
+  },
+  "editAppChangePicture": "Change icon…",
+  "@editAppChangePicture": {
+    "description": "Button of the edit dialog that chooses another picture for the app."
+  },
+  "editAppOwnPicture": "Use its own icon",
+  "@editAppOwnPicture": {
+    "description": "Button of the edit dialog that drops the chosen picture: the app shows the one it came with."
+  },
+  "editAppPictures": "Pictures and programs",
+  "@editAppPictures": {
+    "description": "Kind of file the edit dialog's icon chooser shows: pictures, and programs to take an icon from."
+  },
+  "editAppNote": "They apply from the app's next launch, and only to this app.",
+  "@editAppNote": {
+    "description": "Under the arguments and variables of the edit dialog."
+  },
+  "editAppRestore": "Restore defaults",
+  "@editAppRestore": {
+    "description": "Button of the edit dialog: fills the form with what the app came with. Nothing is saved until Save."
+  },
+  "settingsGeneral": "General",
+  "@settingsGeneral": {
+    "description": "Heading of the group of the Settings page with the appearance and the language."
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "Row of the Settings page: light, dark or the system's."
+  },
+  "settingsAppearanceSystem": "Automatic",
+  "@settingsAppearanceSystem": {
+    "description": "Choice of the appearance: the system's, light or dark."
+  },
+  "settingsAppearanceLight": "Light",
+  "@settingsAppearanceLight": {
+    "description": "Choice of the appearance."
+  },
+  "settingsAppearanceDark": "Dark",
+  "@settingsAppearanceDark": {
+    "description": "Choice of the appearance."
+  },
+  "bottleHidePanel": "Hide the bottle's settings",
+  "@bottleHidePanel": {
+    "description": "Tooltip of the button that hides the panel beside a bottle's apps, with its settings."
+  },
+  "bottleShowPanel": "Show the bottle's settings",
+  "@bottleShowPanel": {
+    "description": "Tooltip of the button that shows again the panel beside a bottle's apps, with its settings."
+  },
+  "gamesFilterRating": "Rating",
+  "@gamesFilterRating": {
+    "description": "Pop-up button of the Games page that filters by how well a game runs."
+  },
+  "gamesAllRatings": "Any rating",
+  "@gamesAllRatings": {
+    "description": "First choice of gamesFilterRating: no filter."
+  },
+  "gamesFilterBackend": "Graphics",
+  "@gamesFilterBackend": {
+    "description": "Pop-up button of the Games page that filters by graphics backend."
+  },
+  "gamesAllBackends": "Any graphics",
+  "@gamesAllBackends": {
+    "description": "First choice of gamesFilterBackend: no filter."
+  },
+  "bottleGroupDisplay": "Graphics and display",
+  "@bottleGroupDisplay": {
+    "description": "Heading of a group of a bottle's settings: what draws its games and how big."
+  },
+  "bottleGroupWindows": "Windows version and user",
+  "@bottleGroupWindows": {
+    "description": "Heading of a group of a bottle's settings: what its programs take the computer for."
+  },
+  "bottleGroupPerformance": "Performance",
+  "@bottleGroupPerformance": {
+    "description": "Heading of a group of a bottle's settings: options that change speed."
+  },
+  "bottleGroupManage": "Manage the bottle",
+  "@bottleGroupManage": {
+    "description": "Heading of the last group of a bottle's panel: rename, move and delete."
   },
   "bottleRowLabel": "{state, select, incomplete{Bottle {bottle}, incomplete} open{Bottle {bottle}, open} other{Bottle {bottle}, closed}}",
   "@bottleRowLabel": {
@@ -1353,6 +1445,16 @@
       "bottle": {
         "type": "String",
         "example": "steam"
+      }
+    }
+  },
+  "errBadPicture": "{path} can't be used as an icon. Choose a PNG, JPEG, GIF, WebP, BMP or ICO of up to 16 MB, or a program that has an icon.",
+  "@errBadPicture": {
+    "description": "Error of the edit dialog: the chosen file is no picture Bodega can use for an app.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/Users/me/notes.txt"
       }
     }
   },

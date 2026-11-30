@@ -4,12 +4,14 @@ import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/gamepads/gamepads_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
+import 'package:bodega/app/bloc/sections/sections_bloc.dart';
 import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/presentation/add_app/add_app_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/bottle_column.dart';
 import 'package:bodega/app/presentation/bottles/widgets/bottle_empty_apps.dart';
 import 'package:bodega/app/presentation/bottles/widgets/library_toggle.dart';
 import 'package:bodega/app/presentation/bottles/widgets/run_options_dialog.dart';
+import 'package:bodega/app/presentation/library/widgets/edit_app_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/native_options_dialog.dart';
 import 'package:bodega/app/router.dart';
 import 'package:bodega/app/shared/graphics_of.dart';
@@ -21,6 +23,7 @@ import 'package:bodega/app/shared/widgets/app_row.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
 import 'package:bodega/app/shared/widgets/empty_state.dart';
 import 'package:bodega/app/shared/widgets/gradient_button.dart';
+import 'package:bodega/app/shared/widgets/resizable_panel.dart';
 import 'package:bodega/app/shared/widgets/view_toggle.dart';
 import 'package:bodega/device/helpers/app_toast.dart';
 import 'package:bodega/device/router/manager.dart';
@@ -64,7 +67,9 @@ class BottleDetailPage extends StatelessWidget {
 /// [wideFrom] the panel goes under the applications (design §6).
 class BottleDetailView extends StatelessWidget {
   static const double wideFrom = 760;
-  static const double panelWidth = 380;
+
+  /// The panel's name among the folded sections, which are remembered (AD10).
+  static const String panelSection = 'panel';
 
   final String name;
 
@@ -95,6 +100,8 @@ class BottleDetailView extends StatelessWidget {
     switch (action) {
       case AppMenuAction.open:
         anchor.read<LibraryBloc>().add(LibraryEvent.open(detail.name, app.key));
+      case AppMenuAction.edit:
+        await showEditApp(anchor, app);
       case AppMenuAction.options:
         showRunOptions(
           anchor,
@@ -103,6 +110,7 @@ class BottleDetailView extends StatelessWidget {
           runtime: detail.runtime,
           program: app.exe,
           args: app.args,
+          env: app.env,
           title: app.title,
         );
       case AppMenuAction.hud:
@@ -193,6 +201,7 @@ class BottleDetailView extends StatelessWidget {
     );
     final inLibrary = detail.apps.where((app) => app.inLibrary).length;
     final canAdd = detail.ready && !isBusy;
+    final panelHidden = _panelHidden(context);
     Future<void> add() async {
       final key = await showAddAppDialog(context, bottle: detail.name);
       if (key != null && context.mounted) {
@@ -272,6 +281,20 @@ class BottleDetailView extends StatelessWidget {
               icon: Icons.add_rounded,
               onPressed: canAdd ? add : null,
             ),
+            const SizedBox(width: AppSpacing.sm),
+            IconButton(
+              tooltip: panelHidden
+                  ? l10n.bottleShowPanel
+                  : l10n.bottleHidePanel,
+              isSelected: !panelHidden,
+              iconSize: 20,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.view_sidebar_outlined),
+              selectedIcon: const Icon(Icons.view_sidebar_rounded),
+              onPressed: () => context.read<SectionsBloc>().add(
+                const SectionsEvent.toggle(panelSection),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.xl),
@@ -279,6 +302,10 @@ class BottleDetailView extends StatelessWidget {
       ],
     );
   }
+
+  bool _panelHidden(BuildContext context) => context.select(
+    (SectionsBloc bloc) => bloc.state.collapsed.contains(panelSection),
+  );
 
   Widget _panel(BuildContext context, Widget child, {required bool wide}) {
     final colors = Theme.of(context).colorScheme;
@@ -324,6 +351,8 @@ class BottleDetailView extends StatelessWidget {
     final isOpen = context.select(
       (LibraryBloc bloc) => bloc.state.open.contains(name),
     );
+    final panelHidden = _panelHidden(context);
+    final panelPart = context.select((SectionsBloc bloc) => bloc.state.panel);
     final hints = context.select(
       (LibraryBloc bloc) => bloc.state.hints[name] ?? const <RunHint>[],
     );
@@ -403,27 +432,27 @@ class BottleDetailView extends StatelessWidget {
                           padding: const EdgeInsets.all(AppSpacing.xxl),
                           child: _center(context, detail, isBusy: state.isBusy),
                         ),
-                        const SizedBox(height: AppSpacing.xl),
-                        _panel(context, column, wide: false),
+                        if (!panelHidden) ...[
+                          const SizedBox(height: AppSpacing.xl),
+                          _panel(context, column, wide: false),
+                        ],
                         const SizedBox(height: AppSpacing.xxl),
                       ],
                     );
                   }
 
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(AppSpacing.xxl),
-                          child: _center(context, detail, isBusy: state.isBusy),
-                        ),
-                      ),
-                      SizedBox(
-                        width: panelWidth,
-                        child: _panel(context, column, wide: true),
-                      ),
-                    ],
+                  final center = SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.xxl),
+                    child: _center(context, detail, isBusy: state.isBusy),
+                  );
+                  if (panelHidden) return center;
+                  return ResizablePanel(
+                    part: panelPart,
+                    onChanged: (part) => context.read<SectionsBloc>().add(
+                      SectionsEvent.resizePanel(part),
+                    ),
+                    panel: _panel(context, column, wide: true),
+                    child: center,
                   );
                 },
               );

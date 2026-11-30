@@ -21,8 +21,22 @@ abstract class LibraryApp with _$LibraryApp {
     @Default('') String exe,
     @Default([]) List<String> args,
 
+    /// The part of [args] the user may change, and what it was when the app
+    /// came (AE4).
+    @Default([]) List<String> editableArgs,
+    @Default([]) List<String> ownArgs,
+
+    /// The title it came with, whatever the user calls it (AE2).
+    @Default('') String ownTitle,
+
+    /// What every launch of it adds to the environment (AE3).
+    @Default({}) Map<String, String> env,
+
     /// A picture of it on disk, if it has one.
     String? iconPath,
+
+    /// Whether the user chose that picture.
+    @Default(false) bool customIcon,
 
     /// Whether the library shows it. Off apps still belong to their bottle.
     @Default(true) bool inLibrary,
