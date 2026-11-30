@@ -2041,7 +2041,7 @@ void main() {
     test('the cases hold every code', () {
       expect({
         for (final (error, _) in codes) error.runtimeType,
-      }, hasLength(45));
+      }, hasLength(46));
     });
 
     for (final (language, l10n) in [('en', en), ('es', es)]) {
