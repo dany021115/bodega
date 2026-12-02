@@ -3921,5 +3921,9 @@
   "settingsUpdatesFailed": "Couldn't check. Check your connection and try again.",
   "@settingsUpdatesFailed": {
     "description": "Under the Updates row: the look for a newer version failed, for instance with no network."
+  },
+  "settingsUpdatesNotes": "What's new",
+  "@settingsUpdatesNotes": {
+    "description": "Button on the Updates row of the general settings: opens the release page of the running version, whose notes say what it brought."
   }
 }

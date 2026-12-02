@@ -656,5 +656,6 @@
   "settingsUpdatesCheck": "Buscar ahora",
   "settingsUpdatesChecking": "Buscando…",
   "settingsUpdatesLatest": "Tienes la versión más reciente.",
-  "settingsUpdatesFailed": "No se pudo comprobar. Revisa la conexión y vuelve a intentarlo."
+  "settingsUpdatesFailed": "No se pudo comprobar. Revisa la conexión y vuelve a intentarlo.",
+  "settingsUpdatesNotes": "Novedades"
 }
