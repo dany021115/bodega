@@ -193,10 +193,19 @@ final _longGame = GameConfig(
       value: '0',
       where: r'%USERPROFILE%\Documents\Game\config.ini',
     ),
+    GameStep(
+      kind: GameStepKind.gameFile,
+      name: 'A Game With A Very Long Folder Name/game/cfg/autoexec.cfg',
+    ),
   ],
   requires: const ['vcrun2022', 'dotnet48'],
   notes: [_long],
   knownIssues: [GameIssue(symptom: _long, cause: '', fix: _long)],
+  leftOut: const [
+    'HB_MVK_LENIENT_INTERFACES',
+    'HB_TSSHIM_ATOMIC64',
+    'copy d3d9.dll',
+  ],
   sourceUrl: 'https://github.com/gauthierpiarrette/highball-db/blob/x/a.json',
 );
 
@@ -2361,7 +2370,12 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: '$locale catalog');
 
       // The add-app dialog's card, on its tab.
-      await pump(tester, 720, const AddAppDialog(native: false), locale: locale);
+      await pump(
+        tester,
+        720,
+        const AddAppDialog(native: false),
+        locale: locale,
+      );
       await tester.tap(find.text(others));
       await tester.pump();
       expect(find.text(label), findsOneWidget, reason: '$locale add-app');

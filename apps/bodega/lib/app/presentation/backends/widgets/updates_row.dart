@@ -5,6 +5,12 @@ import 'package:bodega/device/theme/color.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// The release page of [version], whose notes say what it brought.
+Uri releaseNotesPage(String version) =>
+    Uri.parse('https://github.com/dany021115/bodega/releases/tag/v$version');
 
 /// Looks for a newer version on demand, in the general settings. A newer one
 /// opens the same dialog as at start.
@@ -32,11 +38,24 @@ class UpdatesRow extends StatelessWidget {
         },
       ],
       below: const [AppVersion(compact: false)],
-      trailing: TextButton(
-        onPressed: checking || state.isBusy
-            ? null
-            : () => context.read<UpdateBloc>().add(const UpdateEvent.check()),
-        child: Text(l10n.settingsUpdatesCheck),
+      trailing: Wrap(
+        spacing: 4,
+        children: [
+          // What the running version brought, on its release page.
+          TextButton(
+            onPressed: () async => launchUrl(
+              releaseNotesPage((await PackageInfo.fromPlatform()).version),
+            ),
+            child: Text(l10n.settingsUpdatesNotes),
+          ),
+          TextButton(
+            onPressed: checking || state.isBusy
+                ? null
+                : () =>
+                      context.read<UpdateBloc>().add(const UpdateEvent.check()),
+            child: Text(l10n.settingsUpdatesCheck),
+          ),
+        ],
       ),
     );
   }

@@ -75,7 +75,11 @@ AppError appErrorOf(engine.EngineFailure failure) {
       detail: detail,
     ),
     engine.ProgramNotForRuntime(:final program) =>
-      AppError.programNotForRuntime(program, detail: detail),
+      AppError.programNotForRuntime(
+        program,
+        nativeEngine: engine.nativeEngineHere(),
+        detail: detail,
+      ),
     engine.MissingFile(:final path) => AppError.badPath(
       PathProblem.missing(path),
       detail: detail,

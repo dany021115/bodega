@@ -167,7 +167,11 @@ String? hintOf(EngineFailure failure) => switch (failure) {
   RuntimeNotInstalled(runtime: RuntimeKind.mach9) =>
     'bodega runtime install mach9',
   RuntimeNotInstalled() => 'bodega install <engine.tar.gz>',
-  ProgramNotForRuntime() => 'bodega create --runtime mach9 <bottle>',
+  // AA1: where Mach9 cannot exist, the reason instead of the command.
+  ProgramNotForRuntime() =>
+    nativeEngineHere()
+        ? 'bodega create --runtime mach9 <bottle>'
+        : hostPlatform.mach9Block!.english,
   NoEmulator() => 'bodega switch emulator <path>',
   SwitchGameNotFound() => 'bodega switch list',
   SwitchGameRunning(:final path) => 'bodega switch stop "$path"',

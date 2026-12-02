@@ -8,13 +8,17 @@ import '_mac.dart';
 import 'engine_test.dart' show fakeRuntime;
 import 'fixes_test.dart' show env, fixes, registry;
 
-/// The fixes file with one opt-in game, Steam app 9, and [partial].
+/// The fixes file with one opt-in game, Steam app 9, and [partial]: a step
+/// left out.
 String optInFixes({bool partial = false}) {
   final list = jsonDecode(
     fixes([env('OPT_ONLY', 'yes'), registry('opt')], optIn: true),
   ) as List;
   return jsonEncode([
-    {...list.single as Map, 'partial': ?(partial ? true : null)},
+    {
+      ...list.single as Map,
+      'leftOut': ?(partial ? ['copy d3d9.dll'] : null),
+    },
   ]);
 }
 
@@ -91,6 +95,7 @@ void main() {
       fixesSource = shipped;
       expect(gameFix('half-life-2').optInOffered, isTrue);
       expect(gameFix('raceroom-racing-experience').partial, isTrue);
+      expect(gameFix('raceroom-racing-experience').leftOut, ['copy d3d9.dll']);
       expect(gameFix('raceroom-racing-experience').optInOffered, isFalse);
     });
   });

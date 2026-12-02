@@ -147,6 +147,55 @@ void main() {
     ).called(1);
   });
 
+  testWidgets('a game file: its line, what Apply keeps, and Install the '
+      'game first without its folder (GF14)', (tester) async {
+    SettingNeed file(SettingState state, String name) => SettingNeed(
+      fix: 'portal-2',
+      game: 'Portal 2',
+      section: '',
+      name: '',
+      value: 'x',
+      path: 'Portal 2/portal2/cfg/$name',
+      state: state,
+    );
+    await pump(
+      tester,
+      DependenciesState(
+        bottles: {
+          'games': BottleDependencies(
+            all: const [],
+            apps: [
+              AppNeeds(
+                key: 'steam:620',
+                title: 'Portal 2',
+                settings: [
+                  file(SettingState.notApplied, 'autoexec.cfg'),
+                  file(SettingState.noFile, 'video.txt'),
+                ],
+              ),
+            ],
+          ),
+        },
+      ),
+    );
+    expect(
+      find.text('Game file: Portal 2/portal2/cfg/autoexec.cfg'),
+      findsOneWidget,
+    );
+    expect(find.text(en.depsGameFileNote('autoexec.cfg')), findsOneWidget);
+    expect(find.text(en.depsGameFileNoFolder), findsOneWidget);
+    expect(find.text(en.depsSettingNoFile), findsNothing);
+    expect(find.text(en.depsApply), findsOneWidget);
+    await tester.tap(find.text(en.depsApply));
+    verify(
+      () => bloc.add(
+        const DependenciesEvent.install('games', [
+          NeedItem.settings('portal-2'),
+        ]),
+      ),
+    ).called(1);
+  });
+
   testWidgets('while the bottle is open nothing starts', (tester) async {
     await pump(
       tester,
