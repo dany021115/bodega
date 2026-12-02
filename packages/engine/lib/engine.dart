@@ -863,16 +863,17 @@ Future<Process> _start(
   mode: detached ? ProcessStartMode.detached : ProcessStartMode.inheritStdio,
 );
 
-Future<int> _wineserver(String rt, String prefix, String flag) async {
-  final server = await Process.start(
-    '$rt/engine/bin/wineserver',
-    [flag],
-    environment: wineEnv(prefix, Platform.environment),
-    includeParentEnvironment: false,
-    mode: ProcessStartMode.inheritStdio,
-  );
-  return server.exitCode;
-}
+Future<int> _wineserver(String rt, String prefix, String flag) async =>
+    (await _startWineserver(rt, prefix, flag)).exitCode;
+
+Future<Process> _startWineserver(String rt, String prefix, String flag) =>
+    Process.start(
+      '$rt/engine/bin/wineserver',
+      [flag],
+      environment: wineEnv(prefix, Platform.environment),
+      includeParentEnvironment: false,
+      mode: ProcessStartMode.inheritStdio,
+    );
 
 /// The official SDL2 release (zlib licence): its universal framework, from
 /// which only the x86_64 part is kept. Checked: Wine loads it and maps an Xbox
@@ -1076,13 +1077,14 @@ Future<void> _prepareBottle(String home, String name) async {
 
 /// `wineserver -w` returns at once when the bottle has no server, so one still
 /// waiting after a second is running (as the app's watch assumes).
+///
+/// The second counts from when `wineserver` has started, not from when it was
+/// asked for: on a busy machine, starting a process alone can take that long,
+/// and a bottle with no server then looked open (the flaky PE12 tests).
 Future<bool> _serverRunning(String rt, String dir) async {
+  final server = await _startWineserver(rt, '$dir/prefix', '-w');
   var ended = false;
-  final wait = _wineserver(
-    rt,
-    '$dir/prefix',
-    '-w',
-  ).whenComplete(() => ended = true);
+  final wait = server.exitCode.whenComplete(() => ended = true);
   await Future.any<void>([
     wait,
     Future<void>.delayed(const Duration(seconds: 1)),
