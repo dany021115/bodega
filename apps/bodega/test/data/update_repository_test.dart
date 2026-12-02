@@ -36,26 +36,43 @@ void main() {
     server.listen((request) {
       final response = request.response;
       switch (request.uri.path) {
-        case '/latest':
+        case '/releases':
           requests++;
           response.headers.contentType = ContentType.json;
           response.write(
-            jsonEncode({
-              'tag_name': tag,
-              'body': 'Release notes',
-              'html_url': '$base/page',
-              'assets': [
-                {
-                  'name': 'Bodega-1.4.0-macos-arm64.dmg',
-                  'browser_download_url':
-                      '$base/download/Bodega-1.4.0-macos-arm64.dmg',
-                },
-                {
-                  'name': 'SHA256SUMS-macos',
-                  'browser_download_url': '$base/download/SHA256SUMS-macos',
-                },
-              ],
-            }),
+            jsonEncode([
+              // The engine's and the libraries' releases share the list, and
+              // one may be newer, or even marked Latest by mistake.
+              {
+                'tag_name': 'engine-wine-11.0-20991231T000000Z-release',
+                'body': 'Wine',
+                'html_url': '$base/engine',
+                'assets': <Object?>[],
+              },
+              {
+                'tag_name': 'v9.9.9',
+                'draft': true,
+                'body': 'A draft',
+                'html_url': '$base/draft',
+                'assets': <Object?>[],
+              },
+              {
+                'tag_name': tag,
+                'body': 'Release notes',
+                'html_url': '$base/page',
+                'assets': [
+                  {
+                    'name': 'Bodega-1.4.0-macos-arm64.dmg',
+                    'browser_download_url':
+                        '$base/download/Bodega-1.4.0-macos-arm64.dmg',
+                  },
+                  {
+                    'name': 'SHA256SUMS-macos',
+                    'browser_download_url': '$base/download/SHA256SUMS-macos',
+                  },
+                ],
+              },
+            ]),
           );
         case '/download/Bodega-1.4.0-macos-arm64.dmg':
           response.add(dmg);
@@ -76,7 +93,7 @@ void main() {
     );
     repository =
         UpdateRepositoryImpl(Dio(), Downloader(Dio())..httpsOnly = false)
-          ..latestUrl = '$base/latest'
+          ..releasesUrl = '$base/releases'
           ..os = 'macos'
           ..environment = const {}
           ..downloads = '${tmp.path}/downloads';
@@ -107,14 +124,22 @@ void main() {
   });
 
   test('every check asks, so a start right after another still sees the '
-      'version, and no answer is no notice (A1, issue #19)', () async {
+      'version; no answer is an error, which the start never shows (A1, '
+      'issue #19)', () async {
     expect(await check(), isNotNull);
     expect((await check())?.version, '1.4.0');
     expect(requests, 2);
-    repository.latestUrl = '$base/missing';
-    expect(await check(), isNull);
+    repository.releasesUrl = '$base/missing';
+    expect((await repository.check()).isLeft(), isTrue);
     await server.close(force: true);
-    expect(await check(), isNull);
+    expect((await repository.check()).isLeft(), isTrue);
+  });
+
+  test('only a published vX.Y.Z release counts: not the engine\'s, nor a '
+      'draft', () async {
+    final update = await check();
+    expect(update?.version, '1.4.0');
+    expect(update?.page, '$base/page');
   });
 
   test('a Linux package only gets the command and the page (A2)', () async {

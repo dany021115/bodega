@@ -168,5 +168,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           n="${{ steps.tar.outputs.name }}"
-          gh release create "$n" "$n.tar.gz" "$n.tar.gz.sha256" -R "${{ github.repository }}" \
+          gh release create "$n" --latest=false "$n.tar.gz" "$n.tar.gz.sha256" -R "${{ github.repository }}" \
             --title "$n" --notes "DXMT from ${{ env.DXMT_REPO }}@${{ inputs.ref }} (SwapDeviceContextState implemented, cross-process swapchain opt-in). Extracts into renderers/dxmt/wine with subpath highball."
