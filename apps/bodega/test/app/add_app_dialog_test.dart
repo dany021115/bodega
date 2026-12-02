@@ -1,10 +1,12 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bodega/app/bloc/add_app/add_app_bloc.dart';
 import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
+import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/presentation/add_app/add_app_dialog.dart';
 import 'package:bodega/device/theme/theme.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/catalog_app.dart';
+import 'package:bodega/domain/entities/host_capabilities.dart';
 import 'package:bodega/domain/entities/path_problem.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +20,9 @@ class _MockAddApp extends MockBloc<AddAppEvent, AddAppState>
 
 class _MockCatalog extends MockBloc<CatalogEvent, CatalogState>
     implements CatalogBloc {}
+
+class _MockSetup extends MockBloc<SetupEvent, SetupState>
+    implements SetupBloc {}
 
 /// The card shows the status note of [id] from the ARBs: Steam's is long
 /// enough to be cut short, even in the narrowest window there is.
@@ -37,6 +42,7 @@ Future<void> _pump(
   required AddAppState add,
   CatalogState catalog = const CatalogState(isLoading: false),
   bool native = false,
+  bool nativeHere = true,
 }) async {
   // The smallest window the app goes down to.
   tester.view.physicalSize = const Size(720, 480);
@@ -53,10 +59,17 @@ Future<void> _pump(
     initialState: catalog,
   );
 
+  final setup = _MockSetup();
+  final host = SetupState(
+    capabilities: HostCapabilities(nativeEngine: nativeHere),
+  );
+  whenListen(setup, const Stream<SetupState>.empty(), initialState: host);
+
   await tester.pumpWidget(
     wrapApp(
       MultiBlocProvider(
         providers: [
+          BlocProvider<SetupBloc>.value(value: setup),
           BlocProvider<AddAppBloc>.value(value: addBloc),
           BlocProvider<CatalogBloc>.value(value: catalogBloc),
         ],
@@ -151,6 +164,23 @@ void main() {
     );
 
     expect(find.text(en.addAppArm64Notice), findsOneWidget);
+  });
+
+  testWidgets('where no Native engine can exist, it says this computer cannot '
+      'run it, and points to no engine (AA1)', (tester) async {
+    await _pump(
+      tester,
+      nativeHere: false,
+      add: const AddAppState(
+        bottle: 'steam',
+        exe: '/g/Arm64 Game.exe',
+        title: 'Arm64 Game',
+        arm64: true,
+      ),
+    );
+
+    expect(find.text(en.addAppArm64NoticeNoNative), findsOneWidget);
+    expect(find.text(en.addAppArm64Notice), findsNothing);
   });
 
   testWidgets('and on the native engine it says nothing', (tester) async {

@@ -24,7 +24,7 @@ enum GameMatchKind { steam, exe, title }
 enum GameVerdict { works, playable, broken }
 
 /// One thing a configuration changes.
-enum GameStepKind { variable, override, registry, settingsFile }
+enum GameStepKind { variable, override, registry, settingsFile, gameFile }
 
 /// Where a launch's backend comes from (S2, G5).
 enum BackendOrigin { option, exe, bottle, config, auto }
@@ -81,6 +81,10 @@ abstract class GameConfig with _$GameConfig {
 
     /// The user may take it: an opt-in fix whose steps all came through (ES2).
     @Default(false) bool optInOffered,
+
+    /// The recipe steps Bodega cannot apply, by their short labels: a
+    /// variable's name, `copy <file>` or a step type (GF15).
+    @Default([]) List<String> leftOut,
   }) = _GameConfig;
 }
 

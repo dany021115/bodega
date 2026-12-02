@@ -30,10 +30,48 @@ void main() {
   });
 
   blocTest<UpdateBloc, UpdateState>(
-    'a newer version is announced; no news, nothing (A1)',
+    'a newer version is announced (A1)',
     build: () => UpdateBloc(repository),
     act: (bloc) => bloc.add(const UpdateEvent.check()),
-    expect: () => const [UpdateState(update: update)],
+    expect: () => const [
+      UpdateState(check: UpdateCheck.checking),
+      UpdateState(update: update),
+    ],
+  );
+
+  blocTest<UpdateBloc, UpdateState>(
+    'no news says so, for the settings\' row; nothing opens',
+    setUp: () =>
+        when(() => repository.check()).thenAnswer((_) async => right(null)),
+    build: () => UpdateBloc(repository),
+    act: (bloc) => bloc.add(const UpdateEvent.check()),
+    expect: () => const [
+      UpdateState(check: UpdateCheck.checking),
+      UpdateState(check: UpdateCheck.upToDate),
+    ],
+  );
+
+  blocTest<UpdateBloc, UpdateState>(
+    'a failed look says so, and opens nothing',
+    setUp: () =>
+        when(() => repository.check())
+            .thenAnswer((_) async => left(const AppError.network())),
+    build: () => UpdateBloc(repository),
+    act: (bloc) => bloc.add(const UpdateEvent.check()),
+    expect: () => const [
+      UpdateState(check: UpdateCheck.checking),
+      UpdateState(check: UpdateCheck.failed),
+    ],
+  );
+
+  blocTest<UpdateBloc, UpdateState>(
+    'a check while one runs, or while installing, is ignored',
+    build: () => UpdateBloc(repository),
+    seed: () =>
+        const UpdateState(update: update, phase: UpdatePhase.downloading),
+    act: (bloc) => bloc.add(const UpdateEvent.check()),
+    expect: () => const <UpdateState>[],
+    verify: (_) => verifyNever(() => repository.check()),
   );
 
   blocTest<UpdateBloc, UpdateState>(

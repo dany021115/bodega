@@ -722,7 +722,9 @@ void main() {
           section: 'Sound',
           name: 'Reverb',
           value: '0',
+          path: null,
           state: SettingState.noFile,
+          backup: false,
         ),
       ]);
       hostPlatform = const LinuxPlatform();

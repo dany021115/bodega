@@ -176,7 +176,10 @@ jobs:
       - name: Create the release if missing and upload the packages
         run: |
           set -euo pipefail
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Bodega ${TAG#v}" --generate-notes
+          # The app shows these notes to users: they are written by hand and the
+          # release is created with them before this runs (AGENTS.md). This only
+          # covers a forgotten one, never with GitHub's generated pull request titles.
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Bodega ${TAG#v}" --notes "Bodega ${TAG#v}"
           gh release upload "$TAG" dist/* --clobber
       # Bridge for installs up to 1.4.1: they look for updates in bodega-releases. From 1.4.2 the app
       # checks this repository, which is public. Delete this step once nobody runs 1.4.1 or older.

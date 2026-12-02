@@ -2,6 +2,7 @@ import 'package:bodega/app/bloc/add_app/add_app_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
+import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/presentation/add_app/widgets/installer_choice.dart';
 import 'package:bodega/app/presentation/add_app/widgets/popular_app_card.dart';
 import 'package:bodega/app/router.dart';
@@ -385,7 +386,13 @@ class _AddAppDialogState extends State<AddAppDialog> {
                     child: Semantics(
                       liveRegion: true,
                       child: Text(
-                        l10n.addAppArm64Notice,
+                        context
+                                .read<SetupBloc>()
+                                .state
+                                .capabilities
+                                .nativeEngine
+                            ? l10n.addAppArm64Notice
+                            : l10n.addAppArm64NoticeNoNative,
                         style: styles.caption,
                       ),
                     ),

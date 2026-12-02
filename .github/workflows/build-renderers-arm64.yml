@@ -148,5 +148,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$ARCHIVE" "$ARCHIVE.tar.gz" "$ARCHIVE.tar.gz.sha256" --title "$ARCHIVE" \
+          gh release create "$ARCHIVE" --latest=false "$ARCHIVE.tar.gz" "$ARCHIVE.tar.gz.sha256" --title "$ARCHIVE" \
             --notes "vkd3d-proton and DXVK for the arm64 engine line, x86-64 DLLs marked as Wine builtins. See BUILD.txt inside."

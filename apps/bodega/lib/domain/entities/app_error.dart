@@ -76,9 +76,11 @@ sealed class AppError with _$AppError implements Exception {
       BadPictureError;
 
   /// [program] is an ARM64 Windows program, and the bottle's engine is the
-  /// Rosetta one, whose Wine is x86_64 (AA2).
+  /// Rosetta one, whose Wine is x86_64 (AA2). Without [nativeEngine], no engine
+  /// on this computer runs it: Linux, or a Mac without Apple silicon.
   const factory AppError.programNotForRuntime(
     String program, {
+    @Default(true) bool nativeEngine,
     String? detail,
   }) = ProgramNotForRuntimeError;
 

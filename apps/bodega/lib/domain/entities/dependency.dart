@@ -56,7 +56,9 @@ abstract class DependencyNeed with _$DependencyNeed {
 }
 
 /// A change a fix makes to a game's own settings file: [name] in [section]
-/// becomes [value]. [game] is the fix's title.
+/// becomes [value]. [game] is the fix's title. With [path], it is a whole game
+/// file instead, under the Steam library's `common` folder, which [value]
+/// becomes; [section] and [name] are then empty (GF11).
 @freezed
 abstract class SettingNeed with _$SettingNeed {
   const factory SettingNeed({
@@ -65,7 +67,11 @@ abstract class SettingNeed with _$SettingNeed {
     required String section,
     required String name,
     required String value,
+    String? path,
     required SettingState state,
+
+    /// Apply kept the game's own file beside it, as `<name>.bodega-backup`.
+    @Default(false) bool backup,
   }) = _SettingNeed;
 }
 

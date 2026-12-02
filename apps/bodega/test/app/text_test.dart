@@ -1892,6 +1892,14 @@ void main() {
         const AppError.programNotForRuntime('Arm64 Game.exe', detail: detail),
         ['Arm64 Game.exe'],
       ),
+      (
+        const AppError.programNotForRuntime(
+          'Arm64 Game.exe',
+          nativeEngine: false,
+          detail: detail,
+        ),
+        ['Arm64 Game.exe'],
+      ),
       (const AppError.noRuntime(detail: detail), []),
       (
         const AppError.alreadyInstalled('/h/backends/dxvk', detail: detail),
@@ -3419,6 +3427,30 @@ void main() {
           );
         });
 
+        test('and where no Native engine can exist, that it cannot run here, '
+            'which the error says too (AA1)', () {
+          expect(
+            programFactsText(
+              en,
+              app(arm64: true, native: false),
+              null,
+              nativeHere: false,
+            ),
+            en.appArm64CannotRun,
+          );
+          expect(
+            const AppError.programNotForRuntime(
+              'Arm64 Game.exe',
+              nativeEngine: false,
+            ).localized(es),
+            es.errProgramNotForComputer('Arm64 Game.exe'),
+          );
+          expect(
+            const AppError.programNotForRuntime('Arm64 Game.exe').localized(es),
+            es.errProgramNotForRuntime('Arm64 Game.exe'),
+          );
+        });
+
         test('a row with nothing to say says nothing', () {
           expect(
             programFactsText(en, app(arm64: false, native: false), null),
@@ -3985,6 +4017,44 @@ void main() {
       );
       expect(en.settingLine(setting), 'Game setting: [Sound] Reverb = 0');
       expect(es.settingLine(setting), 'Ajuste del juego: [Sound] Reverb = 0');
+      expect(en.settingNote(setting), isNull);
+      expect(
+        en.settingNote(setting.copyWith(state: SettingState.noFile)),
+        en.depsSettingNoFile,
+      );
+    });
+
+    test('a game file shows its path, and says what Apply keeps or that the '
+        'game is not installed (GF14)', () {
+      const file = SettingNeed(
+        fix: 'portal-2',
+        game: 'Portal 2',
+        section: '',
+        name: '',
+        value: 'x',
+        path: 'Portal 2/portal2/cfg/autoexec.cfg',
+        state: SettingState.notApplied,
+      );
+      expect(
+        es.settingLine(file),
+        'Archivo del juego: Portal 2/portal2/cfg/autoexec.cfg',
+      );
+      expect(es.settingNote(file), es.depsGameFileNote('autoexec.cfg'));
+      expect(es.settingNote(file), contains('autoexec.cfg.bodega-backup'));
+      expect(
+        en.settingNote(file.copyWith(state: SettingState.noFile)),
+        en.depsGameFileNoFolder,
+      );
+      expect(
+        en.settingNote(file.copyWith(state: SettingState.applied)),
+        isNull,
+      );
+      expect(
+        es.settingNote(
+          file.copyWith(state: SettingState.applied, backup: true),
+        ),
+        es.depsGameFileBackupKept('autoexec.cfg'),
+      );
     });
   });
 
@@ -4009,6 +4079,22 @@ void main() {
       }
       expect(words.toSet().length, greaterThan(words.length - 4));
     }
+    expect(
+      en.stepOf(
+        const GameStep(
+          kind: GameStepKind.gameFile,
+          name: 'Portal/portal/cfg/autoexec.cfg',
+        ),
+      ),
+      'Game file Portal/portal/cfg/autoexec.cfg, written when you ask',
+    );
+    // GF15: the labels as they are, in a sentence in each language.
+    expect(
+      en.gamesLeftOut(1, 'HB_TSSHIM_ATOMIC64'),
+      "Incomplete: Bodega can't apply 1 step of this configuration: "
+      'HB_TSSHIM_ATOMIC64.',
+    );
+    expect(es.gamesLeftOut(2, 'A, B'), contains('2 pasos'));
     expect(es.gamesMatchTitle('Portal 2'), contains('Portal 2'));
     expect(
       es.gamesReports(1, es.gamesRatingWorks, '2026-11-11'),

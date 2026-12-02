@@ -16,8 +16,18 @@ class UpdateBloc extends Bloc<UpdateEvent, UpdateState> {
 
   UpdateBloc(this._repository) : super(const UpdateState()) {
     on<UpdateCheckEvent>((event, emit) async {
-      final update = (await _repository.check()).toNullable();
-      if (update != null) emit(UpdateState(update: update));
+      if (state.isBusy || state.check == UpdateCheck.checking) return;
+      emit(state.copyWith(check: UpdateCheck.checking));
+      final result = await _repository.check();
+      emit(
+        result.match(
+          // Only the settings' row says so: a start never shows a failure.
+          (_) => state.copyWith(check: UpdateCheck.failed),
+          (update) => update == null
+              ? state.copyWith(check: UpdateCheck.upToDate)
+              : UpdateState(update: update),
+        ),
+      );
     });
     on<UpdateDismissEvent>((event, emit) => emit(const UpdateState()));
     on<UpdateInstallEvent>(_install);
