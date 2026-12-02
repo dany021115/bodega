@@ -1892,6 +1892,14 @@ void main() {
         const AppError.programNotForRuntime('Arm64 Game.exe', detail: detail),
         ['Arm64 Game.exe'],
       ),
+      (
+        const AppError.programNotForRuntime(
+          'Arm64 Game.exe',
+          nativeEngine: false,
+          detail: detail,
+        ),
+        ['Arm64 Game.exe'],
+      ),
       (const AppError.noRuntime(detail: detail), []),
       (
         const AppError.alreadyInstalled('/h/backends/dxvk', detail: detail),
@@ -3416,6 +3424,30 @@ void main() {
           expect(
             programFactsText(es, app(arm64: true, native: false), facts),
             startsWith(es.appArm64NeedsNative),
+          );
+        });
+
+        test('and where no Native engine can exist, that it cannot run here, '
+            'which the error says too (AA1)', () {
+          expect(
+            programFactsText(
+              en,
+              app(arm64: true, native: false),
+              null,
+              nativeHere: false,
+            ),
+            en.appArm64CannotRun,
+          );
+          expect(
+            const AppError.programNotForRuntime(
+              'Arm64 Game.exe',
+              nativeEngine: false,
+            ).localized(es),
+            es.errProgramNotForComputer('Arm64 Game.exe'),
+          );
+          expect(
+            const AppError.programNotForRuntime('Arm64 Game.exe').localized(es),
+            es.errProgramNotForRuntime('Arm64 Game.exe'),
           );
         });
 

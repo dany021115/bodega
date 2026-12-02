@@ -3925,5 +3925,23 @@
   "settingsUpdatesNotes": "What's new",
   "@settingsUpdatesNotes": {
     "description": "Button on the Updates row of the general settings: opens the release page of the running version, whose notes say what it brought."
+  },
+  "addAppArm64NoticeNoNative": "This is an ARM64 Windows program, and this computer can't run it: only the Native engine runs ARM64 programs, on a Mac with Apple silicon.",
+  "@addAppArm64NoticeNoNative": {
+    "description": "Notice in the add-program dialog, on a computer where the Native engine cannot exist (Linux, or a Mac without Apple silicon), for an ARM64 Windows program."
+  },
+  "appArm64CannotRun": "ARM64 · can't run on this computer",
+  "@appArm64CannotRun": {
+    "description": "Fact on a program's row: it is an ARM64 Windows program, and no engine on this computer (Linux, or a Mac without Apple silicon) runs it."
+  },
+  "errProgramNotForComputer": "{program} is an ARM64 Windows program, and this computer can't run it: only the Native engine runs ARM64 programs, on a Mac with Apple silicon.",
+  "@errProgramNotForComputer": {
+    "description": "Error on a computer where the Native engine cannot exist (Linux, or a Mac without Apple silicon): the program is an ARM64 Windows program.",
+    "placeholders": {
+      "program": {
+        "type": "String",
+        "example": "Game.exe"
+      }
+    }
   }
 }

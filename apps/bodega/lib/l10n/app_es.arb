@@ -144,7 +144,7 @@
   "addAppIsInstallerHint": "Ejecuta el instalador dentro de la botella y luego elige el programa instalado.",
   "addAppIsProgram": "Ya es un programa",
   "addAppIsProgramHint": "Agrega un .exe que ya existe en tu equipo o en la unidad C: de la botella.",
-  "addAppArm64Notice": "Este es un programa Windows ARM64, y el motor Rosetta no puede ejecutarlo. Pasa esta botella al motor nativo desde su página, o añade el programa a una botella con ese motor.",
+  "addAppArm64Notice": "Este es un programa Windows ARM64, y el motor Rosetta no puede ejecutarlo. Pasa esta botella al motor nativo desde su página, o agrega el programa a una botella con ese motor.",
   "appArm64": "ARM64",
   "appArm64NeedsNative": "ARM64 · necesita el motor nativo",
   "addAppProgram": "Programa",
@@ -430,7 +430,7 @@
   "switchFirmwareFile": "Un archivo (.zip o .xci)…",
   "switchFirmwareFolder": "Una carpeta…",
   "switchFirmwareHelp": "{name} también necesita el firmware de tu propia Switch. Haz clic en Instalar firmware… y elígelo: {name} se abre para instalarlo. Confírmalo allí, y Bodega vuelve a comprobar cuando regreses.",
-  "switchKeysAdded": "{count, plural, =1{1 archivo de keys añadido para {name}} other{{count} archivos de keys añadidos para {name}}}",
+  "switchKeysAdded": "{count, plural, =1{1 archivo de keys agregado para {name}} other{{count} archivos de keys agregados para {name}}}",
   "switchFirmwareOpened": "{name} se abrió para instalar el firmware: confírmalo allí.",
   "switchQuarantineNote": "Si {name} no arranca, ábrelo una vez desde el Finder. Si macOS lo bloquea, permítelo en Ajustes del Sistema > Privacidad y seguridad.",
   "switchFullScreen": "Pantalla completa",
@@ -594,7 +594,7 @@
   "errRuntimeNotTrusted": "Esa copia de Mach9 no está firmada por su desarrollador, así que Bodega no la usará.",
   "errRuntimeTooOld": "Mach9 {version} es anterior a {minimum}, la primera versión con la que funciona Bodega.",
   "errBackendNotForRuntime": "{runtime, select, mach9{{backend} no funciona con el motor nativo. Elige otra opción en Gráficos.} other{{backend} no funciona con el motor Rosetta. Elige otra opción en Gráficos.}}",
-  "errProgramNotForRuntime": "{program} es un programa Windows ARM64, y el motor Rosetta no puede ejecutarlo. Pasa la botella al motor nativo, o añade el programa a una botella nativa.",
+  "errProgramNotForRuntime": "{program} es un programa Windows ARM64, y el motor Rosetta no puede ejecutarlo. Pasa la botella al motor nativo, o agrega el programa a una botella nativa.",
   "errMonoFailed": "No se pudo instalar Wine Mono: su instalador terminó con el código {code}. Registro: {log}",
   "hintMonoMissing": "Este programa necesita Wine Mono, que no está en la botella. Instálalo desde la página de la botella.",
   "hintRulesIgnored": "Mach9 ignoró un ajuste de gráficos que Bodega le envió. Copia el registro y repórtalo.",
@@ -657,5 +657,8 @@
   "settingsUpdatesChecking": "Buscando…",
   "settingsUpdatesLatest": "Tienes la versión más reciente.",
   "settingsUpdatesFailed": "No se pudo comprobar. Revisa la conexión y vuelve a intentarlo.",
-  "settingsUpdatesNotes": "Novedades"
+  "settingsUpdatesNotes": "Novedades",
+  "addAppArm64NoticeNoNative": "Este es un programa Windows ARM64, y esta computadora no puede ejecutarlo: solo el motor nativo ejecuta programas ARM64, en un Mac con Apple silicon.",
+  "appArm64CannotRun": "ARM64 · no funciona en esta computadora",
+  "errProgramNotForComputer": "{program} es un programa Windows ARM64, y esta computadora no puede ejecutarlo: solo el motor nativo ejecuta programas ARM64, en un Mac con Apple silicon."
 }

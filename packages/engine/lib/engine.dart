@@ -131,6 +131,13 @@ Future<GamepadReport?> checkGamepads() => hostPlatform.gamepads();
 /// What the host offers, so that a UI hides the rest (R11).
 HostCapabilities hostCapabilities() => hostPlatform.capabilities;
 
+/// Whether the Native engine, Mach9, can exist on this host: a Mac with Apple
+/// silicon. Not whether it is installed, nor whether this macOS is new enough.
+bool nativeEngineHere() => switch (hostPlatform.mach9Block) {
+  RuntimeBlock.notThisHost || RuntimeBlock.appleSiliconOnly => false,
+  _ => true,
+};
+
 /// Checks both tarballs, unpacks them into one staging dir that becomes
 /// `runtimes/<id>`, and points `runtimes/current` at it (R4–R7).
 Future<String> installRuntime(

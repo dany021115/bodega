@@ -5,6 +5,7 @@ import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/gamepads/gamepads_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/sections/sections_bloc.dart';
+import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/presentation/add_app/add_app_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/bottle_column.dart';
@@ -162,7 +163,16 @@ class BottleDetailView extends StatelessWidget {
         final graphics = found == null
             ? null
             : graphicsLabelText(itemContext.l10n, found);
-        final facts = programFactsText(itemContext.l10n, app, graphics);
+        final facts = programFactsText(
+          itemContext.l10n,
+          app,
+          graphics,
+          nativeHere: itemContext
+              .read<SetupBloc>()
+              .state
+              .capabilities
+              .nativeEngine,
+        );
         return isGrid
             ? AppCard(
                 key: ValueKey(app.key),
