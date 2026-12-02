@@ -37,6 +37,14 @@ sealed class BottleDetailEvent with _$BottleDetailEvent {
       BottleDetailRemoveExceptionEvent;
   const factory BottleDetailEvent.hideApp(String key) =
       BottleDetailHideAppEvent;
+
+  /// Brings back a found app the user hid (EA5).
+  const factory BottleDetailEvent.showApp(String key) =
+      BottleDetailShowAppEvent;
+
+  /// The bottle's own variables, as `NAME=value` lines (EA1).
+  const factory BottleDetailEvent.setEnv(String text) =
+      BottleDetailSetEnvEvent;
   const factory BottleDetailEvent.delete() = BottleDetailDeleteEvent;
   const factory BottleDetailEvent.rename(String newName) =
       BottleDetailRenameEvent;

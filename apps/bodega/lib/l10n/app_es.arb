@@ -635,5 +635,21 @@
   "moveStepCopying": "Copiando programas, archivos y ajustes…",
   "moveStepFinishing": "Borrando la botella de Rosetta…",
   "bottleMoved": "{bottle} ya usa el motor nativo.",
-  "bottleMovedReinstall": "{bottle} ya usa el motor nativo. Vuelve a instalar en Dependencias: {runtimes}."
+  "bottleMovedReinstall": "{bottle} ya usa el motor nativo. Vuelve a instalar en Dependencias: {runtimes}.",
+  "bottleEnv": "Variables",
+  "bottleEnvNone": "Ninguna",
+  "bottleEnvCount": "{count, plural, =1{1 variable} other{{count} variables}}",
+  "bottleEnvEdit": "Editar",
+  "bottleEnvDialogTitle": "Variables de la botella",
+  "bottleEnvExplain": "Una línea NOMBRE=valor por variable. Todos los programas de esta botella las reciben desde su próximo inicio, y las variables propias de un programa ganan sobre estas. Déjalo vacío para quitarlas.",
+  "bottleEnvSave": "Guardar",
+  "editAppBackend": "Gráficos",
+  "editAppBackendSteamShared": "Todos los juegos de Steam arrancan con steam.exe, así que todos los juegos de Steam de esta botella usan estos gráficos.",
+  "switchHeadless": "Abrir los juegos directamente",
+  "switchHeadlessNote": "Sin la ventana del emulador. Apágalo para ver los menús del emulador mientras juegas.",
+  "gamesOptIn": "Arreglo opcional",
+  "gamesOptInNote": "Tiene un costo: lee las notas en la página del juego antes de activarlo.",
+  "bottleHiddenApps": "{count, plural, =1{1 app quitada} other{{count} apps quitadas}}",
+  "bottleHiddenAppsTitle": "Apps quitadas",
+  "bottleHiddenAppsShow": "Restaurar"
 }

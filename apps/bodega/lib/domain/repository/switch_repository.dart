@@ -31,6 +31,10 @@ abstract class SwitchRepository {
   /// Whether games open full screen, from their next launch.
   Future<Either<AppError, Unit>> setFullscreen(bool value);
 
+  /// Whether games open without the emulator's window, from their next
+  /// launch (EA3).
+  Future<Either<AppError, Unit>> setHeadless(bool value);
+
   /// Plays [path] and returns the log of its run. The engine checks what a
   /// launch needs: the emulator for a game file, nothing for a native game.
   Future<Either<AppError, String>> open(String path);

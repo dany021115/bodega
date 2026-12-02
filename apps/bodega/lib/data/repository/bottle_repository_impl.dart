@@ -103,6 +103,7 @@ class BottleRepositoryImpl implements BottleRepository {
     bool? dxvkAsync,
     String? gpu,
     bool? gamemode,
+    Map<String, String>? env,
   }) => repositoryCall(() {
     engine.setBottleOptions(
       _home.path,
@@ -113,6 +114,7 @@ class BottleRepositoryImpl implements BottleRepository {
       dxvkAsync: dxvkAsync,
       gpu: gpu,
       gamemode: gamemode,
+      env: env,
     );
     return unit;
   });
@@ -143,6 +145,17 @@ class BottleRepositoryImpl implements BottleRepository {
       args: changes.args,
       env: changes.env,
     );
+    // EA2: the program's fixed backend, only when it changed.
+    if (changes.backend case final backend?) {
+      final exe = engine
+          .bottleApps(_home.path, name)
+          .firstWhere((app) => app.key == key)
+          .exe;
+      final current = engine.programBackend(_home.path, name, exe) ?? 'auto';
+      if (backend != current) {
+        engine.setBackend(_home.path, name, backend, exe: exe);
+      }
+    }
     return unit;
   });
 
@@ -150,6 +163,13 @@ class BottleRepositoryImpl implements BottleRepository {
   Future<Either<AppError, Unit>> hideApp(String name, String key) =>
       repositoryCall(() {
         engine.hideApp(_home.path, name, key);
+        return unit;
+      });
+
+  @override
+  Future<Either<AppError, Unit>> showApp(String name, String key) =>
+      repositoryCall(() {
+        engine.showApp(_home.path, name, key);
         return unit;
       });
 
@@ -286,6 +306,11 @@ BottleDetail _detail(String home, String name) {
       for (final MapEntry(:key, :value) in settings.programs.entries)
         if (value.backend case final backend?)
           ProgramBackend(exe: key, backend: backend),
+    ],
+    env: settings.env,
+    hiddenApps: [
+      for (final app in engine.hiddenApps(home, name))
+        HiddenApp(key: app.key, title: app.title),
     ],
     logs: [
       for (final log in engine.bottleLogs(home, name))

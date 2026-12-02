@@ -50,6 +50,13 @@ class GameRepositoryImpl implements GameRepository {
       });
 
   @override
+  Future<Either<AppError, Unit>> setOptIn(String bottle, String key, bool on) =>
+      repositoryCall(() async {
+        await engine.setGameOptIn(_home.path, bottle, key, on: on);
+        return unit;
+      });
+
+  @override
   Future<Either<AppError, Unit>> setVerdict(
     String bottle,
     String key,
@@ -126,6 +133,8 @@ class GameRepositoryImpl implements GameRepository {
     reports: fix.reports?.count ?? 0,
     lastReport: fix.reports?.last,
     nativeMac: fix.nativeMac,
+    optIn: fix.optIn,
+    optInOffered: fix.optInOffered,
     // What a launch applies, and the settings-file steps the user applies:
     // nothing an opt-in fix only offers (G7).
     steps: [
@@ -178,6 +187,7 @@ class GameRepositoryImpl implements GameRepository {
       config: match == null ? null : _config(match.fix),
       by: match == null ? null : GameMatchKind.values.byName(match.by.name),
       on: plan.on,
+      optInOn: plan.optIn,
       backend: plan.backend.name,
       origin: BackendOrigin.values.byName(plan.backend.origin),
       graphics: switch (plan.graphics) {

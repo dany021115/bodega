@@ -469,15 +469,33 @@ void main() {
     testWidgets('the switch turns full screen off, and back on', (
       tester,
     ) async {
+      final fullscreen = find.widgetWithText(SwitchListTile, 'Full screen');
       await pumpPanel(tester, _found);
-      await tester.tap(find.byType(SwitchListTile));
+      await tester.tap(fullscreen);
       await tester.pump();
       verify(() => bloc.add(const SwitchEvent.setFullscreen(false))).called(1);
 
       await pumpPanel(tester, _found.copyWith(fullscreen: false));
-      await tester.tap(find.byType(SwitchListTile));
+      await tester.tap(fullscreen);
       await tester.pump();
       verify(() => bloc.add(const SwitchEvent.setFullscreen(true))).called(1);
+    });
+
+    testWidgets('EA3 the headless switch shows the setting and turns it off', (
+      tester,
+    ) async {
+      final headless = find.widgetWithText(
+        SwitchListTile,
+        'Open games straight away',
+      );
+      await pumpPanel(tester, _found);
+      expect(tester.widget<SwitchListTile>(headless).value, isTrue);
+      await tester.tap(headless);
+      await tester.pump();
+      verify(() => bloc.add(const SwitchEvent.setHeadless(false))).called(1);
+
+      await pumpPanel(tester, _found.copyWith(headless: false));
+      expect(tester.widget<SwitchListTile>(headless).value, isFalse);
     });
 
     testWidgets('Choose Ryubing… picks an app bundle in /Applications', (

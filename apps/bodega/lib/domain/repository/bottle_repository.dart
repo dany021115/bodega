@@ -50,6 +50,9 @@ abstract class BottleRepository {
     bool? dxvkAsync,
     String? gpu,
     bool? gamemode,
+
+    /// The bottle's own variables, all of them; empty removes them (EA1).
+    Map<String, String>? env,
   });
 
   Future<Either<AppError, Unit>> delete(String name);
@@ -105,6 +108,9 @@ abstract class BottleRepository {
 
   /// Takes the application out of the bottle's list.
   Future<Either<AppError, Unit>> hideApp(String name, String key);
+
+  /// Brings back [key], an app Bodega found that the user hid (EA5).
+  Future<Either<AppError, Unit>> showApp(String name, String key);
 
   /// The last 2,000 lines of a log.
   Future<Either<AppError, List<String>>> logLines(String path);

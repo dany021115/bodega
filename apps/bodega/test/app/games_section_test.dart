@@ -203,4 +203,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(browser.opened, ['$url']);
   });
+
+  group('EA4 the optional fix', () {
+    final offered = _matched.copyWith(
+      config: _matched.config!.copyWith(
+        status: GameStatus.community,
+        rating: GameRating.works,
+        antiCheat: const [],
+        antiCheatVerdict: null,
+        optIn: true,
+        optInOffered: true,
+      ),
+    );
+    final optional = find.widgetWithText(SwitchListTile, 'Optional fix');
+
+    testWidgets('an offered fix has a switch that takes it', (tester) async {
+      await pump(tester, [offered]);
+      expect(tester.widget<SwitchListTile>(optional).value, isFalse);
+      await tester.tap(optional);
+      verify(() => bloc.add(const AppGamesEvent.setOptIn('steam:9', true)))
+          .called(1);
+    });
+
+    testWidgets('none when partial, not opt-in, or the configuration is off', (
+      tester,
+    ) async {
+      for (final app in [
+        offered.copyWith(config: offered.config!.copyWith(optInOffered: false)),
+        offered.copyWith(
+          config: offered.config!.copyWith(optIn: false, optInOffered: false),
+        ),
+        offered.copyWith(on: false),
+      ]) {
+        await pump(tester, [app]);
+        expect(optional, findsNothing);
+      }
+    });
+  });
 }

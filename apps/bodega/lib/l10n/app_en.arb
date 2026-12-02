@@ -3825,5 +3825,81 @@
         "example": "vcrun2008 x86, dotnet48 all"
       }
     }
+  },
+  "bottleEnv": "Variables",
+  "@bottleEnv": {
+    "description": "Bottle settings, Performance group: the row of the bottle's own environment variables, which every program in it gets."
+  },
+  "bottleEnvNone": "None",
+  "@bottleEnvNone": {
+    "description": "Under the bottle's Variables row: the bottle has no variables of its own."
+  },
+  "bottleEnvCount": "{count, plural, =1{1 variable} other{{count} variables}}",
+  "@bottleEnvCount": {
+    "description": "Under the bottle's Variables row: how many variables the bottle has.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "bottleEnvEdit": "Edit",
+  "@bottleEnvEdit": {
+    "description": "Button on the bottle's Variables row: opens the dialog that edits them."
+  },
+  "bottleEnvDialogTitle": "The bottle's variables",
+  "@bottleEnvDialogTitle": {
+    "description": "Title of the dialog that edits the bottle's own environment variables."
+  },
+  "bottleEnvExplain": "One NAME=value per line. Every program in this bottle gets them from its next launch, and a program's own variables win over these. Leave it empty to remove them.",
+  "@bottleEnvExplain": {
+    "description": "Text in the dialog of the bottle's variables, above the field: what they do and their format."
+  },
+  "bottleEnvSave": "Save",
+  "@bottleEnvSave": {
+    "description": "Button of the dialog of the bottle's variables: saves them."
+  },
+  "editAppBackend": "Graphics",
+  "@editAppBackend": {
+    "description": "Edit-program dialog: the row that picks the program's own graphics backend, or Automatic to follow the bottle."
+  },
+  "editAppBackendSteamShared": "Steam games all start through steam.exe, so every Steam game in this bottle gets this graphics setting.",
+  "@editAppBackendSteamShared": {
+    "description": "Edit-program dialog, under Graphics, for a Steam game: its backend is shared with the bottle's other Steam games."
+  },
+  "switchHeadless": "Open games straight away",
+  "@switchHeadless": {
+    "description": "Switch page switch: games open without the emulator's own window and menus."
+  },
+  "switchHeadlessNote": "Without the emulator's own window. Turn it off to see the emulator's menus while a game runs.",
+  "@switchHeadlessNote": {
+    "description": "Under the Switch page's 'Open games straight away' switch."
+  },
+  "gamesOptIn": "Optional fix",
+  "@gamesOptIn": {
+    "description": "Installed game row in a bottle: the switch that takes the game's optional fix."
+  },
+  "gamesOptInNote": "It costs something: read the notes on the game's page before you turn it on.",
+  "@gamesOptInNote": {
+    "description": "Under the Optional fix switch of an installed game."
+  },
+  "bottleHiddenApps": "{count, plural, =1{1 removed app} other{{count} removed apps}}",
+  "@bottleHiddenApps": {
+    "description": "Bottle settings, Manage group: the apps Bodega found (Steam games, shortcuts) that the user removed from the bottle; opens a list to bring them back. 'Removed' matches the app menu's 'Remove from bottle'.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "bottleHiddenAppsTitle": "Removed apps",
+  "@bottleHiddenAppsTitle": {
+    "description": "Title of the dialog listing the found apps the user removed from the bottle."
+  },
+  "bottleHiddenAppsShow": "Restore",
+  "@bottleHiddenAppsShow": {
+    "description": "Button beside a removed app in that dialog: puts it back in the bottle's list."
   }
 }

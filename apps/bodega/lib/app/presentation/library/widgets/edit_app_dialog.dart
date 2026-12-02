@@ -184,6 +184,51 @@ class _EditAppDialogState extends State<EditAppDialog> {
                               _change((s) => s.copyWith(args: value)),
                         ),
                       ),
+                      // EA2: the program's fixed backend.
+                      if (app != null)
+                        _EditRow(
+                          label: l10n.editAppBackend,
+                          // A narrow dialog shrinks the picker instead of
+                          // overflowing it.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: SettingsPopup<String>(
+                              key: ValueKey('edit backend ${state.backend}'),
+                              label: l10n.editAppBackend,
+                              maxWidth: 140,
+                              value: state.backend,
+                              items: [
+                                for (final backend in {
+                                  'auto',
+                                  ...app.backendChoices,
+                                  state.backend,
+                                })
+                                  (
+                                    backend,
+                                    backend == 'auto'
+                                        ? l10n.bottleGraphicsAuto
+                                        : backend,
+                                  ),
+                              ],
+                              onChanged: (backend) =>
+                                  _change((s) => s.copyWith(backend: backend)),
+                            ),
+                          ),
+                        ),
+                      if (app != null && app.key.startsWith('steam:'))
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            0,
+                            AppSpacing.md,
+                            AppSpacing.sm,
+                          ),
+                          child: Text(
+                            l10n.editAppBackendSteamShared,
+                            style: styles.caption,
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.lg),

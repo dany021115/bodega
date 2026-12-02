@@ -159,6 +159,17 @@ class _GameRow extends StatelessWidget {
                 AppGamesEvent.setOn(game.key, on),
               ),
             ),
+          // EA4: the game's optional fix, which costs something.
+          if (config != null && config.optInOffered && game.on)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.gamesOptIn, style: styles.body),
+              subtitle: Text(l10n.gamesOptInNote, style: styles.caption),
+              value: game.optInOn,
+              onChanged: (on) => context.read<AppGamesBloc>().add(
+                AppGamesEvent.setOptIn(game.key, on),
+              ),
+            ),
           if (game.verdict case final verdict?)
             Text(
               l10n.gamesYouSaid(l10n.verdictOf(verdict)),

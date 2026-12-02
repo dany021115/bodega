@@ -12,6 +12,9 @@ abstract class GameRepository {
 
   Future<Either<AppError, Unit>> setOn(String bottle, String key, bool on);
 
+  /// Takes [key]'s optional fix, or leaves it (EA4).
+  Future<Either<AppError, Unit>> setOptIn(String bottle, String key, bool on);
+
   Future<Either<AppError, Unit>> setVerdict(
     String bottle,
     String key,

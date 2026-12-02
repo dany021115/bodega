@@ -48,6 +48,7 @@ class SwitchRepositoryImpl implements SwitchRepository {
       keys: keys,
       firmware: firmware,
       fullscreen: engine.switchSettings(home).fullscreen,
+      headless: engine.switchSettings(home).headless,
       extensions: emulator.extensions,
     );
   });
@@ -100,6 +101,13 @@ class SwitchRepositoryImpl implements SwitchRepository {
   Future<Either<AppError, Unit>> setFullscreen(bool value) =>
       repositoryCall(() {
         engine.setSwitchOptions(_home.path, fullscreen: value);
+        return unit;
+      });
+
+  @override
+  Future<Either<AppError, Unit>> setHeadless(bool value) =>
+      repositoryCall(() {
+        engine.setSwitchOptions(_home.path, headless: value);
         return unit;
       });
 

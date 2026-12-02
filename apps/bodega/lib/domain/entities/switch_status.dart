@@ -32,6 +32,10 @@ abstract class SwitchStatus with _$SwitchStatus {
     /// Whether games open full screen.
     @Default(true) bool fullscreen,
 
+    /// Whether games open straight away, without the emulator's own window
+    /// (EA3).
+    @Default(true) bool headless,
+
     /// The extensions of the game files it opens, lower case and without the
     /// dot, for the file picker.
     required List<String> extensions,
