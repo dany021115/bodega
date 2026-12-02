@@ -1,6 +1,7 @@
 import 'package:bodega/app/bloc/update/update_bloc.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/text/progress_text.dart';
+import 'package:bodega/app/shared/text/update_text.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -10,7 +11,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// A3: the newer version, its notes, and its download or how to get it. The
-/// notes and the package command show as the release publishes them.
+/// notes show in the app's language when the release has them in it
+/// ([notesIn]); the package command shows as the release publishes it.
 class UpdateDialog extends StatelessWidget {
   const UpdateDialog({super.key});
 
@@ -24,6 +26,10 @@ class UpdateDialog extends StatelessWidget {
         final styles = AppTextStyle(context);
         final colors = Theme.of(context).colorScheme;
         final l10n = context.l10n;
+        final notes = notesIn(
+          update.notes,
+          Localizations.localeOf(context).languageCode,
+        );
 
         return AlertDialog(
           // Long notes, an error and its Copy details button fill a small
@@ -40,15 +46,12 @@ class UpdateDialog extends StatelessWidget {
                   l10n.updateVersions(update.version, update.current),
                   style: styles.body,
                 ),
-                if (update.notes.isNotEmpty) ...[
+                if (notes.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.md),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 240),
                     child: SingleChildScrollView(
-                      child: SelectableText(
-                        update.notes,
-                        style: styles.bodySecondary,
-                      ),
+                      child: SelectableText(notes, style: styles.bodySecondary),
                     ),
                   ),
                 ],

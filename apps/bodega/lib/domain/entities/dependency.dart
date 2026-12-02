@@ -69,6 +69,9 @@ abstract class SettingNeed with _$SettingNeed {
     required String value,
     String? path,
     required SettingState state,
+
+    /// Apply kept the game's own file beside it, as `<name>.bodega-backup`.
+    @Default(false) bool backup,
   }) = _SettingNeed;
 }
 

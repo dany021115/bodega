@@ -1216,7 +1216,7 @@ enum SettingState { applied, notApplied, noFile }
 /// One setting a fix changes in the game's own file. For a `file` step,
 /// [path] is the file under `steamapps/common/` (or under `drive_c` when it is
 /// elsewhere), [value] its contents, and [section] and [name] are empty
-/// (GF11).
+/// (GF11); [backup] says Apply kept the game's own file beside it.
 typedef SettingNeed = ({
   String fix,
   String section,
@@ -1224,6 +1224,7 @@ typedef SettingNeed = ({
   String value,
   String? path,
   SettingState state,
+  bool backup,
 });
 
 /// Where `file` steps are written: the prefix's Steam library (GF2).
@@ -1350,6 +1351,7 @@ Future<AppNeeds> appNeeds(String home, String bottle, String key) async {
               value: step.data!,
               path: null,
               state: fixStepState(home, bottle, step),
+              backup: false,
             ),
       if (fix != null)
         for (final step in fix.steps)
@@ -1361,6 +1363,7 @@ Future<AppNeeds> appNeeds(String home, String bottle, String key) async {
               value: step.data!,
               path: gameFilePath(step.file!),
               state: fixStepState(home, bottle, step),
+              backup: _gameFileBackedUp(dir, step),
             ),
     ],
   );

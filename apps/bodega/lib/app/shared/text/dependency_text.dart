@@ -89,6 +89,8 @@ extension DependencyText on AppL10n {
         (SettingState.notApplied, final path?) => depsGameFileNote(
           path.split('/').last,
         ),
+        (SettingState.applied, final path?) when setting.backup =>
+          depsGameFileBackupKept(path.split('/').last),
         _ => null,
       };
 }

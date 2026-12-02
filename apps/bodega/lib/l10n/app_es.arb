@@ -665,5 +665,7 @@
   "depsGameFile": "Archivo del juego: {path}",
   "depsGameFileNote": "Bodega escribe este archivo. Si el juego ya tiene uno, Bodega lo guarda como {name}.bodega-backup.",
   "depsGameFileNoFolder": "Instala el juego primero",
-  "gamesLeftOut": "Incompleta: Bodega no puede aplicar {count, plural, =1{1 paso} other{{count} pasos}} de esta configuración: {steps}."
+  "gamesLeftOut": "Incompleta: Bodega no puede aplicar {count, plural, =1{1 paso} other{{count} pasos}} de esta configuración: {steps}.",
+  "depsApplyAll": "Aplicar los {count}",
+  "depsGameFileBackupKept": "Bodega guardó el archivo anterior del juego como {name}.bodega-backup."
 }

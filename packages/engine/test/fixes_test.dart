@@ -1047,6 +1047,11 @@ void main() {
       final before = File('$cfg/video.txt').lastModifiedSync();
       await applyFixSettings(home, 'b', portal2);
       expect(File('$cfg/video.txt').lastModifiedSync(), before);
+      // The needs say which file has the game's own copy beside it (F-11).
+      expect(
+        (await appNeeds(home, 'b', 'steam:620')).settings.map((n) => n.backup),
+        [false, true],
+      );
     });
 
     test('a folder or a file that leads out of the prefix is refused '

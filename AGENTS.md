@@ -16,7 +16,7 @@ Bodega is an open-source launcher for Windows games on Apple Silicon and Linux, 
 - Never create, move or delete tags by hand (`git tag`, `git push --tags`), and never create them from other workflows.
 - `release-linux` and `release-macos` upload the release files. Run them by hand, from the tag: pick it in "Use workflow from" (Tags tab). They build that tag, and fail if you run them from a branch.
 - **Release notes are what users read in the app's update dialog, as plain text.** Before running the release workflows, once `tag-version` has made the tag, create the release with notes written for users:
-  - in Spanish first and English after;
+  - in Spanish first, under the line `Novedades de Bodega X.Y.Z`, and English after, under `What's new in Bodega X.Y.Z`: from 1.13.0 the app shows only the block of its language, found by those two lines (`notesIn`), and notes without them whole;
   - no Markdown, no pull request titles and no links;
   - where in the app each change is.
 

@@ -726,6 +726,13 @@ String? _gameFile(String dir, FixStep step) {
   return file;
 }
 
+/// Whether the game file of `file` step [step] has the copy Apply kept of the
+/// game's own one (GF10), which the app names after Apply (user test F-11).
+bool _gameFileBackedUp(String dir, FixStep step) {
+  final file = _gameFile(dir, step);
+  return file != null && File('$file.bodega-backup').existsSync();
+}
+
 /// Whether [file] holds exactly [bytes].
 bool _holds(File file, List<int> bytes) =>
     file.existsSync() &&

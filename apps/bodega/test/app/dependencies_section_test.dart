@@ -196,6 +196,62 @@ void main() {
     ).called(1);
   });
 
+  testWidgets('a fix with two pending game files offers one Apply that says '
+      'it applies both, and an applied one names the copy it kept (GF14, '
+      'user test F-11)', (tester) async {
+    SettingNeed file(SettingState state, String name, {bool backup = false}) =>
+        SettingNeed(
+          fix: 'portal-2',
+          game: 'Portal 2',
+          section: '',
+          name: '',
+          value: 'x',
+          path: 'Portal 2/portal2/cfg/$name',
+          state: state,
+          backup: backup,
+        );
+    DependenciesState state(List<SettingNeed> settings) => DependenciesState(
+      bottles: {
+        'games': BottleDependencies(
+          all: const [],
+          apps: [
+            AppNeeds(key: 'steam:620', title: 'Portal 2', settings: settings),
+          ],
+        ),
+      },
+    );
+    await pump(
+      tester,
+      state([
+        file(SettingState.notApplied, 'video.txt'),
+        file(SettingState.notApplied, 'autoexec.cfg'),
+      ]),
+    );
+    expect(find.text(en.depsApplyAll(2)), findsOneWidget);
+    expect(find.text(en.depsApply), findsNothing);
+    await tester.tap(find.text(en.depsApplyAll(2)));
+    verify(
+      () => bloc.add(
+        const DependenciesEvent.install('games', [
+          NeedItem.settings('portal-2'),
+        ]),
+      ),
+    ).called(1);
+
+    await pump(
+      tester,
+      state([
+        file(SettingState.applied, 'video.txt'),
+        file(SettingState.applied, 'autoexec.cfg', backup: true),
+      ]),
+    );
+    expect(
+      find.text(en.depsGameFileBackupKept('autoexec.cfg')),
+      findsOneWidget,
+    );
+    expect(find.text(en.depsGameFileBackupKept('video.txt')), findsNothing);
+  });
+
   testWidgets('while the bottle is open nothing starts', (tester) async {
     await pump(
       tester,
