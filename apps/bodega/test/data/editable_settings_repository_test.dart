@@ -47,9 +47,9 @@ void main() {
   });
 
   test('EA2 a program\'s backend is set, changed and removed', () async {
-    // DXMT is a Mac backend: on a Linux host (CI) it is not a choice.
-    engine.hostPlatform = const engine.MacPlatform();
-    addTearDown(() => engine.hostPlatform = engine.HostPlatform.detect());
+    // A backend this host has: the bottle is read in another isolate, which
+    // finds the real host again, so pinning one here would not reach it.
+    final backend = Platform.isMacOS ? 'dxmt' : 'dxvk';
     engine.addApp(
       home,
       'b',
@@ -65,14 +65,14 @@ void main() {
     await bottles.editApp(
       'b',
       key,
-      const AppChanges(title: 'Mine', backend: 'dxmt'),
+      AppChanges(title: 'Mine', backend: backend),
     );
     var now = await detail();
     expect(
       now.exceptions,
-      contains(const ProgramBackend(exe: 'mine.exe', backend: 'dxmt')),
+      contains(ProgramBackend(exe: 'mine.exe', backend: backend)),
     );
-    expect(now.apps.firstWhere((a) => a.key == key).backend, 'dxmt');
+    expect(now.apps.firstWhere((a) => a.key == key).backend, backend);
     expect(
       now.apps.firstWhere((a) => a.key == key).backendChoices,
       contains('wine'),
@@ -82,7 +82,7 @@ void main() {
     await bottles.editApp('b', key, const AppChanges(title: 'Mine'));
     expect(
       (await detail()).apps.firstWhere((a) => a.key == key).backend,
-      'dxmt',
+      backend,
     );
 
     await bottles.editApp(
