@@ -187,6 +187,26 @@ void main() {
     }
   });
 
+  testWidgets('notes written in both languages show in the app\'s, and notes '
+      'without them show whole', (tester) async {
+    const body =
+        'Novedades de Bodega 1.4.0\n\n- Arreglos para Blur.\n\n'
+        "What's new in Bodega 1.4.0\n\n- Fixes for Blur.";
+    final both = linux.copyWith(notes: body);
+    await show(tester, UpdateState(update: both), locale: const Locale('es'));
+    expect(
+      find.text('Novedades de Bodega 1.4.0\n\n- Arreglos para Blur.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Fixes for Blur'), findsNothing);
+    await show(tester, UpdateState(update: both));
+    expect(
+      find.text("What's new in Bodega 1.4.0\n\n- Fixes for Blur."),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Arreglos'), findsNothing);
+  });
+
   testWidgets('the download shows its progress and can be cancelled', (
     tester,
   ) async {

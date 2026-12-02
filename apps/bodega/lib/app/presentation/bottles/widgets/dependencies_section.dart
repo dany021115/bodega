@@ -163,7 +163,7 @@ class _DependenciesSectionState extends State<DependenciesSection> {
                     NeedItem.runtime(need.dependency.id, need.dependency.arch),
               ),
             ),
-          for (final setting in app.settings)
+          for (final (index, setting) in app.settings.indexed)
             _Item(
               title: l10n.settingLine(setting),
               reason: l10n.fixReason(setting.fix),
@@ -176,10 +176,13 @@ class _DependenciesSectionState extends State<DependenciesSection> {
                   : null,
               // A sentence, not a chip: it goes under the line, where it can
               // wrap.
-              note: setting.state == SettingState.noFile
-                  ? l10n.depsSettingNoFile
-                  : null,
-              action: setting.state == SettingState.notApplied
+              note: l10n.settingNote(setting),
+              // GF14: one press applies every pending step of the fix, so
+              // only its first pending row offers it, and says how many
+              // (user test F-11).
+              action:
+                  setting.state == SettingState.notApplied &&
+                      _firstPending(app.settings, setting.fix) == index
                   ? TextButton(
                       onPressed: canAct
                           ? () => bloc.add(
@@ -188,7 +191,10 @@ class _DependenciesSectionState extends State<DependenciesSection> {
                               ]),
                             )
                           : null,
-                      child: Text(l10n.depsApply),
+                      child: Text(switch (_pending(app.settings, setting.fix)) {
+                        1 => l10n.depsApply,
+                        final count => l10n.depsApplyAll(count),
+                      }),
                     )
                   : null,
               below: progressOf(
@@ -487,3 +493,12 @@ class _Progress extends StatelessWidget {
     );
   }
 }
+
+/// The pending steps of [fix] among [settings].
+int _pending(List<SettingNeed> settings, String fix) => settings
+    .where((s) => s.fix == fix && s.state == SettingState.notApplied)
+    .length;
+
+/// The index of [fix]'s first pending step among [settings].
+int _firstPending(List<SettingNeed> settings, String fix) => settings
+    .indexWhere((s) => s.fix == fix && s.state == SettingState.notApplied);

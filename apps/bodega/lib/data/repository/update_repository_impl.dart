@@ -15,8 +15,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 /// The repository is public, so the app reads its own releases. Up to 1.4.1
 /// it read `bodega-releases`, which the release workflows still fill for them.
-const _latest =
-    'https://api.github.com/repos/dany021115/bodega/releases/latest';
+/// The list, not `/releases/latest`: the engine's and the libraries' releases
+/// live here too, and one marked Latest by mistake would hide the app's.
+const _releases =
+    'https://api.github.com/repos/dany021115/bodega/releases?per_page=30';
+
+/// An app release's tag: `vX.Y.Z`, nothing else.
+final _appTag = RegExp(r'^v\d+\.\d+\.\d+$');
 
 /// Run by `sh` apart from the app: waits for Bodega to close, then puts the
 /// new version in its place and opens it. If the move fails, the old version
@@ -40,7 +45,7 @@ class UpdateRepositoryImpl implements UpdateRepository {
   UpdateRepositoryImpl(this._dio, this._downloader);
 
   @visibleForTesting
-  String latestUrl = _latest;
+  String releasesUrl = _releases;
 
   @visibleForTesting
   String os = Platform.operatingSystem;
@@ -62,49 +67,68 @@ class UpdateRepositoryImpl implements UpdateRepository {
 
   @override
   Future<Either<AppError, AppUpdate?>> check() => repositoryCall(() async {
-    try {
-      // Every start asks: "Not now" saves nothing, so a newer version shows
-      // again at the next start until it is installed (issue #19).
-      final release = (await _dio.get<Map<String, dynamic>>(latestUrl)).data!;
-      final latest = _semver('${release['tag_name']}');
-      final current = (await PackageInfo.fromPlatform()).version;
-      final running = _semver(current);
-      if (latest == null || running == null) return null;
-      if (_compare(latest, running) <= 0) return null;
-      final version = latest.join('.');
+    // Every start asks: "Not now" saves nothing, so a newer version shows
+    // again at the next start until it is installed (issue #19). A failure is
+    // an error now, for the settings' row; at start the bloc shows nothing
+    // (A1).
+    final releases = (await _dio.get<List<dynamic>>(releasesUrl)).data!;
+    final release = _newestApp(releases);
+    if (release == null) return null;
+    final latest = _semver('${release['tag_name']}');
+    final current = (await PackageInfo.fromPlatform()).version;
+    final running = _semver(current);
+    if (latest == null || running == null) return null;
+    if (_compare(latest, running) <= 0) return null;
+    final version = latest.join('.');
 
-      final assets = {
-        for (final asset in release['assets'] as List)
-          (asset as Map)['name'] as String:
-              asset['browser_download_url'] as String,
-      };
-      // A2: what this machine can install by itself.
-      final (installer, sums) = switch (os) {
-        'macos' => ('Bodega-$version-macos-arm64.dmg', 'SHA256SUMS-macos'),
-        'linux' when environment.containsKey('APPIMAGE') => (
-          'Bodega-$version-linux-x86_64.AppImage',
-          'SHA256SUMS-linux',
-        ),
-        _ => (null, null),
-      };
-      return AppUpdate(
-        version: version,
-        current: current,
-        notes: '${release['body'] ?? ''}'.trim(),
-        page: '${release['html_url']}',
-        installer: assets[installer],
-        sums: assets[sums],
-        command: installer != null
-            ? ''
-            : File('/usr/bin/pacman').existsSync()
-            ? 'sudo pacman -U Bodega-$version-arch-x86_64.pkg.tar.zst'
-            : 'sudo apt install ./Bodega-$version-linux-amd64.deb',
-      );
-    } catch (_) {
-      // A1: no network, a 404 or an odd answer: no notice.
-      return null;
-    }
+    final assets = {
+      for (final asset in release['assets'] as List)
+        (asset as Map)['name'] as String:
+            asset['browser_download_url'] as String,
+    };
+    // A2: what this machine can install by itself.
+    final (installer, sums) = switch (os) {
+      'macos' => ('Bodega-$version-macos-arm64.dmg', 'SHA256SUMS-macos'),
+      'linux' when environment.containsKey('APPIMAGE') => (
+        'Bodega-$version-linux-x86_64.AppImage',
+        'SHA256SUMS-linux',
+      ),
+      _ => (null, null),
+    };
+    return AppUpdate(
+      version: version,
+      current: current,
+      notes: '${release['body'] ?? ''}'.trim(),
+      page: '${release['html_url']}',
+      installer: assets[installer],
+      sums: assets[sums],
+      command: installer != null
+          ? ''
+          : File('/usr/bin/pacman').existsSync()
+          ? 'sudo pacman -U Bodega-$version-arch-x86_64.pkg.tar.zst'
+          : 'sudo apt install ./Bodega-$version-linux-amd64.deb',
+    );
   });
+
+  /// The newest published app release of [releases]: a `vX.Y.Z` tag, neither
+  /// a draft nor a prerelease.
+  static Map<String, dynamic>? _newestApp(List<dynamic> releases) {
+    Map<String, dynamic>? best;
+    List<int>? bestVersion;
+    for (final item in releases) {
+      if (item is! Map<String, dynamic>) continue;
+      final tag = '${item['tag_name']}';
+      if (item['draft'] == true || item['prerelease'] == true) continue;
+      if (!_appTag.hasMatch(tag)) continue;
+      final version = _semver(tag);
+      if (version == null) continue;
+      if (bestVersion == null || _compare(version, bestVersion) > 0) {
+        best = item;
+        bestVersion = version;
+      }
+    }
+    return best;
+  }
 
   @override
   Future<Either<AppError, String?>> download(

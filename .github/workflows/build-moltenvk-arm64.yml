@@ -104,5 +104,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$ARCHIVE" "$ARCHIVE.tar.gz" "$ARCHIVE.tar.gz.sha256" --title "$ARCHIVE" \
+          gh release create "$ARCHIVE" --latest=false "$ARCHIVE.tar.gz" "$ARCHIVE.tar.gz.sha256" --title "$ARCHIVE" \
             --notes "MoltenVK 1.4.2 for the arm64 engine line, with Highball's MoltenVK and SPIRV-Cross patches. See BUILD.txt inside."

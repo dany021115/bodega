@@ -350,4 +350,4 @@ jobs:
           tag="${f%.tar.gz}"
           fex="FEX 2610 built with fex/patches/"
           if [ "$FEX_BUILD" = hangover ]; then fex="FEX (Hangover 11.16)"; fi
-          gh release create "$tag" "$f" "$f.sha256" --title "$tag" --notes "Native arm64 Wine from the pinned upstream source (inputs-arm64.json) with the patch series in patches-arm64/ and $fex under Wine's emulator names. Runs through Highball's signed Wine loader only. No renderer overlay yet. Built by run ${{ github.run_id }}. Checksum in the .sha256 file."
+          gh release create "$tag" --latest=false "$f" "$f.sha256" --title "$tag" --notes "Native arm64 Wine from the pinned upstream source (inputs-arm64.json) with the patch series in patches-arm64/ and $fex under Wine's emulator names. Runs through Highball's signed Wine loader only. No renderer overlay yet. Built by run ${{ github.run_id }}. Checksum in the .sha256 file."
