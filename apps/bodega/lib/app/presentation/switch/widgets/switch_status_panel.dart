@@ -199,6 +199,17 @@ class SwitchStatusPanel extends StatelessWidget {
             value: status.fullscreen,
             onChanged: (value) => bloc.add(SwitchEvent.setFullscreen(value)),
           ),
+          // EA3: games open without the emulator's own window.
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.switchHeadless, style: AppTextStyle(context).body),
+            subtitle: Text(
+              l10n.switchHeadlessNote,
+              style: AppTextStyle(context).caption,
+            ),
+            value: status.headless,
+            onChanged: (value) => bloc.add(SwitchEvent.setHeadless(value)),
+          ),
         ],
       ],
     );

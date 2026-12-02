@@ -1,4 +1,5 @@
 import 'package:bloc/bloc.dart';
+import 'package:bodega/app/bloc/run_options/run_options_bloc.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/bottle_detail.dart';
 import 'package:bodega/domain/entities/native_move_step.dart';
@@ -89,6 +90,18 @@ class BottleDetailBloc extends Bloc<BottleDetailEvent, BottleDetailState> {
       (event, emit) =>
           _change(emit, (name) => _repository.hideApp(name, event.key)),
     );
+    on<BottleDetailShowAppEvent>(
+      (event, emit) =>
+          _change(emit, (name) => _repository.showApp(name, event.key)),
+    );
+    on<BottleDetailSetEnvEvent>((event, emit) async {
+      final parsed = parseEnv(event.text);
+      if (parsed case Left(value: final error)) {
+        return emit(state.copyWith(error: error));
+      }
+      final env = parsed.getOrElse((_) => const {});
+      await _change(emit, (name) => _repository.setOptions(name, env: env));
+    });
     on<BottleDetailDeleteEvent>((event, emit) async {
       final name = state.detail?.name;
       if (name == null) return;

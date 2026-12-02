@@ -935,6 +935,7 @@ Future<List<String>> moveToNative(
         gpu: settings.gpu,
         gamemode: settings.gamemode,
         configOff: settings.configOff,
+        optIn: settings.optIn,
         verdicts: settings.verdicts,
         // ER7: a Rosetta bottle's migrated retina; its old default, off,
         // takes the new bottle's.

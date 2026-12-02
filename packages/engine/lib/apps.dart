@@ -215,6 +215,33 @@ void setAppHud(String home, String bottle, String key, bool value) {
   );
 }
 
+/// The apps Bodega found in [bottle], by its shortcuts and Steam, that the
+/// user hid (ES6), in the order its list would show them.
+List<InstalledApp> hiddenApps(String home, String bottle) {
+  final dir = _existing(home, bottle);
+  final store = _readStore(dir);
+  final settings = _settings(dir);
+  final hidden = store.hidden.toSet();
+  final drive = '$dir/prefix/drive_c';
+  final seen = <String>{};
+  return [
+    for (final app in [
+      ..._shortcutApps(bottle, drive, store.offLibrary),
+      ..._steamGames(bottle, drive, store.offLibrary),
+    ])
+      if (hidden.contains(app.key) && seen.add(app.key))
+        _withHud(app, settings),
+  ];
+}
+
+/// Brings back [key], an app Bodega found that the user hid (ES6).
+void showApp(String home, String bottle, String key) {
+  final dir = _existing(home, bottle);
+  final store = _readStore(dir);
+  if (!store.hidden.remove(key)) throw AppNotFound(bottle, key);
+  _writeStore(dir, store);
+}
+
 /// Takes the application out of the list. A registered one is forgotten, and
 /// also hidden, because its shortcuts would bring it back.
 void hideApp(String home, String bottle, String key) {
@@ -499,13 +526,18 @@ Future<String> openApp(
       : apps.where((app) => app.key == key).firstOrNull ??
             (throw AppNotFound(bottle, key));
   final fix = _gameIn(_existing(home, bottle), app)?.fix;
+  final optedIn = _settings(_existing(home, bottle)).optIn.contains(app.key);
   // HE2: an anti-cheat stays known with the game's configuration turned off.
   final antiCheat = gameFor(app)?.fix.antiCheat != null;
   // A Steam already open starts the game with its own environment, so the
   // fix's variables would not reach it: the log says so instead of hiding it.
   final missed =
-      fix != null && fix.needsLaunchEnv && await _steamRunning(home, bottle);
-  if (fix != null) await _applyFixRegistry(home, bottle, fix);
+      fix != null &&
+      fix.needsLaunchEnv(optedIn: optedIn) &&
+      await _steamRunning(home, bottle);
+  if (fix != null) {
+    await _applyFixRegistry(home, bottle, fix, optedIn: optedIn);
+  }
   final edit = appEdit(home, bottle, app.key);
   return _launchIn(
     home,

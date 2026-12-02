@@ -75,6 +75,12 @@ abstract class GameConfig with _$GameConfig {
 
     /// The entry's file at the pinned commit, or null for Bodega's own.
     String? sourceUrl,
+
+    /// Its fix is optional: shown, applied only when the user takes it.
+    @Default(false) bool optIn,
+
+    /// The user may take it: an opt-in fix whose steps all came through (ES2).
+    @Default(false) bool optInOffered,
   }) = _GameConfig;
 }
 
@@ -100,5 +106,8 @@ abstract class AppGame with _$AppGame {
 
     /// The engine of the app's bottle, for a report (PA5).
     @Default(RuntimeKind.bodega) RuntimeKind runtime,
+
+    /// The app took its game's optional fix (EA4).
+    @Default(false) bool optInOn,
   }) = _AppGame;
 }

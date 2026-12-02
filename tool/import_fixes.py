@@ -100,6 +100,7 @@ def convert(game, recipe, reports, skipped):
         notes.append(game["notes"])
     renderer = game.get("renderer")
     requires = []
+    partial = False
     if recipe:
         renderer = recipe.get("renderer") or renderer
         for step in recipe["steps"]:
@@ -120,6 +121,7 @@ def convert(game, recipe, reports, skipped):
             else:
                 label = step.get("name", "") if kind == "environment" else ""
                 skipped[f"step {kind} {label}".rstrip()] += 1
+                partial = True
         for need in recipe.get("requires", []):
             if need in RUNTIMES:
                 requires.append(need)
@@ -149,6 +151,9 @@ def convert(game, recipe, reports, skipped):
         "reports": reports,
         "nativeMac": bool(game.get("nativeMac")),
         "optIn": bool((recipe or {}).get("optIn")),
+        # Only when a recipe step was left out: an opt-in fix without all its
+        # steps is not offered (editable-settings, ES1).
+        **({"partial": True} if partial else {}),
         "requires": requires,
         "steps": steps,
         "notes": notes,

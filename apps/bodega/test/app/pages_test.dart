@@ -516,6 +516,9 @@ BottleDetailState _bottle({bool ready = true, List<LibraryApp>? apps}) =>
           ),
         ],
         installedBackends: const ['wine', 'dxmt', 'dxvk', 'd3dmetal'],
+        // EA6: the Variables row with a count, and the removed apps row.
+        env: const {'DXVK_HUD': 'fps', 'MTL_HUD_ENABLED': '1'},
+        hiddenApps: [HiddenApp(key: 'steam:7', title: _longName)],
       ),
     );
 

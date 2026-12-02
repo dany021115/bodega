@@ -52,11 +52,15 @@ void main() {
         .thenAnswer((_) async => right(unit));
   });
 
-  Future<void> pump(WidgetTester tester, {double width = 1100}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    double width = 1100,
+    LibraryApp app = _app,
+  }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 700);
     addTearDown(tester.view.reset);
-    bloc = EditAppBloc(repository)..add(const EditAppEvent.start(_app));
+    bloc = EditAppBloc(repository)..add(EditAppEvent.start(app));
     await tester.pumpWidget(
       wrapApp(
         Builder(
@@ -167,5 +171,36 @@ void main() {
     expect(find.byType(EditAppDialog), findsOneWidget);
     expect(find.text(en.errBadPicture('/me/a.txt')), findsOneWidget);
     verifyNever(() => library.add(any()));
+  });
+
+  testWidgets(
+    'EA2 Graphics shows the exception and offers the installed ones',
+    (tester) async {
+      await pump(
+        tester,
+        app: _app.copyWith(
+          backend: 'dxmt',
+          backendChoices: const ['wine', 'dxmt', 'd3dmetal'],
+        ),
+      );
+      expect(find.text(en.editAppBackend), findsWidgets);
+      expect(find.text('dxmt'), findsOneWidget);
+      await tester.tap(find.text('dxmt'));
+      await tester.pumpAndSettle();
+      for (final item in ['Automatic', 'wine', 'd3dmetal']) {
+        expect(find.text(item), findsWidgets, reason: item);
+      }
+      await tester.tap(find.text('d3dmetal').last);
+      await tester.pumpAndSettle();
+      expect(bloc.state.backend, 'd3dmetal');
+      expect(find.text(en.editAppBackendSteamShared), findsNothing);
+    },
+  );
+
+  testWidgets('EA2 a Steam game says every Steam game shares it', (
+    tester,
+  ) async {
+    await pump(tester, app: _app.copyWith(key: 'steam:9'));
+    expect(find.text(en.editAppBackendSteamShared), findsOneWidget);
   });
 }

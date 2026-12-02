@@ -11,6 +11,13 @@ abstract class ProgramBackend with _$ProgramBackend {
       _ProgramBackend;
 }
 
+/// An app Bodega found in the bottle that the user hid (ES6).
+@freezed
+abstract class HiddenApp with _$HiddenApp {
+  const factory HiddenApp({required String key, required String title}) =
+      _HiddenApp;
+}
+
 @freezed
 abstract class BottleLogEntry with _$BottleLogEntry {
   const factory BottleLogEntry({
@@ -58,6 +65,12 @@ abstract class BottleDetail with _$BottleDetail {
     @Default('') String driveC,
     @Default([]) List<LibraryApp> apps,
     @Default([]) List<ProgramBackend> exceptions,
+
+    /// The bottle's own variables, which every launch in it gets (EA1).
+    @Default({}) Map<String, String> env,
+
+    /// The apps Bodega found that the user hid (EA5).
+    @Default([]) List<HiddenApp> hiddenApps,
     @Default([]) List<BottleLogEntry> logs,
     @Default([]) List<String> installedBackends,
 

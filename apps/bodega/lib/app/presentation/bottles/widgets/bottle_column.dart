@@ -1,9 +1,11 @@
 import 'package:bodega/app/bloc/bottle_detail/bottle_detail_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
+import 'package:bodega/app/presentation/bottles/widgets/bottle_env_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/dependencies_section.dart';
 import 'package:bodega/app/presentation/bottles/widgets/games_section.dart';
 import 'package:bodega/app/presentation/bottles/widgets/gamepads_section.dart';
+import 'package:bodega/app/presentation/bottles/widgets/hidden_apps_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/log_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/rename_bottle_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/run_options_dialog.dart';
@@ -671,6 +673,29 @@ class BottleColumn extends StatelessWidget {
                       detail.gamemode,
                       (value) => bloc.add(BottleDetailEvent.setGamemode(value)),
                     ),
+                  // EA1: the bottle's own variables, for every program in it.
+                  SettingsRow(
+                    title: l10n.bottleEnv,
+                    notes: [
+                      detail.env.isEmpty
+                          ? l10n.bottleEnvNone
+                          : l10n.bottleEnvCount(detail.env.length),
+                    ],
+                    trailing: TextButton(
+                      onPressed: isBusy
+                          ? null
+                          : () async {
+                              final text = await showBottleEnvDialog(
+                                context,
+                                detail.env,
+                              );
+                              if (text != null) {
+                                bloc.add(BottleDetailEvent.setEnv(text));
+                              }
+                            },
+                      child: Text(l10n.bottleEnvEdit),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -771,6 +796,17 @@ class BottleColumn extends StatelessWidget {
         SettingsGroup(
           title: l10n.bottleGroupManage,
           children: [
+            // EA5: the found apps the user hid, which nothing else brings back.
+            if (detail.hiddenApps.isNotEmpty)
+              SettingsRow(
+                title: l10n.bottleHiddenApps(detail.hiddenApps.length),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: () => showHiddenAppsDialog(context, bloc),
+              ),
             if (!_native && detail.nativeInstalled)
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),

@@ -32,6 +32,13 @@ class AppGamesBloc extends Bloc<AppGamesEvent, AppGamesState> {
         (_) => add(AppGamesEvent.load(state.bottle)),
       );
     });
+    on<AppGamesSetOptInEvent>((event, emit) async {
+      final result = await _games.setOptIn(state.bottle, event.key, event.on);
+      result.match(
+        (error) => emit(state.copyWith(error: error)),
+        (_) => add(AppGamesEvent.load(state.bottle)),
+      );
+    });
     on<AppGamesReportEvent>((event, emit) async {
       final saved = await _games.setVerdict(
         state.bottle,

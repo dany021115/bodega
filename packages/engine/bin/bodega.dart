@@ -172,6 +172,13 @@ Future<void> main(List<String> args) async {
         stdout.writeln('$state: $key');
         return 0;
       },
+    ['game', 'optin', final bottle, final key, final state]
+        when state == 'on' || state == 'off' =>
+      (home) async {
+        await setGameOptIn(home, bottle, key, on: state == 'on');
+        stdout.writeln('opt-in $state: $key');
+        return 0;
+      },
     ['deps', ...final rest] => depsVerb(rest, stdout),
     ['catalog', 'install', final id, ...final rest]
         when parseCatalogInstall(rest) != null =>
@@ -443,6 +450,14 @@ void _showPlan(GamePlan plan) {
     stdout.writeln('requires: ${plan.requires.join(', ')}');
   }
   if (plan.verdict case final verdict?) stdout.writeln('you said: $verdict');
+  // ES4: whether the game's opt-in fix is taken, or why it can't be.
+  if (match != null && match.fix.optIn) {
+    stdout.writeln(
+      match.fix.partial
+          ? 'opt-in: not offered (partial)'
+          : 'opt-in: ${plan.optIn ? 'on' : 'off'}',
+    );
+  }
 }
 
 Future<void> _hints(String log) async {

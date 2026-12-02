@@ -410,7 +410,8 @@ Future<String> _launchIn(
   ];
   // The HUD saved for the program, or else asked for by this launch.
   final hudOn = hud || (settings.programs[key]?.hud ?? false);
-  final allSteps = fix?.active ?? const <FixStep>[];
+  final optedIn = appKey != null && settings.optIn.contains(appKey);
+  final allSteps = fix?.stepsFor(optedIn: optedIn) ?? const <FixStep>[];
   final steps = _stepsFor(kind, allSteps);
   final skipped = [
     for (final step in allSteps)

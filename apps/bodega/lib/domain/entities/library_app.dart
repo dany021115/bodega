@@ -53,5 +53,11 @@ abstract class LibraryApp with _$LibraryApp {
 
     /// The Native engine options it has on (PA2).
     @Default({}) Set<NativeOption> nativeOptions,
+
+    /// Its program's fixed backend, or null when it follows the bottle (EA2).
+    String? backend,
+
+    /// The backends installed for its bottle's engine, for [backend].
+    @Default([]) List<String> backendChoices,
   }) = _LibraryApp;
 }

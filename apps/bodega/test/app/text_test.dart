@@ -272,9 +272,9 @@ const _switchErrorKeys = [
   'errNoSwitchKeys',
 ];
 
-/// SA19's 36 keys, in its table's order: the sidebar item, which also titles
-/// the page, the switch… keys, with those that put the user's own keys and
-/// firmware in place, and the six errors.
+/// SA19's 36 keys and EA3's 2, in its table's order: the sidebar item, which
+/// also titles the page, the switch… keys, with those that put the user's own
+/// keys and firmware in place, and the six errors.
 const _switchKeys = [
   'navSwitch',
   'switchAddGames',
@@ -300,6 +300,9 @@ const _switchKeys = [
   'switchFirmwareOpened',
   'switchQuarantineNote',
   'switchFullScreen',
+  // EA3: games open without the emulator's window.
+  'switchHeadless',
+  'switchHeadlessNote',
   'switchNative',
   'switchRemove',
   'switchStopTitle',
@@ -3625,16 +3628,19 @@ void main() {
       _ => '',
     };
 
-    test("both files hold SA19's 36 keys, and no other Switch key", () {
-      expect(_switchKeys.toSet(), hasLength(36));
-      for (final (file, arb) in arbs) {
-        expect(
-          arb.keys.where(_isSwitchKey).toSet(),
-          _switchKeys.toSet(),
-          reason: file,
-        );
-      }
-    });
+    test(
+      "both files hold SA19's 36 keys and EA3's 2, and no other Switch key",
+      () {
+        expect(_switchKeys.toSet(), hasLength(38));
+        for (final (file, arb) in arbs) {
+          expect(
+            arb.keys.where(_isSwitchKey).toSet(),
+            _switchKeys.toSet(),
+            reason: file,
+          );
+        }
+      },
+    );
 
     test("in English, each text reads as SA19's table has it", () {
       // navSwitch is checked below, in both languages; the notices' English

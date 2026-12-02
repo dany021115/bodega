@@ -46,6 +46,10 @@ def main():
             ],
             "knownIssues": [{"symptom": "s", "cause": "c", "fix": "f"}],
         })
+        write(src, "recipes/games/beta.json", {
+            "id": "beta", "kind": "game", "title": "Beta",
+            "steps": [{"type": "dlloverride", "value": "d3d9=n,b"}],
+        })
         write(src, "db/reports/alpha.jsonl", [
             {"game_id": "alpha", "rating": "5", "date": "2026-10-01T00:00:00Z"},
             {"game_id": "alpha", "rating": "x", "date": "2026-10-02T00:00:00Z"},
@@ -69,6 +73,10 @@ def main():
     assert alpha["knownIssues"] == [{"symptom": "s", "cause": "c", "fix": "f"}]
     assert alpha["steam"] == 10 and alpha["status"] == "community"
     assert by["beta"]["backends"] == {"mac": "dxmt"} and by["beta"]["reports"] is None
+    # ES1: a skipped step (alpha's sync) marks the entry; all kept (beta) adds no key.
+    assert alpha["partial"] is True, alpha
+    assert "partial" not in by["beta"], by["beta"]
+    assert "partial" not in by["old"], by["old"]
     assert by["old"]["backends"] == {"mac": "wine"} and by["old"]["steam"] is None
     assert by["vk"]["backends"] == {}
     assert by["locked"]["status"] == "blocked"

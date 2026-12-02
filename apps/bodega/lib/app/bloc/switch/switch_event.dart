@@ -22,6 +22,9 @@ sealed class SwitchEvent with _$SwitchEvent {
   const factory SwitchEvent.setFullscreen(bool value) =
       SwitchSetFullscreenEvent;
 
+  /// Whether games open without the emulator's window (EA3).
+  const factory SwitchEvent.setHeadless(bool value) = SwitchSetHeadlessEvent;
+
   /// Copies the keys the user picked where the emulator reads them.
   const factory SwitchEvent.installKeys(List<String> paths) =
       SwitchInstallKeysEvent;

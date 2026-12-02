@@ -317,4 +317,40 @@ void main() {
         .called(1);
     verify(() => library.add(const LibraryEvent.load())).called(1);
   });
+
+  group('the rows of editable-settings', () {
+    Future<void> settled(WidgetTester tester) async {
+      await pump(tester, 1200);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('EA1 the Variables row counts them', (tester) async {
+      showBottle(_detail().copyWith(env: {'A': '1', 'B': '2'}));
+      await settled(tester);
+      expect(find.text('Variables'), findsOneWidget);
+      expect(find.text('2 variables'), findsOneWidget);
+    });
+
+    testWidgets('EA1 with no variables the row says None', (tester) async {
+      showBottle(_detail());
+      await settled(tester);
+      expect(find.text('None'), findsOneWidget);
+    });
+
+    testWidgets('EA5 removed apps: a row with their count', (tester) async {
+      showBottle(
+        _detail().copyWith(
+          hiddenApps: const [HiddenApp(key: 'steam:9', title: 'Game')],
+        ),
+      );
+      await settled(tester);
+      expect(find.text('1 removed app'), findsOneWidget);
+    });
+
+    testWidgets('EA5 with no removed apps there is no row', (tester) async {
+      showBottle(_detail());
+      await settled(tester);
+      expect(find.textContaining('removed app'), findsNothing);
+    });
+  });
 }
