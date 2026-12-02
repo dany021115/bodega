@@ -3943,5 +3943,53 @@
         "example": "Game.exe"
       }
     }
+  },
+  "gamesStepGameFile": "Game file {path}, written when you ask",
+  "@gamesStepGameFile": {
+    "description": "One change of a configuration: a whole file in the game's folder, which Bodega writes only when the user asks.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "Portal 2/portal2/cfg/autoexec.cfg"
+      }
+    }
+  },
+  "depsGameFile": "Game file: {path}",
+  "@depsGameFile": {
+    "description": "A row of the dependencies section: a whole file a game's configuration writes in the game's folder, under the Steam library.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "Portal 2/portal2/cfg/autoexec.cfg"
+      }
+    }
+  },
+  "depsGameFileNote": "Bodega writes this file. If the game already has one, Bodega keeps it as {name}.bodega-backup.",
+  "@depsGameFileNote": {
+    "description": "Under a game file's row before it is applied: what Apply does, and where the game's own copy goes.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "autoexec.cfg"
+      }
+    }
+  },
+  "depsGameFileNoFolder": "Install the game first",
+  "@depsGameFileNoFolder": {
+    "description": "Under a game file's row when the game's folder is not in the bottle: the game is not installed yet."
+  },
+  "gamesLeftOut": "Incomplete: Bodega can't apply {count, plural, =1{1 step} other{{count} steps}} of this configuration: {steps}.",
+  "@gamesLeftOut": {
+    "description": "On a game's page, under what its configuration changes: the recipe steps Bodega cannot apply, by their technical names.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "steps": {
+        "type": "String",
+        "example": "HB_TSSHIM_ATOMIC64"
+      }
+    }
   }
 }
