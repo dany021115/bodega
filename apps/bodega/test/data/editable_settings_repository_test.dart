@@ -47,6 +47,9 @@ void main() {
   });
 
   test('EA2 a program\'s backend is set, changed and removed', () async {
+    // DXMT is a Mac backend: on a Linux host (CI) it is not a choice.
+    engine.hostPlatform = const engine.MacPlatform();
+    addTearDown(() => engine.hostPlatform = engine.HostPlatform.detect());
     engine.addApp(
       home,
       'b',
