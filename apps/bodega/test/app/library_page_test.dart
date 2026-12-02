@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
+import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/presentation/library/library_page.dart';
 import 'package:bodega/app/shared/widgets/app_card.dart';
@@ -22,6 +23,9 @@ class _MockLibrary extends MockBloc<LibraryEvent, LibraryState>
 class _MockViewMode extends MockBloc<ViewModeEvent, ViewModeState>
     implements ViewModeBloc {}
 
+class _MockSetup extends MockBloc<SetupEvent, SetupState>
+    implements SetupBloc {}
+
 /// Twelve applications over three bottles, with titles too long for a card.
 final _apps = [
   for (var i = 0; i < 12; i++)
@@ -38,10 +42,17 @@ final _apps = [
 void main() {
   late _MockLibrary library;
   late _MockViewMode viewMode;
+  late _MockSetup setup;
 
   setUp(() {
     library = _MockLibrary();
     viewMode = _MockViewMode();
+    setup = _MockSetup();
+    whenListen(
+      setup,
+      const Stream<SetupState>.empty(),
+      initialState: const SetupState(),
+    );
   });
 
   void givenLibrary(LibraryState state) {
@@ -63,6 +74,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
+          BlocProvider<SetupBloc>.value(value: setup),
           BlocProvider<LibraryBloc>.value(value: library),
           BlocProvider<ViewModeBloc>.value(value: viewMode),
         ],

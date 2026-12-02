@@ -72,6 +72,23 @@ extension DependencyText on AppL10n {
   };
 
   /// A setting as one line: `[Section] Name = value`.
-  String settingLine(SettingNeed setting) =>
-      depsSetting('[${setting.section}] ${setting.name} = ${setting.value}');
+  String settingLine(SettingNeed setting) => switch (setting.path) {
+    final path? => depsGameFile(path),
+    null => depsSetting(
+      '[${setting.section}] ${setting.name} = ${setting.value}',
+    ),
+  };
+
+  /// What a row of [setting] says under its line (D9, GF14): what to do before
+  /// it can be applied, or, for a game file not applied yet, that applying
+  /// keeps the game's own copy.
+  String? settingNote(SettingNeed setting) =>
+      switch ((setting.state, setting.path)) {
+        (SettingState.noFile, null) => depsSettingNoFile,
+        (SettingState.noFile, _?) => depsGameFileNoFolder,
+        (SettingState.notApplied, final path?) => depsGameFileNote(
+          path.split('/').last,
+        ),
+        _ => null,
+      };
 }

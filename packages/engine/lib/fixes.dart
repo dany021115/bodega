@@ -12,9 +12,10 @@ const fixesSourceCommit = fixesCommit;
 
 /// One thing a fix does (F2). [platforms] says where it was verified, and a host
 /// applies only its own: `env` sets a variable, `registry` writes a value,
-/// `dlloverride` adds to WINEDLLOVERRIDES, and `ini` sets [name] in [section]
-/// of [file] to [data], when the user accepts it (D8, D9). [source] names the
-/// data file, for its errors.
+/// `dlloverride` adds to WINEDLLOVERRIDES, `ini` sets [name] in [section]
+/// of [file] to [data], and `file` makes [data] the whole of [file], a path
+/// under the prefix's `drive_c`; those two when the user accepts them (D8, D9,
+/// GF7). [source] names the data file, for its errors.
 class FixStep {
   FixStep.fromJson(Map<String, dynamic> json, [String source = _generated])
     : type = json['type'] as String,
@@ -26,8 +27,21 @@ class FixStep {
       file = json['file'] as String?,
       section = json['section'] as String?,
       platforms = List<String>.from(json['platforms'] as List) {
-    if (!const {'env', 'registry', 'dlloverride', 'ini'}.contains(type)) {
+    if (!const {
+      'env',
+      'registry',
+      'dlloverride',
+      'ini',
+      'file',
+    }.contains(type)) {
       throw CorruptData(source, 'unknown step type: $type');
+    }
+    if (type == 'file' && (data == null || !_plainPath(file))) {
+      throw CorruptData(
+        source,
+        'a file step needs data and a path under drive_c, with / and no '
+        '.. segment: $file',
+      );
     }
     if (type == 'ini' &&
         (section == null ||
@@ -48,8 +62,12 @@ class FixStep {
 
   bool get applies => platforms.contains(hostPlatform.id);
 
-  /// An `env` step for Rosetta, D3DMetal, DXVK, MoltenVK or the Metal HUD,
-  /// none of which a Mach9 bottle has (PE6, P5).
+  /// A change to the game's own files, which the user applies once and a
+  /// launch never does (D9, GF8).
+  bool get byUser => type == 'ini' || type == 'file';
+
+  /// An `env` step for Rosetta, D3DMetal, DXVK, MoltenVK, the Metal HUD or
+  /// CrossOver's Wine tree, none of which a Mach9 bottle has (PE6, P5, GF7).
   bool get forRosettaOnly =>
       type == 'env' &&
       const [
@@ -58,14 +76,24 @@ class FixStep {
         'DXVK_',
         'MVK_',
         'MTL_HUD_',
+        'CX_',
       ].any((prefix) => name!.startsWith(prefix));
 }
+
+/// A relative path with `/`, and no empty, `.` or `..` segment (GF7).
+bool _plainPath(String? path) =>
+    path != null &&
+    !path.contains(r'\') &&
+    path.split('/').every((part) => !const ['', '.', '..'].contains(part));
 
 /// [steps] as a bottle of [kind] runs them: a Mach9 bottle leaves out the
 /// Rosetta-only ones (PE6).
 List<FixStep> _stepsFor(RuntimeKind kind, List<FixStep> steps) =>
     kind == RuntimeKind.mach9
-    ? [for (final step in steps) if (!step.forRosettaOnly) step]
+    ? [
+        for (final step in steps)
+          if (!step.forRosettaOnly) step,
+      ]
     : steps;
 
 const _generated = 'fixes_data.dart', _bodegas = 'bodega_fixes_data.dart';
@@ -120,7 +148,9 @@ class GameFix {
         ),
       },
       nativeMac = (json['nativeMac'] ?? false) as bool,
-      partial = (json['partial'] ?? false) as bool {
+      leftOut = List<String>.from(
+        (json['leftOut'] ?? const <String>[]) as List,
+      ) {
     if (!const {'verified', 'community', 'blocked'}.contains(status)) {
       throw CorruptData(source, '$id: unknown status $status');
     }
@@ -184,22 +214,26 @@ class GameFix {
   final List<({String symptom, String cause, String fix})> knownIssues;
   final Map<String, String?>? verified;
 
-  /// A recipe step the importer could not keep, so the entry is not whole
-  /// (ES1): its opt-in fix is never offered.
-  final bool partial;
+  /// The recipe steps the importer could not keep, by a short label: a
+  /// variable's name, `copy <file>` or a step type (GF5, GF12).
+  final List<String> leftOut;
+
+  /// Some recipe step was left out, so the entry is not whole (ES1): its opt-in
+  /// fix is never offered.
+  bool get partial => leftOut.isNotEmpty;
 
   /// Whether the user may turn this opt-in fix on (ES2).
   bool get optInOffered => optIn && !partial;
 
   /// The steps this host applies at launch (F3, ES2): an opt-in fix's only when
-  /// it is offered and [optedIn]. An `ini` step is never one: the user applies
-  /// it once (D9).
+  /// it is offered and [optedIn]. An `ini` or `file` step is never one: the
+  /// user applies it once (D9, GF8).
   List<FixStep> stepsFor({required bool optedIn}) =>
       optIn && !(optedIn && optInOffered)
       ? const []
       : [
           for (final step in steps)
-            if (step.applies && step.type != 'ini') step,
+            if (step.applies && !step.byUser) step,
         ];
 
   /// The steps of a launch that did not opt in.
@@ -320,9 +354,10 @@ GameMatch? _gameIn(String dir, InstalledApp app) =>
     _settings(dir).configOff.contains(app.key) ? null : gameFor(app);
 
 InstalledApp _appWithKey(String home, String bottle, String key) =>
-    _appsIn(bottle, _existing(home, bottle))
-        .where((app) => app.key == key)
-        .firstOrNull ??
+    _appsIn(
+      bottle,
+      _existing(home, bottle),
+    ).where((app) => app.key == key).firstOrNull ??
     (throw AppNotFound(bottle, key));
 
 /// What a launch of an app gets from its game's configuration and from auto
@@ -346,8 +381,9 @@ typedef GamePlan = ({
   List<String> overrides,
   List<FixStep> registry,
 
-  /// Settings-file steps, which the user applies (D9).
-  List<FixStep> ini,
+  /// The steps that change the game's own files, `ini` and `file`, which the
+  /// user applies (D9, GF11).
+  List<FixStep> files,
   List<String> requires,
   String? verdict,
 
@@ -401,9 +437,9 @@ Future<GamePlan> gamePlan(String home, String bottle, String key) async {
       for (final step in steps)
         if (step.type == 'registry') step,
     ],
-    ini: [
+    files: [
       for (final step in fix?.steps ?? const <FixStep>[])
-        if (step.type == 'ini' && step.applies) step,
+        if (step.byUser && step.applies) step,
     ],
     requires: fix?.requires ?? const [],
     verdict: settings.verdicts[key],
@@ -660,8 +696,45 @@ String? _settingsFile(String dir, String path, Map<String, String> env) {
   return real;
 }
 
-/// Where an `ini` step of a fix stands in the bottle (D9). [env] stands for
-/// this process's environment, whose HOME bounds where the file may be.
+/// The folder of a `file` step under the prefix's `drive_c`, as the data
+/// names it.
+String _gameFolderPath(String dir, FixStep step) {
+  final parts = step.file!.split('/');
+  return '$dir/prefix/drive_c/${parts.sublist(0, parts.length - 1).join('/')}';
+}
+
+/// Where a `file` step writes (GF9): each segment found without case, as Steam
+/// games are found. Null when its folder is not there. A folder or file whose
+/// real place is out of the bottle's prefix is [UnexpectedLink]: the game's
+/// files are never anywhere else.
+String? _gameFile(String dir, FixStep step) {
+  final drive = '$dir/prefix/drive_c';
+  final parts = step.file!.split('/');
+  final folder = findCI(drive, parts.sublist(0, parts.length - 1).join('/'));
+  if (!Directory(folder).existsSync()) return null;
+  final prefix = Directory('$dir/prefix').resolveSymbolicLinksSync();
+  if (!Directory(folder).resolveSymbolicLinksSync().startsWith('$prefix/')) {
+    throw UnexpectedLink(folder);
+  }
+  final file = findCI(folder, parts.last);
+  if (FileSystemEntity.typeSync(file, followLinks: false) ==
+          FileSystemEntityType.link &&
+      !(FileSystemEntity.typeSync(file) == FileSystemEntityType.file &&
+          File(file).resolveSymbolicLinksSync().startsWith('$prefix/'))) {
+    throw UnexpectedLink(file);
+  }
+  return file;
+}
+
+/// Whether [file] holds exactly [bytes].
+bool _holds(File file, List<int> bytes) =>
+    file.existsSync() &&
+    latin1.decode(file.readAsBytesSync()) == latin1.decode(bytes);
+
+/// Where an `ini` or `file` step of a fix stands in the bottle (D9, GF9). For
+/// a `file` step, [SettingState.noFile] means its folder is not there yet: the
+/// game is not installed. [env] stands for this process's environment, whose
+/// HOME bounds where an `ini` file may be.
 SettingState fixStepState(
   String home,
   String bottle,
@@ -669,6 +742,13 @@ SettingState fixStepState(
   Map<String, String>? env,
 ]) {
   final dir = _existing(home, bottle);
+  if (step.type == 'file') {
+    final file = _gameFile(dir, step);
+    if (file == null) return SettingState.noFile;
+    return _holds(File(file), utf8.encode(step.data!))
+        ? SettingState.applied
+        : SettingState.notApplied;
+  }
   final file = _settingsFile(
     dir,
     _settingsPath(dir, step),
@@ -681,11 +761,16 @@ SettingState fixStepState(
       : SettingState.notApplied;
 }
 
-/// D9: applies the `ini` steps of fix [fixId] that this host applies, once,
-/// at the user's word: never at launch. Refused while the bottle runs, since
-/// the game writes its file again when it exits; a file not there yet is
-/// [MissingFile], since the game makes it on its first run. The file is
-/// read and written as bytes, through a temporary file renamed over it.
+/// D9, GF10: applies the `ini` and `file` steps of fix [fixId] that this host
+/// applies, once, at the user's word: never at launch. Refused while the bottle
+/// runs, since the game writes its files again when it exits. An `ini` file
+/// not there yet is [MissingFile], since the game makes it on its first run; a
+/// `file` step's folder not there is [MissingFile] of the folder, since the
+/// game is not installed. Every step is checked before any file is written. A
+/// `file` step replaces a file with other contents, which is first kept as
+/// `<file>.bodega-backup` unless a backup is there already: the first one is
+/// the user's. Files are read and written as bytes, through a temporary file
+/// renamed over each one.
 Future<void> applyFixSettings(
   String home,
   String bottle,
@@ -695,7 +780,7 @@ Future<void> applyFixSettings(
   final fix = gameFix(fixId);
   final steps = [
     for (final step in fix.steps)
-      if (step.type == 'ini' && step.applies) step,
+      if (step.byUser && step.applies) step,
   ];
   if (steps.isEmpty) return;
   final dir = _existing(home, bottle);
@@ -703,16 +788,37 @@ Future<void> applyFixSettings(
       when await _serverRunning(rt, dir)) {
     throw BottleOpen(bottle);
   }
+  final writes = <String, List<int>>{};
+  final texts = <String, String>{};
+  final backups = <String>{};
   for (final step in steps) {
+    if (step.type == 'file') {
+      final file =
+          _gameFile(dir, step) ??
+          (throw MissingFile(_gameFolderPath(dir, step)));
+      final bytes = utf8.encode(step.data!);
+      if (_holds(File(file), bytes)) continue;
+      if (File(file).existsSync()) backups.add(file);
+      writes[file] = bytes;
+      continue;
+    }
     final path = _settingsPath(dir, step);
     final file =
         _settingsFile(dir, path, env ?? Platform.environment) ??
         (throw MissingFile(path));
-    final text = latin1.decode(File(file).readAsBytesSync());
+    // Two steps in one file: the second edits what the first left.
+    final text = texts[file] ??= latin1.decode(File(file).readAsBytesSync());
     final changed = setIniValue(text, step.section!, step.name!, step.data!);
     if (changed == text) continue;
-    final tmp = File('$file.bodega-tmp')
-      ..writeAsBytesSync(latin1.encode(changed), flush: true);
+    texts[file] = changed;
+    writes[file] = latin1.encode(changed);
+  }
+  for (final MapEntry(key: file, value: bytes) in writes.entries) {
+    final backup = File('$file.bodega-backup');
+    if (backups.contains(file) && !backup.existsSync()) {
+      File(file).copySync(backup.path);
+    }
+    final tmp = File('$file.bodega-tmp')..writeAsBytesSync(bytes, flush: true);
     tmp.renameSync(file);
   }
 }

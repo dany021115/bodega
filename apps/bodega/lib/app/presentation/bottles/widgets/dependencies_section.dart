@@ -176,9 +176,7 @@ class _DependenciesSectionState extends State<DependenciesSection> {
                   : null,
               // A sentence, not a chip: it goes under the line, where it can
               // wrap.
-              note: setting.state == SettingState.noFile
-                  ? l10n.depsSettingNoFile
-                  : null,
+              note: l10n.settingNote(setting),
               action: setting.state == SettingState.notApplied
                   ? TextButton(
                       onPressed: canAct
