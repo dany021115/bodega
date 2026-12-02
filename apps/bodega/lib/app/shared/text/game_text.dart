@@ -51,5 +51,6 @@ extension GameText on AppL10n {
     GameStepKind.override => gamesStepOverride(step.value),
     GameStepKind.registry => gamesStepRegistry(step.name, step.value),
     GameStepKind.settingsFile => gamesStepSettingsFile(step.name, step.value),
+    GameStepKind.gameFile => gamesStepGameFile(step.name),
   };
 }

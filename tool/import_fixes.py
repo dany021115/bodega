@@ -11,9 +11,14 @@ reported, never dropped silently:
   - environment steps whose variable is in ENV_ALLOWED,
   - registry steps under HKCU or HKLM\\Software,
   - dlloverride steps,
+  - file steps under the prefix's Steam library (the user applies them, D9),
   - the renderer, as the Mac's backend (wined3d is Bodega's wine),
   - the runtimes Bodega has (RUNTIMES), from the recipe's requires,
   - the notes and the known issues, as text (in English, as upstream wrote them).
+
+A step Bodega already does (COVERED), or one a game does not need here
+(NOT_NEEDED), is dropped with the reason written there. Any other step left out
+is named in the entry's leftOut, which the app shows.
 
 Every kept step and backend is for the Mac, the only place upstream verified
 them: a host applies only what is tagged for it (see fixes.dart).
@@ -31,8 +36,11 @@ import urllib.request
 
 COMMIT = "bc72f85d3670ba793451ac5b95759acfadb84f4d"
 REPO = "gauthierpiarrette/highball-db"
-# Variables our Wine and Bodega know. HB_* belong to Highball's own engine patches,
-# FEX_* and MVK_* to the arm64 line, and CX_* to CrossOver's build.
+# Variables our Wine and Bodega know, each checked in Bodega's own files: the
+# MVK_CONFIG_* pair in its libMoltenVK.dylib and CX_FWD_COMPAT_GL_CTX in its
+# winemac.so (CrossOver's LGPL Wine tree), measured on 2026-12-02. HB_* belong to
+# Highball's own patches, FEX_* to the arm64 line, and the other CX_* and MVK_*
+# to builds Bodega does not have.
 ENV_ALLOWED = {
     "ROSETTA_ADVERTISE_AVX",
     "D3DM_VENDOR_ID",
@@ -42,7 +50,27 @@ ENV_ALLOWED = {
     "VKD3D_SHADER_MODEL",
     "VKD3D_CONFIG",
     "DXVK_CONFIG",
+    "MVK_CONFIG_SHADER_COMPRESSION_ALGORITHM",
+    "MVK_CONFIG_SHOULD_MAXIMIZE_CONCURRENT_COMPILATION",
+    "CX_FWD_COMPAT_GL_CTX",
 }
+# Steps Bodega already does, by (type, name, value); a None value is any value.
+COVERED = {
+    # Bodega's d3dmetal backend sets it to its own copy (platform_mac.dart).
+    ("environment", "CX_APPLEGPTK_LIBD3DSHARED_PATH", None),
+    # It turns off a Highball feature that Bodega's Wine does not have.
+    ("environment", "HB_FIBER_MIRROR", "0"),
+    # msync is Bodega's default on the Mac.
+    ("sync", None, "msync"),
+}
+# Steps one game does not need in Bodega, by (game, type).
+NOT_NEEDED = {
+    # It names csgo.exe, which CS2 does not run, its options are d3d9's, and
+    # Bodega runs CS2 with DXMT.
+    ("counter-strike-2", "dxvkconfig"),
+}
+# Where a file step may write: the one Steam library Bodega knows (apps.dart).
+FILE_ROOT = "Program Files (x86)/Steam/steamapps/common/"
 REGISTRY_ROOTS = ("HKCU\\", "HKLM\\Software\\")
 # Highball's renderers that Bodega's Mac has, by Bodega's name.
 BACKENDS = {"dxmt": "dxmt", "d3dmetal": "d3dmetal", "dxvk": "dxvk", "wined3d": "wine"}
@@ -93,6 +121,32 @@ def summary(path, skipped):
     return {"count": len(ratings), "median": statistics.median_low(ratings), "last": max(dates)}
 
 
+def covered(step):
+    kind = step["type"]
+    if kind == "environment":
+        key = (kind, step["name"], step["value"])
+    elif kind == "sync":
+        key = (kind, None, step["sync"])
+    else:
+        return False
+    return key in COVERED or (key[0], key[1], None) in COVERED
+
+
+def file_path_ok(path):
+    parts = path.split("/")
+    return (path.startswith(FILE_ROOT) and "\\" not in path
+            and all(part not in ("", ".", "..") for part in parts))
+
+
+def left_label(step):
+    kind = step["type"]
+    if kind == "environment":
+        return step["name"]
+    if kind == "copy":
+        return "copy " + step["to"].split("/")[-1]
+    return kind
+
+
 def convert(game, recipe, reports, skipped):
     gid = game["id"]
     steps, notes = [], []
@@ -100,7 +154,7 @@ def convert(game, recipe, reports, skipped):
         notes.append(game["notes"])
     renderer = game.get("renderer")
     requires = []
-    partial = False
+    left = []
     if recipe:
         renderer = recipe.get("renderer") or renderer
         for step in recipe["steps"]:
@@ -118,10 +172,16 @@ def convert(game, recipe, reports, skipped):
                 steps.append({"type": "dlloverride", "value": step["value"], "platforms": ["mac"]})
             elif kind == "renderer":
                 renderer = step["renderer"]
+            elif kind == "file" and file_path_ok(step["path"]):
+                steps.append({"type": "file", "file": step["path"], "data": step["contents"], "platforms": ["mac"]})
+            elif covered(step):
+                skipped[f"covered {left_label(step)}"] += 1
+            elif (gid, kind) in NOT_NEEDED:
+                skipped[f"not needed {gid} {kind}"] += 1
             else:
                 label = step.get("name", "") if kind == "environment" else ""
                 skipped[f"step {kind} {label}".rstrip()] += 1
-                partial = True
+                left.append(left_label(step))
         for need in recipe.get("requires", []):
             if need in RUNTIMES:
                 requires.append(need)
@@ -151,9 +211,9 @@ def convert(game, recipe, reports, skipped):
         "reports": reports,
         "nativeMac": bool(game.get("nativeMac")),
         "optIn": bool((recipe or {}).get("optIn")),
-        # Only when a recipe step was left out: an opt-in fix without all its
-        # steps is not offered (editable-settings, ES1).
-        **({"partial": True} if partial else {}),
+        # Only when a recipe step was left out: the app names them, and an
+        # opt-in fix without all its steps is not offered (ES1, GF5).
+        **({"leftOut": left} if left else {}),
         "requires": requires,
         "steps": steps,
         "notes": notes,
@@ -205,9 +265,11 @@ def main():
     print(f"{len(entries)} games -> {os.path.normpath(args.out)}")
     print(f"  with steps {count(lambda e: e['steps'])}, with a backend {count(lambda e: e['backends'])}, "
           f"blocked {count(lambda e: e['status'] == 'blocked')}, with reports {count(lambda e: e['reports'])}, "
-          f"with runtimes {count(lambda e: e['requires'])}")
+          f"with runtimes {count(lambda e: e['requires'])}, "
+          f"leaving something out {count(lambda e: e.get('leftOut'))}")
     for what, times in sorted(skipped.items()):
-        print(f"  skipped {what}: {times}")
+        done = what.startswith(("covered ", "not needed "))
+        print(f"  {'' if done else 'skipped '}{what}: {times}")
 
 
 if __name__ == "__main__":

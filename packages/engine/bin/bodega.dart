@@ -441,9 +441,11 @@ void _showPlan(GamePlan plan) {
   for (final step in plan.registry) {
     stdout.writeln('registry: ${step.key} ${step.name} = ${step.data}');
   }
-  for (final step in plan.ini) {
+  for (final step in plan.files) {
     stdout.writeln(
-      'ini: [${step.section}] ${step.name}=${step.data} in ${step.file}',
+      step.type == 'file'
+          ? 'file: ${step.file}'
+          : 'ini: [${step.section}] ${step.name}=${step.data} in ${step.file}',
     );
   }
   if (plan.requires.isNotEmpty) {

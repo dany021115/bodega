@@ -1213,14 +1213,21 @@ typedef DependencyNeed = ({
 /// Where a fix's settings step stands in the game's file (D9).
 enum SettingState { applied, notApplied, noFile }
 
-/// One setting a fix changes in the game's own file.
+/// One setting a fix changes in the game's own file. For a `file` step,
+/// [path] is the file under `steamapps/common/` (or under `drive_c` when it is
+/// elsewhere), [value] its contents, and [section] and [name] are empty
+/// (GF11).
 typedef SettingNeed = ({
   String fix,
   String section,
   String name,
   String value,
+  String? path,
   SettingState state,
 });
+
+/// Where `file` steps are written: the prefix's Steam library (GF2).
+const gameFilesRoot = 'Program Files (x86)/Steam/steamapps/common/';
 
 /// What Bodega proposes for one application of a bottle (D5).
 typedef AppNeeds = ({
@@ -1341,6 +1348,18 @@ Future<AppNeeds> appNeeds(String home, String bottle, String key) async {
               section: step.section!,
               name: step.name!,
               value: step.data!,
+              path: null,
+              state: fixStepState(home, bottle, step),
+            ),
+      if (fix != null)
+        for (final step in fix.steps)
+          if (step.type == 'file' && step.applies)
+            (
+              fix: fix.id,
+              section: '',
+              name: '',
+              value: step.data!,
+              path: gameFilePath(step.file!),
               state: fixStepState(home, bottle, step),
             ),
     ],
@@ -1807,11 +1826,25 @@ String needLine(DependencyNeed need) {
       }}';
 }
 
-/// One line of `deps check` for [setting].
-String settingLine(SettingNeed setting) =>
-    'setting [${setting.section}] ${setting.name}=${setting.value} '
-    '${switch (setting.state) {
+/// [file], a `file` step's path, under [gameFilesRoot] when it is there.
+String gameFilePath(String file) => file.startsWith(gameFilesRoot)
+    ? file.substring(gameFilesRoot.length)
+    : file;
+
+/// One line of `deps check` for [setting]: a value in a settings file, or a
+/// whole game file (GF11).
+String settingLine(SettingNeed setting) => switch (setting.path) {
+  final path? =>
+    'file $path ${switch (setting.state) {
       SettingState.applied => 'applied',
       SettingState.notApplied => 'not applied',
-      SettingState.noFile => 'no file yet: open the game once',
-    }} (fix ${setting.fix})';
+      SettingState.noFile => 'no folder yet: install the game',
+    }} (fix ${setting.fix})',
+  null =>
+    'setting [${setting.section}] ${setting.name}=${setting.value} '
+        '${switch (setting.state) {
+          SettingState.applied => 'applied',
+          SettingState.notApplied => 'not applied',
+          SettingState.noFile => 'no file yet: open the game once',
+        }} (fix ${setting.fix})',
+};
