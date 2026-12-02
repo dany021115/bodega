@@ -56,6 +56,18 @@ void main() {
     // Its one step is the Mac's, as the test's host is.
     expect(alice.steps.single.kind, GameStepKind.registry);
     expect((await repository.game('nope')).isLeft(), isTrue);
+    // GF13: the game's own files are among what the configuration changes,
+    // from the shipped data, not a hand-made config (user test F-04).
+    final portal2 = (await repository.game('portal-2'))
+        .getRight()
+        .toNullable()!;
+    expect(
+      [
+        for (final step in portal2.steps)
+          if (step.kind == GameStepKind.gameFile) step.name,
+      ],
+      ['Portal 2/portal2/cfg/video.txt', 'Portal 2/portal2/cfg/autoexec.cfg'],
+    );
   }, skip: !Platform.isMacOS);
 
   test("a bottle's apps get their plans, the switch and the verdict", () async {

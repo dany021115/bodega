@@ -78,3 +78,15 @@ OK: version 1.13.0 (tag v1.12.0).
 ## Still open
 
 - **Task 19, by the user:** in the app, on a bottle with Portal or Portal 2 installed, press Apply and see "Applied". The game itself is the user's to open.
+
+## Correction, after the user test (2026-12-02)
+
+**GF13 was not met in the real app.** The game page built its steps from `ini` steps only (`game_repository_impl.dart`). The tests above built `GameConfig` by hand, so they never saw it. The user test found it (`reviews/2026-12-02-user-test`, F-04).
+
+**The fix:**
+- The page now takes every step the user applies (`step.byUser`).
+- `game_repository_test.dart` checks Portal 2's two game files from the shipped data. It failed without the fix.
+
+**The same test (F-11) found something GF14 allowed but the screen hid:** each pending row of a fix had its own Apply, which applied them all.
+- **Now:** the fix's first pending row offers one Apply, worded "Apply all 2" when there are several.
+- **After Apply,** a row whose game file was kept beside it says so (`SettingNeed.backup`).

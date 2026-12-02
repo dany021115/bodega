@@ -136,12 +136,13 @@ class GameRepositoryImpl implements GameRepository {
     optIn: fix.optIn,
     optInOffered: fix.optInOffered,
     leftOut: fix.leftOut,
-    // What a launch applies, and the settings-file steps the user applies:
-    // nothing an opt-in fix only offers (G7).
+    // What a launch applies, and the steps that change the game's own files,
+    // which the user applies (`ini` and `file`, GF13): nothing an opt-in fix
+    // only offers (G7).
     steps: [
       for (final step in [
         ...fix.active,
-        ...fix.steps.where((step) => step.type == 'ini' && step.applies),
+        ...fix.steps.where((step) => step.byUser && step.applies),
       ])
         ?_step(step),
     ],

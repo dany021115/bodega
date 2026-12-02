@@ -4049,6 +4049,12 @@ void main() {
         en.settingNote(file.copyWith(state: SettingState.applied)),
         isNull,
       );
+      expect(
+        es.settingNote(
+          file.copyWith(state: SettingState.applied, backup: true),
+        ),
+        es.depsGameFileBackupKept('autoexec.cfg'),
+      );
     });
   });
 

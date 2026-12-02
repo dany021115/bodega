@@ -3991,5 +3991,25 @@
         "example": "HB_TSSHIM_ATOMIC64"
       }
     }
+  },
+  "depsApplyAll": "Apply all {count}",
+  "@depsApplyAll": {
+    "description": "Button on the first pending row of a game's fix that changes several of the game's files or settings: one press applies them all.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "depsGameFileBackupKept": "Bodega kept the game's previous file as {name}.bodega-backup.",
+  "@depsGameFileBackupKept": {
+    "description": "Under an applied game file's row, when Apply kept the game's own file beside it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "autoexec.cfg"
+      }
+    }
   }
 }
