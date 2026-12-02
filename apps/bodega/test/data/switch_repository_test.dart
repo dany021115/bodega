@@ -404,6 +404,15 @@ void main() {
       await _right(repository.setFullscreen(true));
       expect((await status()).fullscreen, isTrue);
     });
+
+    test('EA3 headless is saved for the next status and the engine', () async {
+      expect((await status()).headless, isTrue);
+      await _right(repository.setHeadless(false));
+      expect((await status()).headless, isFalse);
+      expect(engine.switchSettings(home).headless, isFalse);
+      await _right(repository.setHeadless(true));
+      expect((await status()).headless, isTrue);
+    });
   });
 
   // Each run here ends before its test does: no test rewrites a program or

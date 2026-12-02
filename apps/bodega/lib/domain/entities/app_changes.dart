@@ -16,5 +16,8 @@ abstract class AppChanges with _$AppChanges {
 
     /// Goes back to the picture it came with, unless [icon] gives another.
     @Default(false) bool resetIcon,
+
+    /// Its program's fixed backend, `auto` for none; null keeps it (EA2).
+    String? backend,
   }) = _AppChanges;
 }

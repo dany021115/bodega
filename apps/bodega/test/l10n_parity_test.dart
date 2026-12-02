@@ -23,8 +23,12 @@ const _esFile = 'app_es.arb';
 const _sameInBothLanguages = {
   // The name of a settings pane in both languages, as in System Settings.
   'General',
+  // The same word in Spanish: the bottle's environment variables (EA1).
+  'variable',
+  'variables',
   // Brand and product names the app shows.
   'Apple',
+  'ARM64',
   'AreWeAntiCheatYet',
   'AVX',
   'Bodega',

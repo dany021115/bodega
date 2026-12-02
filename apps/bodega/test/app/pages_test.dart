@@ -516,6 +516,9 @@ BottleDetailState _bottle({bool ready = true, List<LibraryApp>? apps}) =>
           ),
         ],
         installedBackends: const ['wine', 'dxmt', 'dxvk', 'd3dmetal'],
+        // EA6: the Variables row with a count, and the removed apps row.
+        env: const {'DXVK_HUD': 'fps', 'MTL_HUD_ENABLED': '1'},
+        hiddenApps: [HiddenApp(key: 'steam:7', title: _longName)],
       ),
     );
 
@@ -1037,7 +1040,7 @@ void main() {
               error: _error,
             ),
           );
-          await pumpAt(tester, const AddAppDialog());
+          await pumpAt(tester, const AddAppDialog(native: false));
         });
       }
 
@@ -1464,7 +1467,7 @@ void main() {
               const Stream<AddAppState>.empty(),
               initialState: AddAppState(bottle: 'games', error: error),
             );
-            return pumpPanel(tester, const AddAppDialog(), locale);
+            return pumpPanel(tester, const AddAppDialog(native: false), locale);
           },
           // The catalog's own error, on the tab that lists it when it could
           // not load.
@@ -1479,7 +1482,7 @@ void main() {
               const Stream<AddAppState>.empty(),
               initialState: const AddAppState(bottle: 'games'),
             );
-            await pumpPanel(tester, const AddAppDialog(), locale);
+            await pumpPanel(tester, const AddAppDialog(native: false), locale);
             await tester.tap(find.text(lookupAppL10n(locale).addAppTabOthers));
             await tester.pump();
           },
@@ -2358,7 +2361,7 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: '$locale catalog');
 
       // The add-app dialog's card, on its tab.
-      await pump(tester, 720, const AddAppDialog(), locale: locale);
+      await pump(tester, 720, const AddAppDialog(native: false), locale: locale);
       await tester.tap(find.text(others));
       await tester.pump();
       expect(find.text(label), findsOneWidget, reason: '$locale add-app');

@@ -377,6 +377,10 @@ Future<String> _launchIn(
   final drive = '$prefix/drive_c';
   if (!_ready(prefix)) throw BottleNotReady(name);
   final (:exe, :cwd, :scan) = _programPaths(drive, program);
+  // AA1: an ARM64 Windows program needs an arm64 Wine; Rosetta's is x86_64.
+  if (scan != null && !mach9 && isArm64Program(scan)) {
+    throw ProgramNotForRuntime(scan.split('/').last, kind);
+  }
   final choice = await resolveBackend(
     home,
     dir,
@@ -406,7 +410,8 @@ Future<String> _launchIn(
   ];
   // The HUD saved for the program, or else asked for by this launch.
   final hudOn = hud || (settings.programs[key]?.hud ?? false);
-  final allSteps = fix?.active ?? const <FixStep>[];
+  final optedIn = appKey != null && settings.optIn.contains(appKey);
+  final allSteps = fix?.stepsFor(optedIn: optedIn) ?? const <FixStep>[];
   final steps = _stepsFor(kind, allSteps);
   final skipped = [
     for (final step in allSteps)

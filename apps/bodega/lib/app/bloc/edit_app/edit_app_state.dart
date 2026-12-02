@@ -10,6 +10,9 @@ abstract class EditAppState with _$EditAppState {
     /// `NAME=value`, one per line.
     @Default('') String env,
 
+    /// The program's fixed backend, `auto` for none (EA2).
+    @Default('auto') String backend,
+
     /// The picture chosen now, still where the user has it.
     String? icon,
     @Default(false) bool resetIcon,

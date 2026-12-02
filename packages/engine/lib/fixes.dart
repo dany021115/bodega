@@ -119,7 +119,8 @@ class GameFix {
           last: reports['last'] as String,
         ),
       },
-      nativeMac = (json['nativeMac'] ?? false) as bool {
+      nativeMac = (json['nativeMac'] ?? false) as bool,
+      partial = (json['partial'] ?? false) as bool {
     if (!const {'verified', 'community', 'blocked'}.contains(status)) {
       throw CorruptData(source, '$id: unknown status $status');
     }
@@ -183,18 +184,31 @@ class GameFix {
   final List<({String symptom, String cause, String fix})> knownIssues;
   final Map<String, String?>? verified;
 
-  /// The steps this host applies at launch, none for an opt-in fix (F3). An
-  /// `ini` step is never one: the user applies it once (D9).
-  List<FixStep> get active => optIn
+  /// A recipe step the importer could not keep, so the entry is not whole
+  /// (ES1): its opt-in fix is never offered.
+  final bool partial;
+
+  /// Whether the user may turn this opt-in fix on (ES2).
+  bool get optInOffered => optIn && !partial;
+
+  /// The steps this host applies at launch (F3, ES2): an opt-in fix's only when
+  /// it is offered and [optedIn]. An `ini` step is never one: the user applies
+  /// it once (D9).
+  List<FixStep> stepsFor({required bool optedIn}) =>
+      optIn && !(optedIn && optInOffered)
       ? const []
       : [
           for (final step in steps)
             if (step.applies && step.type != 'ini') step,
         ];
 
+  /// The steps of a launch that did not opt in.
+  List<FixStep> get active => stepsFor(optedIn: false);
+
   /// Whether some step must be in the game's environment: variables and DLL
   /// overrides, which only a Steam that starts with them can pass on.
-  bool get needsLaunchEnv => active.any((step) => step.type != 'registry');
+  bool needsLaunchEnv({bool optedIn = false}) =>
+      stepsFor(optedIn: optedIn).any((step) => step.type != 'registry');
 }
 
 /// The parsed data, kept while both sources stay the same strings.
@@ -336,12 +350,14 @@ typedef GamePlan = ({
   List<FixStep> ini,
   List<String> requires,
   String? verdict,
+
+  /// The app took its game's opt-in fix, and it is offered (ES3).
+  bool optIn,
 });
 
 /// The program [openApp] starts for [app].
-String _appProgram(InstalledApp app) => app.exe.startsWith('/')
-    ? app.exe
-    : 'C:\\${app.exe.replaceAll('/', r'\')}';
+String _appProgram(InstalledApp app) =>
+    app.exe.startsWith('/') ? app.exe : 'C:\\${app.exe.replaceAll('/', r'\')}';
 
 Future<GamePlan> gamePlan(String home, String bottle, String key) async {
   final app = _appWithKey(home, bottle, key);
@@ -350,6 +366,7 @@ Future<GamePlan> gamePlan(String home, String bottle, String key) async {
   final on = !settings.configOff.contains(key);
   final match = gameFor(app);
   final fix = on ? match?.fix : null;
+  final optedIn = (fix?.optInOffered ?? false) && settings.optIn.contains(key);
   final program = _appProgram(app);
   final (exe: _, cwd: _, :scan) = _programPaths('$dir/prefix/drive_c', program);
   final backend = await resolveBackend(
@@ -361,7 +378,7 @@ Future<GamePlan> gamePlan(String home, String bottle, String key) async {
   );
   final steps = _stepsFor(
     _bottleRuntimeIn(dir),
-    fix?.active ?? const <FixStep>[],
+    fix?.stepsFor(optedIn: optedIn) ?? const <FixStep>[],
   );
   return (
     app: app,
@@ -390,6 +407,7 @@ Future<GamePlan> gamePlan(String home, String bottle, String key) async {
     ],
     requires: fix?.requires ?? const [],
     verdict: settings.verdicts[key],
+    optIn: optedIn,
   );
 }
 
@@ -405,7 +423,9 @@ Future<void> setGameConfig(
   final dir = _existing(home, bottle);
   if (!on) {
     for (final step
-        in gameFor(app)?.fix.active.where((step) => step.type == 'registry') ??
+        in gameFor(app)?.fix
+                .stepsFor(optedIn: true)
+                .where((step) => step.type == 'registry') ??
             const <FixStep>[]) {
       final log = await _launchIn(home, bottle, 'reg', [
         'delete',
@@ -427,6 +447,48 @@ Future<void> setGameConfig(
       configOff: on
           ? ({...settings.configOff}..remove(key))
           : {...settings.configOff, key},
+    ),
+  );
+}
+
+/// Takes [key]'s opt-in fix, or leaves it (ES3). Off first deletes the
+/// registry values it writes; on writes them at the next launch. A fix that is
+/// not offered (not opt-in, or partial) cannot be taken.
+Future<void> setGameOptIn(
+  String home,
+  String bottle,
+  String key, {
+  required bool on,
+}) async {
+  final app = _appWithKey(home, bottle, key);
+  final dir = _existing(home, bottle);
+  final fix = gameFor(app)?.fix;
+  if (on && !(fix?.optInOffered ?? false)) {
+    throw BadChoice(ChoiceKind.fix, fix?.id ?? key);
+  }
+  if (!on && fix != null) {
+    for (final step
+        in fix
+            .stepsFor(optedIn: true)
+            .where((step) => step.type == 'registry')) {
+      final log = await _launchIn(home, bottle, 'reg', [
+        'delete',
+        step.key!,
+        '/v',
+        step.name!,
+        '/f',
+      ], backend: 'wine');
+      final code = await exitOf(log);
+      // 1: the value is not there, which is what off wants.
+      if (code != 0 && code != 1) throw WineToolFailed(WineTool.reg, code, log);
+    }
+  }
+  final settings = _settings(dir);
+  _saveSettings(
+    dir,
+    _with(
+      settings,
+      optIn: on ? {...settings.optIn, key} : ({...settings.optIn}..remove(key)),
     ),
   );
 }
@@ -500,8 +562,16 @@ Future<bool> _steamRunning(String home, String bottle) async {
 }
 
 /// Writes the registry values of [fix] into the bottle, which a variable cannot do (F3).
-Future<void> _applyFixRegistry(String home, String bottle, GameFix fix) async {
-  for (final step in fix.active.where((step) => step.type == 'registry')) {
+Future<void> _applyFixRegistry(
+  String home,
+  String bottle,
+  GameFix fix, {
+  bool optedIn = false,
+}) async {
+  for (final step
+      in fix
+          .stepsFor(optedIn: optedIn)
+          .where((step) => step.type == 'registry')) {
     final log = await _launchIn(home, bottle, 'reg', [
       'add',
       step.key!,

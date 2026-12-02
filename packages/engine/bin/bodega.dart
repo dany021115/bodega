@@ -106,6 +106,16 @@ Future<void> main(List<String> args) async {
       }
       return 0;
     },
+    ['probe', final path] => (_) async {
+      // AA4: what a program is, before a bottle is involved.
+      final text = await probeProgram(path);
+      if (text == null) {
+        stderr.writeln('$path is not a Windows program');
+        return 1;
+      }
+      stdout.writeln(text);
+      return 0;
+    },
     ['sync', final bottle, final mode] => (home) async {
       if (await setSync(home, bottle, mode)) stdout.writeln('bottle stopped');
       return 0;
@@ -160,6 +170,13 @@ Future<void> main(List<String> args) async {
       (home) async {
         await setGameConfig(home, bottle, key, on: state == 'on');
         stdout.writeln('$state: $key');
+        return 0;
+      },
+    ['game', 'optin', final bottle, final key, final state]
+        when state == 'on' || state == 'off' =>
+      (home) async {
+        await setGameOptIn(home, bottle, key, on: state == 'on');
+        stdout.writeln('opt-in $state: $key');
         return 0;
       },
     ['deps', ...final rest] => depsVerb(rest, stdout),
@@ -433,6 +450,14 @@ void _showPlan(GamePlan plan) {
     stdout.writeln('requires: ${plan.requires.join(', ')}');
   }
   if (plan.verdict case final verdict?) stdout.writeln('you said: $verdict');
+  // ES4: whether the game's opt-in fix is taken, or why it can't be.
+  if (match != null && match.fix.optIn) {
+    stdout.writeln(
+      match.fix.partial
+          ? 'opt-in: not offered (partial)'
+          : 'opt-in: ${plan.optIn ? 'on' : 'off'}',
+    );
+  }
 }
 
 Future<void> _hints(String log) async {

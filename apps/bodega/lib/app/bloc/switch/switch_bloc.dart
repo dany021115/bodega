@@ -120,6 +120,16 @@ class SwitchBloc extends Bloc<SwitchEvent, SwitchState> {
         ),
       );
     });
+    on<SwitchSetHeadlessEvent>((event, emit) async {
+      _clearError(emit);
+      final result = await _repository.setHeadless(event.value);
+      result.match(
+        (error) => emit(state.copyWith(error: error)),
+        (_) => emit(
+          state.copyWith(status: state.status?.copyWith(headless: event.value)),
+        ),
+      );
+    });
 
     on<SwitchInstallKeysEvent>((event, emit) async {
       _clearError(emit);

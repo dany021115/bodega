@@ -473,6 +473,9 @@ typedef BottleSettings = ({
   /// The app keys whose game configuration is off (G6).
   Set<String> configOff,
 
+  /// The app keys that took their game's opt-in fix (ES3).
+  Set<String> optIn,
+
   /// What the user said of each app: `works`, `playable` or `broken` (G6).
   Map<String, String> verdicts,
 
@@ -533,6 +536,7 @@ BottleSettings get _defaults => (
   user: '',
   runtime: RuntimeKind.bodega,
   configOff: {},
+  optIn: {},
   verdicts: {},
   retina: 'auto',
   native: {},
@@ -557,6 +561,7 @@ BottleSettings _with(
   String? user,
   RuntimeKind? runtime,
   Set<String>? configOff,
+  Set<String>? optIn,
   Map<String, String>? verdicts,
   String? retina,
   Map<String, List<String>>? native,
@@ -577,6 +582,7 @@ BottleSettings _with(
   user: user ?? settings.user,
   runtime: runtime ?? settings.runtime,
   configOff: configOff ?? settings.configOff,
+  optIn: optIn ?? settings.optIn,
   verdicts: verdicts ?? settings.verdicts,
   retina: retina ?? settings.retina,
   native: native ?? settings.native,
@@ -592,6 +598,7 @@ BottleSettings _settings(String dir) {
       programs: {},
       env: {},
       configOff: {},
+      optIn: {},
       verdicts: {},
       native: {},
     );
@@ -623,6 +630,7 @@ BottleSettings _settings(String dir) {
       user: (json['user'] ?? '') as String,
       runtime: _runtimeNamed(json['runtime'] as String?),
       configOff: Set<String>.from((json['configOff'] ?? const []) as List),
+      optIn: Set<String>.from((json['optIn'] ?? const []) as List),
       verdicts: Map<String, String>.from((json['verdicts'] ?? const {}) as Map),
       retina: (json['retina'] ?? _retinaOf(json)) as String,
       native: {
@@ -705,6 +713,7 @@ void _saveSettings(String dir, BottleSettings settings) {
     if (settings.user.isNotEmpty) 'user': settings.user,
     if (settings.configOff.isNotEmpty)
       'configOff': [...settings.configOff]..sort(),
+    if (settings.optIn.isNotEmpty) 'optIn': [...settings.optIn]..sort(),
     if (settings.verdicts.isNotEmpty) 'verdicts': settings.verdicts,
     if (settings.retina != _retinaImplied(settings)) 'retina': settings.retina,
     if (settings.native.isNotEmpty)
@@ -714,6 +723,10 @@ void _saveSettings(String dir, BottleSettings settings) {
       },
   });
 }
+
+/// [exe]'s exception in [name], or null when it follows the bottle (ES5).
+String? programBackend(String home, String name, String exe) =>
+    _settings(_existing(home, name)).programs[_exeKey(exe)]?.backend;
 
 /// Sets the bottle's backend or, with [exe], that program's exception; `auto`
 /// removes the exception and keeps the program's variables (S1, A2).
@@ -959,6 +972,12 @@ Future<ExeGraphics?> _readGraphics(String path) async {
   if (!File(path).existsSync()) return null;
   final bits = _peBits(path);
   if (bits == null) return null;
+  return (bits: bits, directx: await _directxOf(path));
+}
+
+/// The newest DirectX [path] names, from its strings (G1): `DX12`, `DX11`,
+/// `DX10`, `DX9`, or empty when it names none. Read for any PE, ARM64 too.
+Future<String> _directxOf(String path) async {
   final found = <String>{};
   var tail = '';
   // NULs are dropped to catch UTF-16 strings too.
@@ -976,20 +995,17 @@ Future<ExeGraphics?> _readGraphics(String path) async {
     if (found.contains('d3d12.dll')) break;
     tail = text.substring(text.length < 16 ? 0 : text.length - 16);
   }
-  return (
-    bits: bits,
-    directx: found.contains('d3d12.dll')
-        ? 'DX12'
-        : found.contains('d3d11.dll')
-        ? 'DX11'
-        // A D3D9 game can mention d3d10 or dxgi just to probe them, as Blur
-        // does (A4).
-        : found.contains('d3d9.dll')
-        ? 'DX9'
-        : found.isNotEmpty
-        ? 'DX10'
-        : '',
-  );
+  return found.contains('d3d12.dll')
+      ? 'DX12'
+      : found.contains('d3d11.dll')
+      ? 'DX11'
+      // A D3D9 game can mention d3d10 or dxgi just to probe them, as Blur
+      // does (A4).
+      : found.contains('d3d9.dll')
+      ? 'DX9'
+      : found.isNotEmpty
+      ? 'DX10'
+      : '';
 }
 
 /// 64 or 32 from the PE header, or null if [path] is not a PE on x86.
@@ -1015,6 +1031,30 @@ int? _peMachine(String path) {
     file.closeSync();
   }
 }
+
+/// A program's architecture from its PE header (AA1): `x86`, `x64`, `arm64`
+/// (`0xAA64`) or `arm64ec` (`0xA641`); null for a missing file and for one
+/// that is no PE.
+String? programArch(String path) {
+  if (FileSystemEntity.typeSync(path) != FileSystemEntityType.file) {
+    return null;
+  }
+  return switch (_peMachine(path)) {
+    0x14C => 'x86',
+    0x8664 => 'x64',
+    0xAA64 => 'arm64',
+    0xA641 => 'arm64ec',
+    _ => null,
+  };
+}
+
+/// Whether [path] is an ARM64 Windows PE (`0xAA64`) or ARM64EC (`0xA641`),
+/// which only an arm64 Wine runs (AA1); false for x86, x64, a missing file and
+/// non-PEs.
+bool isArm64Program(String path) => switch (programArch(path)) {
+  'arm64' || 'arm64ec' => true,
+  _ => false,
+};
 
 /// Options before the bottle (S7), and what follows them; null for a bad one.
 ({String? backend, bool hud, List<String> rest})? _parseOptions(

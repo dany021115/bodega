@@ -734,7 +734,7 @@ void main() {
       expect(nfs.steps.single.type, 'ini');
       expect(nfs.steps.single.applies, isTrue);
       expect(nfs.active, isEmpty);
-      expect(nfs.needsLaunchEnv, isFalse);
+      expect(nfs.needsLaunchEnv(), isFalse);
     });
 
     test('a repeated id, an unknown runtime or a bad ini step is refused', () {
@@ -939,6 +939,12 @@ void cliMain() {
     File('$steam/steamapps/appmanifest_19680.acf')
       ..createSync(recursive: true)
       ..writeAsStringSync('"appid" "19680"\n"name" "Alice"\n"StateFlags" "4"');
+    // ES4: the shipped opt-in fixes, one offered and one partial.
+    for (final (id, name) in [(220, 'HL2'), (211500, 'RaceRoom')]) {
+      File('$steam/steamapps/appmanifest_$id.acf')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('"appid" "$id"\n"name" "$name"\n"StateFlags" "4"');
+    }
   });
 
   tearDownAll(() {
@@ -948,6 +954,23 @@ void cliMain() {
 
   Future<ProcessResult> cli(List<String> args) =>
       Process.run(bin, args, environment: {'BODEGA_HOME': home});
+
+  test(
+    'ES4 game optin switches an offered fix; a partial one says so',
+    () async {
+      var run = await cli(['game', 'show', 'b', 'steam:220']);
+      expect(run.stdout, contains('opt-in: off'));
+      run = await cli(['game', 'optin', 'b', 'steam:220', 'on']);
+      expect(run.exitCode, 0, reason: '${run.stderr}');
+      expect(run.stdout, contains('opt-in on: steam:220'));
+      run = await cli(['game', 'show', 'b', 'steam:220']);
+      expect(run.stdout, contains('opt-in: on'));
+      run = await cli(['game', 'show', 'b', 'steam:211500']);
+      expect(run.stdout, contains('opt-in: not offered (partial)'));
+      run = await cli(['game', 'optin', 'b', 'steam:211500', 'on']);
+      expect(run.exitCode, 1);
+    },
+  );
 
   test('game show and use print the plan and switch it', () async {
     var run = await cli(['game', 'show', 'b', 'steam:19680']);

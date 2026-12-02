@@ -25,6 +25,7 @@ class EditAppBloc extends Bloc<EditAppEvent, EditAppState> {
           title: event.app.title,
           args: joinArgs(event.app.editableArgs),
           env: joinEnv(event.app.env),
+          backend: event.app.backend ?? 'auto',
         ),
       ),
     );
@@ -38,6 +39,7 @@ class EditAppBloc extends Bloc<EditAppEvent, EditAppState> {
           title: app.ownTitle,
           args: joinArgs(app.ownArgs),
           resetIcon: true,
+          backend: state.backend,
         ),
       );
     });
@@ -72,6 +74,10 @@ class EditAppBloc extends Bloc<EditAppEvent, EditAppState> {
         env: parsed.getOrElse((_) => const {}),
         icon: state.icon,
         resetIcon: state.resetIcon,
+        // EA2: only a backend the user changed is sent.
+        backend: state.backend == (app.backend ?? 'auto')
+            ? null
+            : state.backend,
       ),
     );
     saved.match(
