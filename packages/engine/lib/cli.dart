@@ -38,6 +38,7 @@ usage: bodega install <engine.tar.gz> <hostlibs.tar.gz>
        bodega fix apply <bottle> <id>
        bodega game show <bottle> <key>
        bodega game use <bottle> <key> on|off
+       bodega game optin <bottle> <key> on|off
        bodega deps list <bottle>
        bodega deps check <bottle> <key>
        bodega deps install <bottle> <id> <x86|x64|all> [file…]

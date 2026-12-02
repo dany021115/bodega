@@ -473,6 +473,9 @@ typedef BottleSettings = ({
   /// The app keys whose game configuration is off (G6).
   Set<String> configOff,
 
+  /// The app keys that took their game's opt-in fix (ES3).
+  Set<String> optIn,
+
   /// What the user said of each app: `works`, `playable` or `broken` (G6).
   Map<String, String> verdicts,
 
@@ -533,6 +536,7 @@ BottleSettings get _defaults => (
   user: '',
   runtime: RuntimeKind.bodega,
   configOff: {},
+  optIn: {},
   verdicts: {},
   retina: 'auto',
   native: {},
@@ -557,6 +561,7 @@ BottleSettings _with(
   String? user,
   RuntimeKind? runtime,
   Set<String>? configOff,
+  Set<String>? optIn,
   Map<String, String>? verdicts,
   String? retina,
   Map<String, List<String>>? native,
@@ -577,6 +582,7 @@ BottleSettings _with(
   user: user ?? settings.user,
   runtime: runtime ?? settings.runtime,
   configOff: configOff ?? settings.configOff,
+  optIn: optIn ?? settings.optIn,
   verdicts: verdicts ?? settings.verdicts,
   retina: retina ?? settings.retina,
   native: native ?? settings.native,
@@ -592,6 +598,7 @@ BottleSettings _settings(String dir) {
       programs: {},
       env: {},
       configOff: {},
+      optIn: {},
       verdicts: {},
       native: {},
     );
@@ -623,6 +630,7 @@ BottleSettings _settings(String dir) {
       user: (json['user'] ?? '') as String,
       runtime: _runtimeNamed(json['runtime'] as String?),
       configOff: Set<String>.from((json['configOff'] ?? const []) as List),
+      optIn: Set<String>.from((json['optIn'] ?? const []) as List),
       verdicts: Map<String, String>.from((json['verdicts'] ?? const {}) as Map),
       retina: (json['retina'] ?? _retinaOf(json)) as String,
       native: {
@@ -705,6 +713,7 @@ void _saveSettings(String dir, BottleSettings settings) {
     if (settings.user.isNotEmpty) 'user': settings.user,
     if (settings.configOff.isNotEmpty)
       'configOff': [...settings.configOff]..sort(),
+    if (settings.optIn.isNotEmpty) 'optIn': [...settings.optIn]..sort(),
     if (settings.verdicts.isNotEmpty) 'verdicts': settings.verdicts,
     if (settings.retina != _retinaImplied(settings)) 'retina': settings.retina,
     if (settings.native.isNotEmpty)
@@ -714,6 +723,10 @@ void _saveSettings(String dir, BottleSettings settings) {
       },
   });
 }
+
+/// [exe]'s exception in [name], or null when it follows the bottle (ES5).
+String? programBackend(String home, String name, String exe) =>
+    _settings(_existing(home, name)).programs[_exeKey(exe)]?.backend;
 
 /// Sets the bottle's backend or, with [exe], that program's exception; `auto`
 /// removes the exception and keeps the program's variables (S1, A2).
