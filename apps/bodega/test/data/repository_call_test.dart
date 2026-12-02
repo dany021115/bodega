@@ -196,7 +196,11 @@ void main() {
           'Arm64 Game.exe',
           engine.RuntimeKind.bodega,
         ),
-        const AppError.programNotForRuntime('Arm64 Game.exe'),
+        // AA1: whether this host can have the Native engine (CI runs on Linux).
+        AppError.programNotForRuntime(
+          'Arm64 Game.exe',
+          nativeEngine: engine.nativeEngineHere(),
+        ),
       ),
       (
         const engine.MissingFile('/g/a.exe'),
