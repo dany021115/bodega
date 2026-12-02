@@ -651,5 +651,10 @@
   "gamesOptInNote": "Tiene un costo: lee las notas en la página del juego antes de activarlo.",
   "bottleHiddenApps": "{count, plural, =1{1 app quitada} other{{count} apps quitadas}}",
   "bottleHiddenAppsTitle": "Apps quitadas",
-  "bottleHiddenAppsShow": "Restaurar"
+  "bottleHiddenAppsShow": "Restaurar",
+  "settingsUpdates": "Actualizaciones",
+  "settingsUpdatesCheck": "Buscar ahora",
+  "settingsUpdatesChecking": "Buscando…",
+  "settingsUpdatesLatest": "Tienes la versión más reciente.",
+  "settingsUpdatesFailed": "No se pudo comprobar. Revisa la conexión y vuelve a intentarlo."
 }

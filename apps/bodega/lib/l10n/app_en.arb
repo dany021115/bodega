@@ -3901,5 +3901,25 @@
   "bottleHiddenAppsShow": "Restore",
   "@bottleHiddenAppsShow": {
     "description": "Button beside a removed app in that dialog: puts it back in the bottle's list."
+  },
+  "settingsUpdates": "Updates",
+  "@settingsUpdates": {
+    "description": "General settings: the row that looks for a newer version of Bodega on demand. Below it, the running version."
+  },
+  "settingsUpdatesCheck": "Check now",
+  "@settingsUpdatesCheck": {
+    "description": "Button on the Updates row: looks for a newer version; one opens the same dialog as at start."
+  },
+  "settingsUpdatesChecking": "Checking…",
+  "@settingsUpdatesChecking": {
+    "description": "Under the Updates row, while Bodega looks for a newer version."
+  },
+  "settingsUpdatesLatest": "You have the latest version.",
+  "@settingsUpdatesLatest": {
+    "description": "Under the Updates row: there is no newer version."
+  },
+  "settingsUpdatesFailed": "Couldn't check. Check your connection and try again.",
+  "@settingsUpdatesFailed": {
+    "description": "Under the Updates row: the look for a newer version failed, for instance with no network."
   }
 }

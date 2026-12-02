@@ -2,6 +2,9 @@ part of 'update_bloc.dart';
 
 enum UpdatePhase { available, downloading, installing }
 
+/// How the last look for a newer version went, for the settings' row.
+enum UpdateCheck { idle, checking, upToDate, failed }
+
 @freezed
 abstract class UpdateState with _$UpdateState {
   const UpdateState._();
@@ -13,6 +16,7 @@ abstract class UpdateState with _$UpdateState {
     @Default(0) int received,
     int? total,
     AppError? error,
+    @Default(UpdateCheck.idle) UpdateCheck check,
   }) = _UpdateState;
 
   bool get isBusy => phase != UpdatePhase.available;

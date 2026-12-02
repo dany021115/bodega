@@ -1,5 +1,6 @@
 import 'package:bodega/app/bloc/locale/locale_bloc.dart';
 import 'package:bodega/app/bloc/theme/theme_bloc.dart';
+import 'package:bodega/app/presentation/backends/widgets/updates_row.dart';
 import 'package:bodega/app/shared/widgets/language_menu.dart';
 import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/device/theme/color.dart';
@@ -7,7 +8,8 @@ import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The app's own settings: appearance (AD8) and language (L4).
+/// The app's own settings: appearance (AD8), language (L4) and looking for a
+/// newer version.
 class GeneralSettings extends StatelessWidget {
   const GeneralSettings({super.key});
 
@@ -56,6 +58,7 @@ class GeneralSettings extends StatelessWidget {
                 context.read<LocaleBloc>().add(LocaleEvent.set(value)),
           ),
         ),
+        const UpdatesRow(),
       ],
     );
   }
