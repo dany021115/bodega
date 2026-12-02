@@ -135,6 +135,7 @@ class GameRepositoryImpl implements GameRepository {
     nativeMac: fix.nativeMac,
     optIn: fix.optIn,
     optInOffered: fix.optInOffered,
+    leftOut: fix.leftOut,
     // What a launch applies, and the settings-file steps the user applies:
     // nothing an opt-in fix only offers (G7).
     steps: [
@@ -175,6 +176,11 @@ class GameRepositoryImpl implements GameRepository {
       value: step.data!,
       where: step.file!,
     ),
+    'file' => GameStep(
+      kind: GameStepKind.gameFile,
+      name: engine.gameFilePath(step.file!),
+      where: step.file!,
+    ),
     _ => null,
   };
 
@@ -202,7 +208,7 @@ class GameRepositoryImpl implements GameRepository {
           GameStep(kind: GameStepKind.variable, name: key, value: value),
         for (final value in plan.overrides)
           GameStep(kind: GameStepKind.override, value: value),
-        for (final step in [...plan.registry, ...plan.ini]) ?_step(step),
+        for (final step in [...plan.registry, ...plan.files]) ?_step(step),
       ],
       requires: plan.requires,
       verdict: switch (plan.verdict) {

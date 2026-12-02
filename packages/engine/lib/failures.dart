@@ -455,9 +455,11 @@ final class ProgramNotForRuntime extends EngineFailure {
   final RuntimeKind runtime;
 
   @override
-  String get message =>
-      '$program is an ARM64 Windows program, and ${runtime.english} cannot run '
-      'it: bodega create --runtime mach9 <bottle>, then add it there';
+  String get message => nativeEngineHere()
+      ? '$program is an ARM64 Windows program, and ${runtime.english} cannot '
+            'run it: bodega create --runtime mach9 <bottle>, then add it there'
+      : '$program is an ARM64 Windows program, and ${runtime.english} cannot '
+            'run it: ${hostPlatform.mach9Block!.english}';
 }
 
 /// No D3DMetal at [source]: a Game Porting Toolkit dmg or a folder.

@@ -70,6 +70,7 @@ class DependencyRepositoryImpl implements DependencyRepository {
           section: setting.section,
           name: setting.name,
           value: setting.value,
+          path: setting.path,
           state: switch (setting.state) {
             engine.SettingState.applied => SettingState.applied,
             engine.SettingState.notApplied => SettingState.notApplied,

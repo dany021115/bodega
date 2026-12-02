@@ -25,5 +25,9 @@ abstract class HostCapabilities with _$HostCapabilities {
     /// Retina modes that follow the display, for bottles of either engine:
     /// the Mac only (ER7).
     @Default(true) bool retina,
+
+    /// The Native engine, Mach9, can exist here: a Mac with Apple silicon. An
+    /// ARM64 Windows program runs only on it (AA1).
+    @Default(true) bool nativeEngine,
   }) = _HostCapabilities;
 }

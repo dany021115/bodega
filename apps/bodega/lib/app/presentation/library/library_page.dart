@@ -1,4 +1,5 @@
 import 'package:bodega/app/bloc/library/library_bloc.dart';
+import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/presentation/bottles/new_bottle_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/run_options_dialog.dart';
@@ -125,7 +126,12 @@ class _LibraryPageState extends State<LibraryPage> {
         final graphics = found == null
             ? null
             : graphicsLabelText(anchor.l10n, found);
-        final facts = programFactsText(anchor.l10n, app, graphics);
+        final facts = programFactsText(
+          anchor.l10n,
+          app,
+          graphics,
+          nativeHere: anchor.read<SetupBloc>().state.capabilities.nativeEngine,
+        );
 
         return asRow
             ? AppRow(

@@ -6,7 +6,12 @@ import 'package:bodega/domain/entities/host_capabilities.dart';
 import 'package:bodega/domain/entities/runtime_status.dart';
 import 'package:bodega/domain/repository/runtime_repository.dart';
 import 'package:engine/engine.dart'
-    show checkHost, hasRuntime, hostCapabilities, installRuntime;
+    show
+        checkHost,
+        hasRuntime,
+        hostCapabilities,
+        installRuntime,
+        nativeEngineHere;
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
@@ -35,6 +40,7 @@ class RuntimeRepositoryImpl implements RuntimeRepository {
         syncModes: caps.syncModes,
         switchGames: caps.switchGames,
         dxvkAsync: caps.dxvkAsync,
+        nativeEngine: nativeEngineHere(),
       ),
     );
   });

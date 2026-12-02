@@ -254,5 +254,31 @@ void main() {
       expect(find.text(en.gamesSourceOpen), findsNothing);
       expect(en.gameStatusOf(GameStatus.verified), en.gamesStatusVerified);
     });
+
+    testWidgets('a game file is among the changes, and a configuration that '
+        'leaves steps out says which (GF13, GF15)', (tester) async {
+      await pump(
+        tester,
+        _alpha.copyWith(
+          steps: const [
+            GameStep(
+              kind: GameStepKind.gameFile,
+              name: 'Portal/portal/cfg/autoexec.cfg',
+            ),
+          ],
+          leftOut: const ['HB_TSSHIM_ATOMIC64', 'copy d3d9.dll'],
+        ),
+      );
+      expect(
+        find.text(en.gamesStepGameFile('Portal/portal/cfg/autoexec.cfg')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(en.gamesLeftOut(2, 'HB_TSSHIM_ATOMIC64, copy d3d9.dll')),
+        findsOneWidget,
+      );
+      await pump(tester, _alpha);
+      expect(find.textContaining('Incomplete'), findsNothing);
+    });
   });
 }

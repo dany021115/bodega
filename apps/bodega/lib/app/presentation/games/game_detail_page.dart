@@ -102,6 +102,17 @@ class GameDetailView extends StatelessWidget {
                     steps: game.steps,
                     requires: game.requires,
                   ),
+                  // GF15: what the recipe has and Bodega cannot apply.
+                  if (game.leftOut.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      l10n.gamesLeftOut(
+                        game.leftOut.length,
+                        game.leftOut.join(', '),
+                      ),
+                      style: styles.bodySecondary,
+                    ),
+                  ],
                 ],
               ),
               if (game.notes.isNotEmpty || game.knownIssues.isNotEmpty)

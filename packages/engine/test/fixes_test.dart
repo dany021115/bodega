@@ -432,7 +432,7 @@ void main() {
       expect(plan.env, {'FIX_ONLY': 'fix'});
       expect(plan.overrides, ['foo=n']);
       expect(plan.registry.single.data, '1');
-      expect(plan.ini, isEmpty);
+      expect(plan.files, isEmpty);
       final log = await openApp(home, 'b', key: 'steam:9');
       await exitOf(log);
       expect(
@@ -910,6 +910,202 @@ void main() {
       expect(File(file).readAsStringSync(), nfsConfig);
     });
   });
+
+  group('game files (GF7-GF11)', () {
+    late String common, cfg;
+    const portal2 = 'portal-2';
+
+    setUp(() async {
+      final (engine, hostlibs) = await fakeRuntime(tmp, 'engine');
+      await installRuntime(home, engine, hostlibs);
+      await createBottle(home, 'b');
+      final steam = '$home/bottles/b/prefix/drive_c/Program Files (x86)/Steam';
+      File('$steam/steam.exe').createSync(recursive: true);
+      File('$steam/steamapps/appmanifest_620.acf')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(
+          '"appid" "620"\n"name" "Portal 2"\n"StateFlags" "4"\n'
+          '"installdir" "Portal 2"',
+        );
+      common = '$steam/steamapps/common';
+      cfg = '$common/Portal 2/portal2/cfg';
+    });
+
+    List<FixStep> files() => [
+      for (final step in gameFix(portal2).steps)
+        if (step.type == 'file') step,
+    ];
+
+    test('the shipped data: seven fixes are whole, nine name what they leave '
+        'out, and game files are never part of a launch (GF2, GF5, GF8, '
+        'GF12)', () {
+      for (final id in [
+        'nuclear-option',
+        'portal-1',
+        'portal-2',
+        'tomb-raider-iv-vi-remastered',
+        'forza-horizon-6',
+        'diablo-ii-resurrected',
+        'counter-strike-2',
+      ]) {
+        expect(gameFix(id).leftOut, isEmpty, reason: id);
+      }
+      expect(gameFixes().where((fix) => fix.partial), hasLength(9));
+      expect(gameFix('csgo-legacy').leftOut, ['copy d3d9.dll']);
+      expect(gameFix('onimusha-way-of-the-sword-demo').leftOut, [
+        'HB_TSSHIM_ATOMIC64',
+      ]);
+      expect(files().map((step) => step.file!.split('/').last), [
+        'video.txt',
+        'autoexec.cfg',
+      ]);
+      for (final id in ['portal-1', 'nuclear-option']) {
+        expect(gameFix(id).active, isEmpty, reason: id);
+        expect(gameFix(id).needsLaunchEnv(), isFalse, reason: id);
+      }
+      expect(
+        gameFix('portal-2').active.map((step) => step.type),
+        isNot(contains('file')),
+      );
+      // GF7: CrossOver's variables are for the Rosetta engine's Wine.
+      expect(
+        gameFix('tomb-raider-iv-vi-remastered').active.single.forRosettaOnly,
+        isTrue,
+      );
+    });
+
+    test('a path that is not plain, or no data, is corrupt (GF7)', () {
+      for (final step in [
+        {'type': 'file', 'file': '../a.cfg', 'data': 'x'},
+        {'type': 'file', 'file': '/a.cfg', 'data': 'x'},
+        {'type': 'file', 'file': r'a\b.cfg', 'data': 'x'},
+        {'type': 'file', 'file': 'a//b.cfg', 'data': 'x'},
+        {'type': 'file', 'file': 'a.cfg'},
+      ]) {
+        fixesSource = fixes([
+          {
+            ...step,
+            'platforms': ['mac'],
+          },
+        ]);
+        expect(gameFixes, throwsA(isA<CorruptData>()), reason: '$step');
+      }
+    });
+
+    test('where it stands, and applying it once: the user\'s own file is '
+        'kept, the first time only (GF9, GF10)', () async {
+      expect(
+        files().map((step) => fixStepState(home, 'b', step)),
+        everyElement(SettingState.noFile),
+      );
+      await expectLater(
+        applyFixSettings(home, 'b', portal2),
+        throwsA(
+          isA<MissingFile>().having(
+            (f) => f.path,
+            'path',
+            endsWith('Portal 2/portal2/cfg'),
+          ),
+        ),
+      );
+      expect(Directory(common).existsSync(), isFalse);
+
+      File('$cfg/autoexec.cfg')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('bind x y\n');
+      expect(
+        files().map((step) => fixStepState(home, 'b', step)),
+        everyElement(SettingState.notApplied),
+      );
+      await applyFixSettings(home, 'b', portal2);
+      final [video, autoexec] = files();
+      expect(File('$cfg/video.txt').readAsStringSync(), video.data);
+      expect(File('$cfg/autoexec.cfg').readAsStringSync(), autoexec.data);
+      expect(
+        File('$cfg/autoexec.cfg.bodega-backup').readAsStringSync(),
+        'bind x y\n',
+      );
+      expect(Directory(cfg).listSync().map((e) => e.path.split('/').last), {
+        'video.txt',
+        'autoexec.cfg',
+        'autoexec.cfg.bodega-backup',
+      });
+      expect(
+        files().map((step) => fixStepState(home, 'b', step)),
+        everyElement(SettingState.applied),
+      );
+
+      // The game wrote its file again: Apply replaces it, and the first
+      // backup, the user's, stays.
+      File('$cfg/autoexec.cfg').writeAsStringSync('written by the game\n');
+      await applyFixSettings(home, 'b', portal2);
+      expect(File('$cfg/autoexec.cfg').readAsStringSync(), autoexec.data);
+      expect(
+        File('$cfg/autoexec.cfg.bodega-backup').readAsStringSync(),
+        'bind x y\n',
+      );
+      final before = File('$cfg/video.txt').lastModifiedSync();
+      await applyFixSettings(home, 'b', portal2);
+      expect(File('$cfg/video.txt').lastModifiedSync(), before);
+    });
+
+    test('a folder or a file that leads out of the prefix is refused '
+        '(GF9)', () async {
+      Directory('$tmp/elsewhere').createSync();
+      Directory('$common/Portal 2/portal2').createSync(recursive: true);
+      Link(cfg).createSync('$tmp/elsewhere');
+      expect(
+        () => fixStepState(home, 'b', files().first),
+        throwsA(isA<UnexpectedLink>()),
+      );
+      await expectLater(
+        applyFixSettings(home, 'b', portal2),
+        throwsA(isA<UnexpectedLink>()),
+      );
+      expect(Directory('$tmp/elsewhere').listSync(), isEmpty);
+
+      Link(cfg).deleteSync();
+      Directory(cfg).createSync();
+      File('$tmp/elsewhere/mine.cfg').writeAsStringSync('mine\n');
+      Link('$cfg/autoexec.cfg').createSync('$tmp/elsewhere/mine.cfg');
+      await expectLater(
+        applyFixSettings(home, 'b', portal2),
+        throwsA(isA<UnexpectedLink>()),
+      );
+      expect(File('$tmp/elsewhere/mine.cfg').readAsStringSync(), 'mine\n');
+      expect(File('$cfg/video.txt').existsSync(), isFalse);
+    });
+
+    test('an open bottle is refused (GF10)', () async {
+      Directory(cfg).createSync(recursive: true);
+      File('$home/bottles/b/prefix/hang').createSync();
+      await expectLater(
+        applyFixSettings(home, 'b', portal2),
+        throwsA(isA<BottleOpen>()),
+      );
+      File('$home/bottles/b/prefix/hang').deleteSync();
+      expect(Directory(cfg).listSync(), isEmpty);
+    });
+
+    test('the needs list each file under steamapps/common, and the plan '
+        'holds them (GF11)', () async {
+      final needs = await appNeeds(home, 'b', 'steam:620');
+      expect(needs.settings.map((need) => need.path), [
+        'Portal 2/portal2/cfg/video.txt',
+        'Portal 2/portal2/cfg/autoexec.cfg',
+      ]);
+      expect(needs.settings.map(settingLine), [
+        'file Portal 2/portal2/cfg/video.txt no folder yet: install the game '
+            '(fix portal-2)',
+        'file Portal 2/portal2/cfg/autoexec.cfg no folder yet: install the '
+            'game (fix portal-2)',
+      ]);
+      expect(
+        (await gamePlan(home, 'b', 'steam:620')).files.map((s) => s.type),
+        ['file', 'file'],
+      );
+    });
+  });
 }
 
 /// E8: the CLI, built once, against the shipped data and a fake bottle.
@@ -1007,11 +1203,7 @@ void cliMain() {
         contains('reports: 1, median 4/5, last 2026-11-03'),
       ),
     );
-    final native = await cli([
-      'fix',
-      'show',
-      'baldur-s-gate-3',
-    ]);
+    final native = await cli(['fix', 'show', 'baldur-s-gate-3']);
     expect(native.stdout, contains('native mac: yes'));
   });
 }

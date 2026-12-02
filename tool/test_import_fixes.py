@@ -33,6 +33,11 @@ def main():
         write(src, "db/games/alpha.json", game("alpha", steam_appid=10, renderer="dxvk"))
         write(src, "db/games/old.json", game("old", renderer="wined3d"))
         write(src, "db/games/vk.json", game("vk", renderer="vkd3d"))
+        write(src, "db/games/counter-strike-2.json", game("counter-strike-2"))
+        write(src, "recipes/games/counter-strike-2.json", {
+            "id": "counter-strike-2", "kind": "game", "title": "CS2",
+            "steps": [{"type": "dxvkconfig", "exe": "csgo.exe", "options": {"a": "b"}}],
+        })
         write(src, "db/games/locked.json", game(
             "locked", status="blocked-anticheat",
             anticheat={"names": ["Easy Anti-Cheat"], "macVerdict": "blocked", "note": "n"}))
@@ -43,6 +48,20 @@ def main():
                 {"type": "sync", "sync": "msync"},
                 {"type": "environment", "name": "DXVK_CONFIG", "value": "a=b"},
                 {"type": "note", "text": "recipe note"},
+                # GF1-GF5: kept, covered, not needed elsewhere, or left out.
+                {"type": "environment", "name": "MVK_CONFIG_SHADER_COMPRESSION_ALGORITHM", "value": "1"},
+                {"type": "environment", "name": "CX_APPLEGPTK_LIBD3DSHARED_PATH", "value": "x"},
+                {"type": "environment", "name": "HB_FIBER_MIRROR", "value": "0"},
+                {"type": "environment", "name": "HB_FIBER_MIRROR", "value": "1"},
+                {"type": "sync", "sync": "none"},
+                {"type": "file", "path": "Program Files (x86)/Steam/steamapps/common/A/cfg/a.cfg",
+                 "contents": "x 1\n"},
+                {"type": "file", "path": "Program Files (x86)/Steam/steamapps/common/../a.cfg", "contents": "x"},
+                {"type": "file", "path": "/Program Files (x86)/Steam/steamapps/common/A/a.cfg", "contents": "x"},
+                {"type": "file", "path": "Windows/a.cfg", "contents": "x"},
+                {"type": "copy", "from": "engine/lib/wine/i386-windows/d3d9.dll",
+                 "to": "Program Files (x86)/Steam/steamapps/common/A/bin/d3d9.dll", "asNative": True},
+                {"type": "dxvkconfig", "exe": "a.exe", "options": {"a": "b"}},
             ],
             "knownIssues": [{"symptom": "s", "cause": "c", "fix": "f"}],
         })
@@ -63,20 +82,28 @@ def main():
         entries = json.loads(text.split("r'''", 1)[1].rsplit("'''", 1)[0])
 
     by = {e["id"]: e for e in entries}
-    assert [e["id"] for e in entries] == ["alpha", "beta", "locked", "old", "vk"], list(by)
+    assert [e["id"] for e in entries] == ["alpha", "beta", "counter-strike-2", "locked", "old", "vk"], list(by)
     alpha = by["alpha"]
     assert alpha["backends"] == {"mac": "d3dmetal"}, alpha["backends"]
     assert alpha["requires"] == ["dotnet48"], alpha["requires"]
     assert alpha["reports"] == {"count": 3, "median": 3, "last": "2026-11-11"}, alpha["reports"]
-    assert alpha["steps"] == [{"type": "env", "name": "DXVK_CONFIG", "value": "a=b", "platforms": ["mac"]}]
+    assert alpha["steps"] == [
+        {"type": "env", "name": "DXVK_CONFIG", "value": "a=b", "platforms": ["mac"]},
+        {"type": "env", "name": "MVK_CONFIG_SHADER_COMPRESSION_ALGORITHM", "value": "1", "platforms": ["mac"]},
+        {"type": "file", "file": "Program Files (x86)/Steam/steamapps/common/A/cfg/a.cfg", "data": "x 1\n",
+         "platforms": ["mac"]},
+    ], alpha["steps"]
     assert alpha["notes"] == ["alpha notes", "recipe note"], alpha["notes"]
     assert alpha["knownIssues"] == [{"symptom": "s", "cause": "c", "fix": "f"}]
     assert alpha["steam"] == 10 and alpha["status"] == "community"
     assert by["beta"]["backends"] == {"mac": "dxmt"} and by["beta"]["reports"] is None
-    # ES1: a skipped step (alpha's sync) marks the entry; all kept (beta) adds no key.
-    assert alpha["partial"] is True, alpha
-    assert "partial" not in by["beta"], by["beta"]
-    assert "partial" not in by["old"], by["old"]
+    # ES1, GF5: what was left out is named; covered and not needed steps are not.
+    assert alpha["leftOut"] == ["HB_FIBER_MIRROR", "sync", "file", "file", "file", "copy d3d9.dll",
+                                "dxvkconfig"], alpha["leftOut"]
+    assert all("partial" not in e for e in entries)
+    assert "leftOut" not in by["beta"], by["beta"]
+    assert "leftOut" not in by["old"], by["old"]
+    assert "leftOut" not in by["counter-strike-2"] and by["counter-strike-2"]["steps"] == []
     assert by["old"]["backends"] == {"mac": "wine"} and by["old"]["steam"] is None
     assert by["vk"]["backends"] == {}
     assert by["locked"]["status"] == "blocked"
@@ -84,7 +111,9 @@ def main():
     assert all("provenance" not in e for e in entries)
     assert "const fixesCommit = 'bc72f85" in text
     for line in ("skipped renderer vkd3d: 1", "skipped requires steam: 1", "skipped step sync: 1",
-                 "skipped report without a rating: 1"):
+                 "skipped report without a rating: 1", "covered sync: 1", "covered HB_FIBER_MIRROR: 1",
+                 "covered CX_APPLEGPTK_LIBD3DSHARED_PATH: 1", "not needed counter-strike-2 dxvkconfig: 1",
+                 "leaving something out 1"):
         assert line in run.stdout, run.stdout
     print("import_fixes: ok")
 

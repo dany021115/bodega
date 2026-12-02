@@ -699,4 +699,27 @@ void main() {
       );
     });
   });
+
+  test('an ARM64 program points to Mach9 only where Mach9 can exist (AA1)', () {
+    const failure = ProgramNotForRuntime('Arm64 Game.exe', RuntimeKind.bodega);
+    addTearDown(() => hostPlatform = HostPlatform.detect());
+    hostPlatform = const TestMac();
+    expect(nativeEngineHere(), isTrue);
+    expect(failure.message, contains('--runtime mach9'));
+    hostPlatform = const TestMac(mach9Block: RuntimeBlock.macosTooOld);
+    expect(nativeEngineHere(), isTrue);
+    for (final (host, block) in [
+      (
+        const TestMac(mach9Block: RuntimeBlock.appleSiliconOnly)
+            as HostPlatform,
+        RuntimeBlock.appleSiliconOnly,
+      ),
+      (const LinuxPlatform(), RuntimeBlock.notThisHost),
+    ]) {
+      hostPlatform = host;
+      expect(nativeEngineHere(), isFalse, reason: block.name);
+      expect(failure.message, isNot(contains('mach9 <bottle>')));
+      expect(failure.message, endsWith(block.english));
+    }
+  });
 }
