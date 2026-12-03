@@ -125,7 +125,7 @@ void main() {
       catalog: CatalogState(isLoading: false, apps: [steam]),
     );
 
-    await tester.tap(find.text('Others'));
+    await tester.tap(find.text('Popular'));
     await tester.pump();
 
     expect(find.text('Untested'), findsOneWidget);
