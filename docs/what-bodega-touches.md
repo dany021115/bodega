@@ -1,0 +1,83 @@
+# What Bodega touches
+
+This page lists every host Bodega contacts, every folder it looks in or writes to, how it treats
+macOS's quarantine, and the versions inside each release. If one of these changes, this page
+changes with it.
+
+## Telemetry
+
+None. Bodega has no analytics, no crash reports and no usage statistics: it sends nothing about
+you, your computer or your games.
+
+## Hosts
+
+What Bodega contacts on its own:
+
+| Host | What for | When |
+|---|---|---|
+| `api.github.com` | Bodega's latest release | Once per start in a release build, and when you click **Check now** in Settings |
+| `api.github.com`, `github.com` | Mach9's latest release, and the `appcast.xml` it publishes with it (which macOS it needs) | At most once a day |
+| `raw.githubusercontent.com` | The anti-cheat list ([AreWeAntiCheatYet](https://areweanticheatyet.com)'s, from highball-db at a pinned commit), kept after the first time | Once, the first time the catalog needs it |
+
+What Bodega downloads only when you ask, each file checked by SHA-256 or GitHub's digest:
+
+| Host | What for |
+|---|---|
+| `github.com` (release downloads) | A Bodega update; Mach9's DMG; Wine Mono; SDL2, DXMT and DXVK-macOS when they need reinstalling |
+| `api.github.com` | The release of the Wine Mono version Mach9 names |
+| `raw.githubusercontent.com` | The core fonts and `d3dcompiler_47`, from the copies winetricks uses, at a pinned commit |
+| `download.microsoft.com`, `download.visualstudio.microsoft.com` | Windows runtimes: Visual C++, .NET Framework 4.8, D3DX9, D3DX10, D3DX11, XACT |
+| `us.download.nvidia.com` | PhysX |
+| Steam's, EA's, Ubisoft's, Battle.net's, Epic Games', GOG's and Rockstar's servers | Each launcher's installer, from its vendor |
+
+Pages Bodega opens in your browser, and never fetches itself: Apple's Game Porting Toolkit page,
+the Switch emulator's official download page, and GitHub pages (this README, release notes, the
+report form, highball-db's entries).
+
+## Folders
+
+| Folder | What Bodega does there |
+|---|---|
+| `~/Library/Application Support/Bodega` on a Mac; `~/.local/share/bodega`, or `$XDG_DATA_HOME/bodega`, on Linux | Its own data: bottles, engines, backends, downloads and cache |
+| The system's temporary folder | A downloaded update, until it is installed |
+| The folder `Bodega.app`, or the AppImage, is in | An update replaces it there, after Bodega closes |
+| `/Applications` and `~/Applications` | Looks for `Mach9.app` and for the Switch emulator's app, and reads their `Info.plist` |
+| `~/Downloads` and its direct subfolders, on a Mac | Lists file names to find one called `prod.keys`, and never opens it. Only while the Switch page is open and the keys are missing, every 3 seconds. macOS asks you once to allow it. |
+| The Switch emulator's data folder: its `portable` folder if it has one, otherwise `~/Library/Application Support/Ryujinx` | Checks that the keys and the firmware are there. Copies the keys you choose, as they are, into its `system` folder, replacing a file of the same name, with no backup. |
+| `~/.switch/prod.keys` | Checks that it exists |
+| Whatever you pick | Installers, programs, game folders, D3DMetal, Mach9, keys and firmware: read when you pick them. Of a Mac app made with nxnative, Bodega reads only its title id, the name of its executable, and its quarantine attribute. |
+
+Window size, language and similar preferences go where the system keeps each app's preferences.
+
+## Signing and quarantine on the Mac
+
+- `Bodega.app` is signed ad hoc, with no Apple Developer ID, and is not notarized. That is why
+  macOS asks you to click **Open Anyway** the first time.
+- The first time it starts, Bodega copies the engine and backends it ships into its data folder,
+  and removes the quarantine attribute from that copy only.
+- Bodega copies Mach9 into its data folder with `ditto --noqtn`: the copy has no quarantine
+  attribute, and your `Mach9.app` or the DMG keeps its own. Bodega never re-signs or edits Mach9 or
+  D3DMetal.
+- Bodega never removes an emulator's quarantine.
+- The files Bodega downloads get no quarantine attribute, so Gatekeeper does not check them. The
+  checks are their SHA-256 or GitHub's digest and, for Mach9, Apple's signature for Mach9's
+  developer.
+- An update's SHA-256 comes from the `SHA256SUMS-macos` file of the same GitHub release, so it
+  proves the download is intact, not who built it. The DMG is mounted read-only, its app is copied
+  next to the running one, and a small script swaps them once Bodega has closed.
+
+## Versions inside a release
+
+| Platform | Component | Version | Pinned in |
+|---|---|---|---|
+| Mac | Wine, built from CrossOver's LGPL source | 26.3.0 | `wine/inputs.json` |
+| Mac | MoltenVK | 1.4.2 | `wine/inputs.json` |
+| Mac | DXMT, Highball's fork | 20261017T231707Z-331c552 | `packages/engine/lib/platform_mac.dart` |
+| Mac | DXVK-macOS, async | 1.10.3 | `packages/engine/lib/platform_mac.dart` |
+| Mac | SDL2 | 2.30.12 | `packages/engine/lib/engine.dart` |
+| Linux | Wine staging WoW64, Kron4ek's build | 11.21 | `packaging/linux/assets.json` |
+| Linux | DXVK | 3.1.1 | `packaging/linux/assets.json` |
+| Linux | vkd3d-proton | 3.1 | `packaging/linux/assets.json` |
+
+Mach9 and Wine Mono are not inside: Bodega downloads Mach9's latest release (0.4.0 or later) and
+the Wine Mono version Mach9 names.
