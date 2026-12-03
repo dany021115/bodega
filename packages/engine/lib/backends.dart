@@ -390,6 +390,45 @@ Future<String> sha256Of(String file) async {
   return (await _run(tool, [...args, file])).split(' ').first;
 }
 
+/// Whether [signature] signs [file] with the private half of [publicKeyPem],
+/// an ECDSA P-256 key in PEM (SU1), by the host's `openssl dgst -sha256
+/// -verify`. Where there is no openssl it throws [NotAvailable].
+Future<bool> verifySignature(
+  String file,
+  String signature,
+  String publicKeyPem,
+) async {
+  final tool =
+      hostPlatform.opensslTool ??
+      (throw NotAvailable('openssl', hostPlatform.displayName));
+  final dir = Directory.systemTemp.createTempSync('bodega-key');
+  try {
+    final key = File('${dir.path}/release-key.pub')
+      ..writeAsStringSync(publicKeyPem);
+    final args = ['dgst', '-sha256', '-verify', key.path];
+    final result = await Process.run(tool, [
+      ...args,
+      '-signature',
+      signature,
+      file,
+    ]);
+    // ponytail: exit 1 is any failure, a wrong signature or an unreadable
+    // file alike (LibreSSL prints "Error Verifying Data" for both): all
+    // refuse the file.
+    return switch (result.exitCode) {
+      0 => '${result.stdout}'.contains('Verified OK'),
+      1 => false,
+      final code => throw ProcessFailed(
+        '$tool ${args.join(' ')}',
+        code,
+        '${result.stdout}${result.stderr}',
+      ),
+    };
+  } finally {
+    dir.deleteSync(recursive: true);
+  }
+}
+
 /// Lowercase `name.exe` without its path: the key of a per-program setting.
 String _exeKey(String program) {
   final name = program.split(RegExp(r'[/\\]')).last.toLowerCase();

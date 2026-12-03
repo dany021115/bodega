@@ -1845,6 +1845,30 @@
       }
     }
   },
+  "errUpdateNoSignature": "The release has no signature for {file}, so Bodega can't tell who built it and won't install it. Download it from its release page.",
+  "@errUpdateNoSignature": {
+    "description": "Error, in the update dialog: the release has no signature of its checksums, so Bodega does not install it (SU2). file is the checksums file's name.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "SHA256SUMS-macos.sig"
+      }
+    }
+  },
+  "errUpdateBadSignature": "{file} isn't signed with Bodega's release key, so Bodega won't install it. Download it from its release page.",
+  "@errUpdateBadSignature": {
+    "description": "Error, in the update dialog: the checksums of the release are not signed with Bodega's own release key, so Bodega does not install it (SU2). file is the checksums file's name.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "SHA256SUMS-macos"
+      }
+    }
+  },
+  "errUpdateNoOpenssl": "Bodega needs openssl to check the update's signature. Install openssl, or download the update from its release page.",
+  "@errUpdateNoOpenssl": {
+    "description": "Error, in the update dialog on Linux: openssl, which checks the release's signature, is not installed (SU2). openssl is a program's name, kept as it is."
+  },
   "errUpdateNotWritable": "Bodega can't write to {folder}. Update by hand from the release page.",
   "@errUpdateNotWritable": {
     "description": "Error, in the update dialog: the new version cannot be put where Bodega is. folder is that folder; the user downloads the new version from its release page instead.",

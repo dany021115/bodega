@@ -2138,6 +2138,18 @@ void main() {
         const AppError.updateNotWritable('/Applications', detail: detail),
         ['/Applications'],
       ),
+      (
+        const AppError.updateNoSignature(
+          'SHA256SUMS-macos.sig',
+          detail: detail,
+        ),
+        ['SHA256SUMS-macos.sig'],
+      ),
+      (
+        const AppError.updateBadSignature('SHA256SUMS-macos', detail: detail),
+        ['SHA256SUMS-macos'],
+      ),
+      (const AppError.updateNoOpenssl(detail: detail), ['openssl']),
       (const AppError.network(detail: detail), []),
       (const AppError.unknown(detail: detail), []),
     ];
@@ -2145,7 +2157,7 @@ void main() {
     test('the cases hold every code', () {
       expect({
         for (final (error, _) in codes) error.runtimeType,
-      }, hasLength(46));
+      }, hasLength(49));
     });
 
     for (final (language, l10n) in [('en', en), ('es', es)]) {

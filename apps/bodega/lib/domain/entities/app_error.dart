@@ -266,6 +266,20 @@ sealed class AppError with _$AppError implements Exception {
   const factory AppError.updateNoChecksum(String file, {String? detail}) =
       UpdateNoChecksumError;
 
+  /// The release has no signature [file] for its checksums, so nothing is
+  /// downloaded (SU2).
+  const factory AppError.updateNoSignature(String file, {String? detail}) =
+      UpdateNoSignatureError;
+
+  /// The checksums [file] are not signed by Bodega's release key (SU2).
+  const factory AppError.updateBadSignature(String file, {String? detail}) =
+      UpdateBadSignatureError;
+
+  /// There is no `openssl` to check the release's signature (SU2): Linux
+  /// without it.
+  const factory AppError.updateNoOpenssl({String? detail}) =
+      UpdateNoOpensslError;
+
   /// The new version cannot be put in [folder], where Bodega is.
   const factory AppError.updateNotWritable(String folder, {String? detail}) =
       UpdateNotWritableError;

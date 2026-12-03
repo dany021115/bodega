@@ -103,6 +103,10 @@ abstract class HostPlatform {
   List<String> get requiredFiles;
   String tool(String name);
   (String, List<String>) get sha256Tool;
+
+  /// The `openssl` that checks a release's signature (SU1), or null where
+  /// there is none.
+  String? get opensslTool;
   Future<void> afterExtract(String dir);
   Future<List<HostIssue>> checkHost();
 
