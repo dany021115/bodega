@@ -150,7 +150,7 @@ class SwitchBloc extends Bloc<SwitchEvent, SwitchState> {
       switch (await _repository.installKeys(event.paths)) {
         case Left(value: final error):
           emit(state.copyWith(error: error));
-        case Right(value: final copied):
+        case Right(value: (:final copied, :final kept)):
           final status = await _repository.status();
           final next = status.toNullable() ?? state.status;
           emit(
@@ -160,6 +160,7 @@ class SwitchBloc extends Bloc<SwitchEvent, SwitchState> {
               notice: SwitchNotice.keysAdded(
                 next?.emulator ?? '',
                 copied.length,
+                kept,
               ),
               noticeId: state.noticeId + 1,
               error: status.getLeft().toNullable() ?? state.error,

@@ -59,8 +59,8 @@ On Linux, see [Install](#install), then follow the same steps from step 5.
 - **Nintendo Switch games on the Mac.** Bodega works with Ryubing, an emulator you install yourself;
   if it is missing, Bodega links to Ryubing's official download page. You bring your own keys,
   firmware and games, from your own console. Bodega copies the keys as they are into the `system`
-  folder of Ryubing's data folder, replacing a file of the same name, and hands the firmware to
-  Ryubing's own installer. While the Switch page is open and the keys are missing, Bodega looks in
+  folder of Ryubing's data folder, first renaming a file of the same name there to a dated `.bak`
+  beside it, and hands the firmware to Ryubing's own installer. While the Switch page is open and the keys are missing, Bodega looks in
   Downloads, and in the folders right inside it, for a file named `prod.keys`, without opening it,
   and offers its folder: nothing is copied until you click. Bodega launches the games with Ryubing, and also opens
   Switch games you made into Mac apps with nxnative.

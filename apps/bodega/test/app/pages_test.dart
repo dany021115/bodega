@@ -2867,6 +2867,24 @@ void main() {
           ToastificationType.success,
         ]);
 
+        // Keys copied over others: the second line names the backup (KB2).
+        const kept = SwitchNotice.keysAdded('Ryubing', 1, [
+          'prod.keys.20261203-090507.bak',
+        ]);
+        await emit(
+          const SwitchState(isLoading: false, notice: kept, noticeId: 4),
+        );
+        expect(kinds(switchNoticeText(l10n, kept)), [
+          ToastificationType.success,
+        ]);
+        expect(
+          find.textContaining(
+            'prod.keys.20261203-090507.bak',
+            findRichText: true,
+          ),
+          findsOneWidget,
+        );
+
         // Never the failure's detail (L9).
         expect(
           find.textContaining('DETAIL-7f3', findRichText: true),

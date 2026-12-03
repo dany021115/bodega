@@ -447,12 +447,13 @@ bool _isFile(String? path) =>
 /// the folder of the row's `keys`, in the data folder in use, or in the
 /// default one while none exists, which it makes. Bodega copies them as they
 /// are: it never opens, checks or decrypts them, and the emulator tells
-/// whether they work. It returns the names it copied, a file already there
-/// being replaced. Every source is checked before anything is copied: one
-/// missing is [MissingFile], one that gives no `.keys` file [NoSwitchKeys].
-/// Where the host has no emulators it throws [NotAvailable], before it reads
-/// anything.
-Future<List<String>> installSwitchKeys(
+/// whether they work. A file already there under the same name is first
+/// renamed, as it is, by [switchKeysBackup] (KB1). It returns the names it
+/// copied and the backups it made. Every source is checked before anything is
+/// copied: one missing is [MissingFile], one that gives no `.keys` file
+/// [NoSwitchKeys]. Where the host has no emulators it throws [NotAvailable],
+/// before it reads anything.
+Future<({List<String> copied, List<String> kept})> installSwitchKeys(
   String home,
   List<String> sources, [
   Map<String, String>? env,
@@ -480,14 +481,38 @@ Future<List<String>> installSwitchKeys(
   }
   final folder = Directory(File(target).parent.path)
     ..createSync(recursive: true);
-  return [
-    for (final key in keys)
-      File(key)
-          .copySync('${folder.path}/${key.split('/').last}')
-          .path
-          .split('/')
-          .last,
-  ];
+  final copied = <String>[], kept = <String>[];
+  for (final key in keys) {
+    final name = key.split('/').last;
+    final to = '${folder.path}/$name';
+    if (FileSystemEntity.typeSync(to, followLinks: false) !=
+        FileSystemEntityType.notFound) {
+      final backup = switchKeysBackup(to, DateTime.now());
+      File(to).renameSync(backup);
+      kept.add(backup.split('/').last);
+    }
+    File(key).copySync(to);
+    copied.add(name);
+  }
+  return (copied: copied, kept: kept);
+}
+
+/// The path a keys file at [path] is kept under before a new one replaces it:
+/// `<name>.<yyyyMMdd-HHmmss>.bak` beside it, by [at] in local time, with
+/// `-2`, `-3` and so on when that name is taken (KB1). It never ends in
+/// `.keys`, so the emulator and Bodega's checks pass it over.
+String switchKeysBackup(String path, DateTime at) {
+  String two(int n) => '$n'.padLeft(2, '0');
+  final stamp =
+      '${at.year}${two(at.month)}${two(at.day)}-'
+      '${two(at.hour)}${two(at.minute)}${two(at.second)}';
+  for (var n = 1; ; n++) {
+    final name = '$path.$stamp${n == 1 ? '' : '-$n'}.bak';
+    if (FileSystemEntity.typeSync(name, followLinks: false) ==
+        FileSystemEntityType.notFound) {
+      return name;
+    }
+  }
 }
 
 /// Whether [path] names a keys file: it ends in `.keys`, without case.
@@ -1024,8 +1049,16 @@ Future<int> Function(String home)? switchVerb(
     return 0;
   },
   ['keys', _, ...] => (home) async {
-    for (final name in await installSwitchKeys(home, args.sublist(1), env)) {
+    final (:copied, :kept) = await installSwitchKeys(
+      home,
+      args.sublist(1),
+      env,
+    );
+    for (final name in copied) {
       out.writeln('copied: $name');
+    }
+    for (final name in kept) {
+      out.writeln('kept: $name');
     }
     return 0;
   },

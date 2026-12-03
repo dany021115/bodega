@@ -2688,6 +2688,20 @@
       }
     }
   },
+  "switchKeysKept": "{count, plural, =1{The keys file that was there is kept as {files}.} other{The keys files that were there are kept as {files}.}}",
+  "@switchKeysKept": {
+    "description": "Second line of the toast after keys were copied, when a file of the same name was already where the emulator reads them: Bodega renamed the old one, as it was, beside it before copying (the user's decision of 2026-12-03). count is how many; files are the new names, comma separated, kept as they are.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "files": {
+        "type": "String",
+        "example": "prod.keys.20261203-090507.bak"
+      }
+    }
+  },
   "switchFirmwareOpened": "{name} opened to install the firmware: confirm there.",
   "@switchFirmwareOpened": {
     "description": "Toast, on whatever page shows, when the emulator opened its own firmware installer for the firmware the user picked on the Switch page. name is the emulator, a brand kept as it is.",

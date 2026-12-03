@@ -310,6 +310,8 @@ const _switchKeys = [
   'switchFirmwareFolder',
   'switchFirmwareHelp',
   'switchKeysAdded',
+  // KB2: the keys that were there are kept.
+  'switchKeysKept',
   'switchFirmwareOpened',
   'switchQuarantineNote',
   'switchFullScreen',
@@ -3596,6 +3598,12 @@ void main() {
     const notices = <(SwitchNotice, List<String>)>[
       (SwitchNotice.added(3, 2), ['3', '2']),
       (SwitchNotice.exited('Bodega Test', 134), ['Bodega Test', '134']),
+      (SwitchNotice.keysAdded('Ryubing', 2, []), ['Ryubing', '2']),
+      (
+        SwitchNotice.keysAdded('Ryubing', 1, ['prod.keys.20261203-090507.bak']),
+        ['Ryubing', 'prod.keys.20261203-090507.bak'],
+      ),
+      (SwitchNotice.firmwareOpened('Ryubing'), ['Ryubing']),
     ];
 
     String added(AppL10n l10n, int added, int known) =>
@@ -3604,7 +3612,12 @@ void main() {
     test('the cases hold every notice', () {
       expect(
         {for (final (notice, _) in notices) notice.runtimeType},
-        {SwitchAddedNotice, SwitchExitedNotice},
+        {
+          SwitchAddedNotice,
+          SwitchExitedNotice,
+          SwitchKeysAddedNotice,
+          SwitchFirmwareOpenedNotice,
+        },
       );
     });
 
@@ -3703,20 +3716,17 @@ void main() {
       _ => '',
     };
 
-    test(
-      "both files hold SA19's 36 keys, EA3's 2 and switch-setup's 11, and no "
-      'other Switch key',
-      () {
-        expect(_switchKeys.toSet(), hasLength(49));
-        for (final (file, arb) in arbs) {
-          expect(
-            arb.keys.where(_isSwitchKey).toSet(),
-            _switchKeys.toSet(),
-            reason: file,
-          );
-        }
-      },
-    );
+    test("both files hold SA19's 36 keys, EA3's 2, switch-setup's 11 and "
+        "panel-followups' 1, and no other Switch key", () {
+      expect(_switchKeys.toSet(), hasLength(50));
+      for (final (file, arb) in arbs) {
+        expect(
+          arb.keys.where(_isSwitchKey).toSet(),
+          _switchKeys.toSet(),
+          reason: file,
+        );
+      }
+    });
 
     // F-21: Spanish said "keys" in some messages and "claves" in others.
     test('in Spanish, the keys have one name, and Help quotes the button', () {

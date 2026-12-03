@@ -116,10 +116,10 @@ class SwitchRepositoryImpl implements SwitchRepository {
   );
 
   @override
-  Future<Either<AppError, List<String>>> installKeys(List<String> sources) =>
-      repositoryCall(
-        () => engine.installSwitchKeys(_home.path, sources, environment),
-      );
+  Future<Either<AppError, ({List<String> copied, List<String> kept})>>
+  installKeys(List<String> sources) => repositoryCall(
+    () => engine.installSwitchKeys(_home.path, sources, environment),
+  );
 
   @override
   Future<Either<AppError, String?>> findKeys() => repositoryCall(

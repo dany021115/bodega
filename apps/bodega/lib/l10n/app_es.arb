@@ -448,6 +448,7 @@
   "switchFirmwareFolder": "Una carpeta…",
   "switchFirmwareHelp": "{name} también necesita el firmware de tu propia Switch. Haz clic en Instalar firmware… y elígelo: {name} se abre para instalarlo. Confírmalo allí, y Bodega vuelve a comprobar cuando regreses.",
   "switchKeysAdded": "{count, plural, =1{1 archivo de claves agregado para {name}} other{{count} archivos de claves agregados para {name}}}",
+  "switchKeysKept": "{count, plural, =1{El archivo de claves que había se guardó como {files}.} other{Los archivos de claves que había se guardaron como {files}.}}",
   "switchFirmwareOpened": "{name} se abrió para instalar el firmware: confírmalo allí.",
   "switchQuarantineNote": "Si {name} no arranca, ábrelo una vez desde el Finder. Si macOS lo bloquea, permítelo en Ajustes del Sistema > Privacidad y seguridad.",
   "switchFullScreen": "Pantalla completa",

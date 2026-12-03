@@ -43,7 +43,7 @@ report form, highball-db's entries).
 | The folder `Bodega.app`, or the AppImage, is in | An update replaces it there, after Bodega closes |
 | `/Applications` and `~/Applications` | Looks for `Mach9.app` and for the Switch emulator's app, and reads their `Info.plist` |
 | `~/Downloads` and its direct subfolders, on a Mac | Lists file names to find one called `prod.keys`, and never opens it. Only while the Switch page is open and the keys are missing, every 3 seconds. macOS asks you once to allow it. |
-| The Switch emulator's data folder: its `portable` folder if it has one, otherwise `~/Library/Application Support/Ryujinx` | Checks that the keys and the firmware are there. Copies the keys you choose, as they are, into its `system` folder, replacing a file of the same name, with no backup. |
+| The Switch emulator's data folder: its `portable` folder if it has one, otherwise `~/Library/Application Support/Ryujinx` | Checks that the keys and the firmware are there. Copies the keys you choose, as they are, into its `system` folder. A file of the same name already there is first renamed, as it is, to `<name>.<yyyyMMdd-HHmmss>.bak` beside it. |
 | `~/.switch/prod.keys` | Checks that it exists |
 | Whatever you pick | Installers, programs, game folders, D3DMetal, Mach9, keys and firmware: read when you pick them. Of a Mac app made with nxnative, Bodega reads only its title id, the name of its executable, and its quarantine attribute. |
 

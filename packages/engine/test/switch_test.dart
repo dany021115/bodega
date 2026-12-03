@@ -1749,25 +1749,45 @@ void main() {
         'which it makes, and the status then finds it', () async {
       final keys = touch('$tmp/dump/prod.keys')..writeAsStringSync('made up');
       expect((await checkSwitch(home, env)).keys, isFalse);
-      expect(await installSwitchKeys(home, [keys.path], env), ['prod.keys']);
+      final (:copied, :kept) = await installSwitchKeys(home, [keys.path], env);
+      expect(copied, ['prod.keys']);
+      expect(kept, isEmpty);
       expect(File('$data/system/prod.keys').readAsStringSync(), 'made up');
       expect(keys.existsSync(), isTrue);
       expect((await checkSwitch(home, env)).keys, isTrue);
     });
 
     test('a folder gives its .keys files alone, without its subfolders, and '
-        'one already there is replaced', () async {
+        'one already there is kept as a dated .bak first (KB1)', () async {
       touch('$tmp/dump/prod.keys').writeAsStringSync('new');
       touch('$tmp/dump/title.KEYS');
       touch('$tmp/dump/readme.txt');
       touch('$tmp/dump/old/dev.keys');
       touch('$data/system/prod.keys').writeAsStringSync('old');
-      expect(await installSwitchKeys(home, ['$tmp/dump/'], env), [
+      final (:copied, :kept) = await installSwitchKeys(home, [
+        '$tmp/dump/',
+      ], env);
+      expect(copied, ['prod.keys', 'title.KEYS']);
+      expect(kept, [matches(RegExp(r'^prod\.keys\.\d{8}-\d{6}\.bak$'))]);
+      expect(names('$data/system')..sort(), [
         'prod.keys',
+        kept.single,
         'title.KEYS',
       ]);
-      expect(names('$data/system')..sort(), ['prod.keys', 'title.KEYS']);
       expect(File('$data/system/prod.keys').readAsStringSync(), 'new');
+      // The test alone opens the backup, to see the old bytes are there.
+      expect(File('$data/system/${kept.single}').readAsStringSync(), 'old');
+    });
+
+    test('a backup name already taken gets -2, then -3, and never ends in '
+        '.keys (KB1)', () {
+      final at = DateTime(2026, 12, 3, 9, 5, 7);
+      final path = '$tmp/system/prod.keys';
+      expect(switchKeysBackup(path, at), '$path.20261203-090507.bak');
+      touch('$path.20261203-090507.bak');
+      expect(switchKeysBackup(path, at), '$path.20261203-090507-2.bak');
+      touch('$path.20261203-090507-2.bak');
+      expect(switchKeysBackup(path, at), '$path.20261203-090507-3.bak');
     });
 
     test('the keys go into the data folder in use, a portable one beside '
@@ -1910,7 +1930,7 @@ void main() {
         touch('$dl/keys/title.keys');
         touch('$dl/other.keys');
         final folder = await findSwitchKeys(dl);
-        expect(await installSwitchKeys(home, [folder!], env), [
+        expect((await installSwitchKeys(home, [folder!], env)).copied, [
           'prod.keys',
           'title.keys',
         ]);
@@ -1934,10 +1954,14 @@ void main() {
       expect(Directory(data).existsSync(), isFalse);
     });
 
-    test('the CLI names the keys it copied, and tells that Ryubing opened '
-        'its firmware installer', () async {
+    test('the CLI names the keys it copied and the backups it kept, and '
+        'tells that Ryubing opened its firmware installer', () async {
       final keys = touch('$tmp/dump/prod.keys').path;
       expect(await cli(['keys', keys]), ['copied: prod.keys']);
+      expect(await cli(['keys', keys]), [
+        'copied: prod.keys',
+        matches(RegExp(r'^kept: prod\.keys\.\d{8}-\d{6}\.bak$')),
+      ]);
       fakeRyujinx('$tmp/Applications/Ryujinx.app');
       final firmware = touch('$tmp/dump/fw.zip').path;
       expect(await cli(['firmware', firmware]), [
