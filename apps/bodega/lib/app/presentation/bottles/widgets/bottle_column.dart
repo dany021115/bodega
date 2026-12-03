@@ -34,6 +34,7 @@ import 'package:bodega/l10n/l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// What can be done with a bottle: its panel at the right of the applications,
@@ -109,6 +110,17 @@ class BottleColumn extends StatelessWidget {
       action: l10n.commonDelete,
     );
     if (confirmed) bloc.add(const BottleDetailEvent.delete());
+  }
+
+  /// F-27: "wineboot · Dec 2, 15:47", not the file's UTC name.
+  static String _logTitle(BuildContext context, BottleLogEntry log) {
+    final program = log.name
+        .replaceFirst(RegExp(r'^\d{4}-\d{2}-\d{2}T[\d.-]+Z-'), '')
+        .replaceFirst(RegExp(r'\.log$'), '');
+    final when = DateFormat.MMMd(
+      Localizations.localeOf(context).toLanguageTag(),
+    ).add_Hm().format(log.modified.toLocal());
+    return context.l10n.bottleLogTitle(program, when);
   }
 
   Widget _quick(
@@ -795,7 +807,8 @@ class BottleColumn extends StatelessWidget {
                 container: true,
                 child: InkWell(
                   borderRadius: AppRadius.xsBorder,
-                  onTap: () => showLogDialog(context, log.name, log.path),
+                  onTap: () =>
+                      showLogDialog(context, _logTitle(context, log), log.path),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: AppSpacing.xs,
@@ -804,7 +817,7 @@ class BottleColumn extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          log.name,
+                          _logTitle(context, log),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: styles.caption?.copyWith(

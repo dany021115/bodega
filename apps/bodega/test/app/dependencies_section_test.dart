@@ -5,6 +5,7 @@ import 'package:bodega/app/bloc/sections/sections_bloc.dart';
 import 'package:bodega/app/presentation/bottles/widgets/dependencies_section.dart';
 import 'package:bodega/app/shared/text/dependency_text.dart';
 import 'package:bodega/domain/entities/app_error.dart';
+import 'package:bodega/app/shared/widgets/status_chip.dart';
 import 'package:bodega/domain/entities/dependency.dart';
 import 'package:bodega/domain/entities/wine_tool.dart';
 import 'package:bodega/l10n/l10n.dart';
@@ -250,6 +251,15 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(en.depsGameFileBackupKept('video.txt')), findsNothing);
+
+    // F-29: "Recommended" is advice and "Applied" a state: two colours.
+    Color chip(String label) => tester
+        .widget<StatusChip>(find.widgetWithText(StatusChip, label).first)
+        .color;
+    expect(
+      chip(en.needOf(Need.recommended)),
+      isNot(chip(en.depsSettingApplied)),
+    );
   });
 
   testWidgets('while the bottle is open nothing starts', (tester) async {

@@ -103,7 +103,10 @@ class _EditAppDialogState extends State<EditAppDialog> {
     isCollapsed: true,
     contentPadding: EdgeInsets.zero,
     hintText: hint,
-    hintStyle: AppTextStyle(context).bodySecondary,
+    // F-26: lighter than a value, so an example never reads as one saved.
+    hintStyle: AppTextStyle(context).bodySecondary?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35),
+    ),
     border: InputBorder.none,
     enabledBorder: InputBorder.none,
     focusedBorder: InputBorder.none,
@@ -197,7 +200,7 @@ class _EditAppDialogState extends State<EditAppDialog> {
                             controller: _args,
                             style: styles.mono,
                             textAlign: TextAlign.end,
-                            decoration: _plain(context, '-windowed'),
+                            decoration: _plain(context, l10n.editAppArgsHint),
                             onChanged: (value) =>
                                 _change((s) => s.copyWith(args: value)),
                           ),

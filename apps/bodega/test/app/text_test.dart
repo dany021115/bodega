@@ -1383,9 +1383,12 @@ void main() {
       expect(es.bottleFactApps(0), es.bottleFactApps(2));
     });
 
-    test('a log says its program still runs, or the code it exited with', () {
+    test('a log says its program still runs, or how it ended', () {
       expect(en.bottleLogRunning, 'Running');
-      expect(en.bottleLogExited(42), 'Exited with code 42');
+      expect(en.bottleLogExited(42), 'Ended with error code 42');
+      // F-27: 0 is a normal end, in plain words.
+      expect(en.bottleLogExited(0), 'Ended normally');
+      expect(es.bottleLogExited(0), isNot(contains('0')));
       expect(es.bottleLogRunning, isNot(en.bottleLogRunning));
       for (final l10n in [en, es]) {
         // A code is no amount: no digit grouping, and its sign stays.
@@ -1649,6 +1652,14 @@ void main() {
           isNot(en.bottleDetailSummary(en.bottleAppCount(3), _bottle, 2)),
         );
       });
+    });
+
+    // F-28: it said "under Rosetta" in a Native engine bottle too.
+    test("NFS's fix names no engine, as it applies to both", () {
+      for (final l10n in [en, es]) {
+        expect(l10n.depsFixNfsMostWanted2012, isNot(contains('Rosetta')));
+        expect(l10n.depsFixNfsMostWanted2012, contains('x86'));
+      }
     });
 
     test('a size is in MB, and in GB from a thousand MB on (F-15)', () {

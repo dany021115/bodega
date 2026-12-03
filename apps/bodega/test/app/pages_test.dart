@@ -984,6 +984,40 @@ void main() {
         await pumpAt(tester, GameDetailView(id: _longGame.id));
       });
 
+      // F-12: a playable game's page leads to its bottles, long names too.
+      testWidgets("a game's Play section fits at $width px $lang", (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        whenListen(
+          gameDetail,
+          const Stream<GameDetailState>.empty(),
+          initialState: GameDetailState(
+            isLoading: false,
+            game: _longGame.copyWith(steam: 1, antiCheatVerdict: null),
+          ),
+        );
+        showLibrary(
+          LibraryState(
+            isLoading: false,
+            apps: [
+              for (final bottle in ['steam', _longName])
+                LibraryApp(
+                  bottle: bottle,
+                  key: 'steam:1',
+                  id: 'steam-game',
+                  title: 'Muck',
+                ),
+            ],
+          ),
+        );
+        await pumpAt(tester, GameDetailView(id: _longGame.id));
+        // One button for each bottle that has it.
+        expect(find.byIcon(Icons.wine_bar_rounded), findsNWidgets(2));
+        expectNamedTapTargets(tester, 'Play');
+        handle.dispose();
+      });
+
       // KA2: on every screen, every control a user can tap has a name.
       testWidgets('every tappable control is named at $width px $lang', (
         tester,
@@ -1784,6 +1818,40 @@ void main() {
       // ER8: a Rosetta bottle with D3DMetal may try Metal 4.
       expect(find.text(en.bottleMetal4), findsOneWidget);
       expect(find.text('Advertise AVX'), findsOneWidget);
+    });
+
+    // F-27: the log rows read as their file's UTC name and "exited with 0".
+    testWidgets('a log reads as its program, its local time and how it ended', (
+      tester,
+    ) async {
+      final state = _bottle();
+      showBottle(
+        state.copyWith(
+          detail: state.detail!.copyWith(
+            logs: [
+              BottleLogEntry(
+                path: '/l/w.log',
+                name: '2026-12-02T20-47-23.044261Z-wineboot.log',
+                modified: DateTime(2026, 12, 2, 15, 47),
+                exitCode: 0,
+              ),
+              BottleLogEntry(
+                path: '/l/g.log',
+                name: '2026-12-02T21-00-00.000000Z-game.log',
+                modified: DateTime(2026, 12, 2, 16),
+                exitCode: 3,
+              ),
+            ],
+          ),
+        ),
+      );
+      await pump(tester, 1150, bottleView(), height: _tall);
+      expect(find.text('wineboot · Dec 2 15:47'), findsOneWidget);
+      expect(find.text(en.bottleLogExited(0)), findsOneWidget);
+      expect(en.bottleLogExited(0), 'Ended normally');
+      expect(find.text('game · Dec 2 16:00'), findsOneWidget);
+      expect(find.text('Ended with error code 3'), findsOneWidget);
+      expect(find.textContaining('Z-wineboot'), findsNothing);
     });
 
     // F-24: the sidebar said "1 app" while the page listed a Steam game the

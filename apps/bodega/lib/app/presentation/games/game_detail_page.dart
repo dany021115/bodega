@@ -1,4 +1,6 @@
 import 'package:bodega/app/bloc/game_detail/game_detail_bloc.dart';
+import 'package:bodega/app/bloc/library/library_bloc.dart';
+import 'package:bodega/app/presentation/bottles/new_bottle_dialog.dart';
 import 'package:bodega/app/presentation/catalog/widgets/detail_section.dart';
 import 'package:bodega/app/presentation/games/widgets/anti_cheat_banner.dart';
 import 'package:bodega/app/presentation/games/widgets/game_changes.dart';
@@ -11,6 +13,7 @@ import 'package:bodega/device/router/manager.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
 import 'package:bodega/di.dart';
+import 'package:bodega/domain/entities/anti_cheat_game.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -40,6 +43,7 @@ class GameDetailView extends StatelessWidget {
     final l10n = context.l10n;
     final styles = AppTextStyle(context);
     void back() => RouterManager.go(AppRoute.games, context: context);
+    final apps = context.select((LibraryBloc bloc) => bloc.state.apps);
 
     return Scaffold(
       body: BlocBuilder<GameDetailBloc, GameDetailState>(
@@ -96,6 +100,43 @@ class GameDetailView extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 Text(l10n.gamesNativeMac, style: styles.body),
               ],
+              // F-12: a way forward, to the bottles that have it or to a new
+              // one. ponytail: Steam games only; one added by its exe would
+              // need the game's exe names in the app.
+              if (game.antiCheatVerdict != AntiCheatVerdict.blocked)
+                DetailSection(
+                  title: l10n.gamesPlayTitle,
+                  children: [
+                    Text(l10n.gamesPlayHint, style: styles.bodySecondary),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        for (final bottle in {
+                          for (final app in apps)
+                            if (game.steam != null &&
+                                app.key == 'steam:${game.steam}')
+                              app.bottle,
+                        })
+                          TextButton.icon(
+                            onPressed: () => RouterManager.go(
+                              AppRoute.bottleDetail,
+                              params: {'name': bottle},
+                              context: context,
+                            ),
+                            icon: const Icon(Icons.wine_bar_rounded, size: 18),
+                            label: Text(l10n.gamesPlayOpen(bottle)),
+                          ),
+                        TextButton.icon(
+                          onPressed: () => showNewBottleDialog(context),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: Text(l10n.gamesNewBottle),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               DetailSection(
                 title: l10n.gamesChangesTitle,
                 children: [
