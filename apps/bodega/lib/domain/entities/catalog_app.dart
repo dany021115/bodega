@@ -26,6 +26,14 @@ abstract class CatalogApp with _$CatalogApp {
     /// Where its recipe comes from, by field: null for one with no data.
     @Default({}) Map<String, String?> source,
 
+    /// Whether its status and prose were seen on this system. When not, the
+    /// status is already `untested`, [system] is this system's name and
+    /// [seenOn] the one where the prose was seen: both are brands, kept as
+    /// they are in every language.
+    @Default(true) bool verifiedHere,
+    @Default('') String system,
+    @Default('') String seenOn,
+
     /// The bottle it is installed in, and its key there.
     String? bottle,
     String? appKey,

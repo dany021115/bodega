@@ -33,7 +33,10 @@ class CatalogEntry {
         for (final issue in json['knownIssues'] as List)
           (symptom: issue['symptom'] as String, fix: issue['fix'] as String),
       ],
-      source = Map<String, String?>.from(json['source'] as Map);
+      source = Map<String, String?>.from(json['source'] as Map),
+      platforms = List<String>.from(
+        json['platforms'] as List? ?? const ['mac'],
+      );
 
   final String id, title, status, statusNote, url, exe, backend, sync;
   final String? flaky, sha256;
@@ -44,8 +47,31 @@ class CatalogEntry {
   /// Where the recipe comes from (repo, commit, path, license, verified),
   /// with null for a field the recipe has no data for.
   final Map<String, String?> source;
+
+  /// The hosts (`HostPlatform.id`) where [status] and the prose were seen:
+  /// all of the catalog was made on the Mac, so an entry that names none was
+  /// seen there. A host that is not in it has no verdict of its own.
+  final List<String> platforms;
   final List<({String key, String name, String type, String data})> registry;
   final List<({String symptom, String fix})> knownIssues;
+
+  /// Whether this host is one where [status] was seen.
+  bool get verifiedHere => platforms.contains(hostPlatform.id);
+
+  /// What the status is on this host: the recorded one where it was seen,
+  /// and `untested` anywhere else, a `blocked` included: nobody has tried it
+  /// here, and a Wine failure on the Mac says nothing about another host.
+  String get statusHere => verifiedHere ? status : 'untested';
+
+  /// The hosts in [platforms], as people name them, for a text to say where
+  /// the entry was seen.
+  String get seenOn => platforms.map(_platformName).join(', ');
+
+  static String _platformName(String id) => switch (id) {
+    'mac' => 'Mac',
+    'linux' => 'Linux',
+    _ => id,
+  };
 }
 
 /// The entries in display order, filtered by [query] on id and title (C3).
@@ -118,7 +144,7 @@ Future<String> installEntry(
 
   final name = bottle ?? entry.id;
   final dir = bottleDir(home, name);
-  if (entry.status == 'blocked') throw CatalogBlocked(entry.id);
+  if (entry.statusHere == 'blocked') throw CatalogBlocked(entry.id);
   final exists = Directory(dir).existsSync();
   // An existing bottle keeps its own kind; a new one gets [runtime] (MB9).
   final kind = exists ? bottleRuntime(home, name) : runtime;

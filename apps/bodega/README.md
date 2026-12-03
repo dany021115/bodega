@@ -55,6 +55,10 @@ bodega option games gamemode on
 
 `bodega backend test <bottle> dxvk` creates a real Direct3D 11 device at 64 and 32 bits, a Direct3D 9 one at 32 and 64 bits, and a Direct3D 12 one at 64 bits.
 
+### Catalog
+
+The catalog's statuses and notes were seen on a Mac. On Linux every app shows as **Untested**, even one the catalog records as tested or not supported, and its page says that nobody has tested it on Linux and what it says was seen on the Mac. An app the Mac refused is not refused here: the install goes ahead, and its result is yours to tell.
+
 ### Linux options
 
 - HUD: `--hud` shows fps and frame times. If MangoHud is installed (`sudo apt install mangohud`), it uses MangoHud and saves a CSV in `<bottle>/logs/perf/` when the game closes. Otherwise it shows the DXVK HUD, with no log.

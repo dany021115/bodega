@@ -103,6 +103,7 @@
   "catalogStatusReported": "Reportado",
   "catalogStatusUntested": "Sin probar",
   "catalogStatusBlocked": "Sin soporte",
+  "catalogNotTestedHere": "Nadie ha probado esta app en {system}. Lo que dice esta página se vio en {seenOn}.",
   "catalogFlaky": "Inestable",
   "catalogAppInstalled": "Instalada",
   "catalogAntiCheatTitle": "Anti-cheat",

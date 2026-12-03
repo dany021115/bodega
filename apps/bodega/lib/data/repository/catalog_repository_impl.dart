@@ -26,7 +26,7 @@ class CatalogRepositoryImpl implements CatalogRepository {
         CatalogApp(
           id: entry.id,
           title: entry.title,
-          status: CatalogStatus.values.byName(entry.status),
+          status: CatalogStatus.values.byName(entry.statusHere),
           flaky: entry.flaky != null,
           backend: entry.backend,
           backendInstalled: backends[entry.backend] ?? false,
@@ -34,6 +34,9 @@ class CatalogRepositoryImpl implements CatalogRepository {
           host: Uri.parse(entry.url).host,
           hasChecksum: entry.sha256 != null,
           source: entry.source,
+          verifiedHere: entry.verifiedHere,
+          system: engine.hostPlatform.displayName,
+          seenOn: entry.seenOn,
           bottle: installed[entry.id]?.bottle,
           appKey: installed[entry.id]?.key,
           installKey: engine.appKey(entry.exe),
