@@ -195,7 +195,7 @@
   },
   "libraryCount": "{apps, plural, =1{1 app} other{{apps} apps}} in {bottles, plural, =1{1 bottle} other{{bottles} bottles}}",
   "@libraryCount": {
-    "description": "Under the library title: how many apps it shows, and in how many bottles they are.",
+    "description": "Under the library title: how many apps it shows, and in how many bottles they are; when a search matches none, how many the library holds (F-23).",
     "placeholders": {
       "apps": {
         "type": "int",
@@ -711,9 +711,9 @@
   "@addAppTabFile": {
     "description": "Tab of the add-app dialog that adds a program from an .exe file."
   },
-  "addAppTabOthers": "Others",
+  "addAppTabOthers": "Popular",
   "@addAppTabOthers": {
-    "description": "Tab of the add-app dialog that lists the catalog's apps, to install one of them."
+    "description": "Tab of the add-app dialog that lists the catalog's apps, to install one of them: the popular apps bottleEmptyMessage speaks of (F-13)."
   },
   "addAppCatalogEmpty": "The catalog is empty.",
   "@addAppCatalogEmpty": {
@@ -3676,9 +3676,9 @@
   "@bottleRetina": {
     "description": "Label of the dropdown in a Native engine bottle's Settings that chooses Wine's retina mode: whether games draw at the display's full pixel density."
   },
-  "bottleRetinaNote": "Follow the display turns it on when the main display is a Retina one, as Mach9 does. It applies from the next launch.",
+  "bottleRetinaNote": "Follow the display turns it on when the main display is a Retina one. It applies from the next launch.",
   "@bottleRetinaNote": {
-    "description": "Line under the retina dropdown of a Native engine bottle. 'Follow the display' is the dropdown's first option (retinaAuto), quoted as the user sees it. Mach9 is the engine's name."
+    "description": "Line under the retina dropdown of a bottle of either engine on the Mac. 'Follow the display' is the dropdown's first option (retinaAuto), quoted as the user sees it."
   },
   "retinaAuto": "Follow the display",
   "@retinaAuto": {

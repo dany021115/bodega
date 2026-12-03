@@ -3689,6 +3689,20 @@ void main() {
       },
     );
 
+    // F-21: Spanish said "keys" in some messages and "claves" in others.
+    test('in Spanish, the keys have one name, and Help quotes the button', () {
+      final esArb = arbs.firstWhere((entry) => entry.$1 == 'app_es.arb').$2;
+      for (final key in [..._switchKeys, 'errNoSwitchKeys']) {
+        final message = esArb[key] as String;
+        expect(
+          message.replaceAll(RegExp(r'(prod)?\.keys'), ''),
+          isNot(contains('keys')),
+          reason: key,
+        );
+      }
+      expect(es.switchKeysHelp('Ryujinx'), contains(es.switchAddKeys));
+    });
+
     test("in English, each text reads as SA19's table has it", () {
       // navSwitch is checked below, in both languages; the notices' English
       // in "Switch notices (SA2)", and the errors' in "a Switch code gives

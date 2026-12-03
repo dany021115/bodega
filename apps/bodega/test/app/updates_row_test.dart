@@ -44,6 +44,35 @@ void main() {
     );
   }
 
+  setUpAll(
+    () => PackageInfo.setMockInitialValues(
+      appName: 'Bodega',
+      packageName: 'com.dany021115.bodega',
+      version: '1.13.0',
+      buildNumber: '22',
+      buildSignature: '',
+    ),
+  );
+
+  // First: AppVersion reads the version once per run, and only the test that
+  // read it first gets the answer (app_version_test.dart).
+  testWidgets('the version is a line under the title, where it starts (F-22)', (
+    tester,
+  ) async {
+    await pump(tester, const UpdateState(check: UpdateCheck.upToDate));
+    await tester.pumpAndSettle();
+    final version = find.text('Version 1.13.0');
+    expect(version, findsOneWidget);
+    expect(
+      tester.getTopLeft(version).dx,
+      tester.getTopLeft(find.text('Updates')).dx,
+    );
+    expect(
+      tester.getTopLeft(version).dy,
+      lessThan(tester.getTopLeft(find.text('You have the latest version.')).dy),
+    );
+  });
+
   testWidgets('Check now looks for a newer version', (tester) async {
     await pump(tester, const UpdateState());
     expect(find.text('Updates'), findsOneWidget);

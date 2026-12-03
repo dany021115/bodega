@@ -389,20 +389,43 @@ class BottleDetailView extends StatelessWidget {
         context.read<BottleDetailBloc>().add(BottleDetailEvent.load(name));
         context.read<DependenciesBloc>().add(DependenciesEvent.load(name));
       },
-      child: BlocListener<BottleDetailBloc, BottleDetailState>(
-        // PA8: a move ended well; its bottle is another kind now.
-        listenWhen: (previous, current) => previous.moves != current.moves,
-        listener: (context, state) {
-          final l10n = context.l10n;
-          context.read<BottlesBloc>().add(const BottlesEvent.load());
-          context.read<LibraryBloc>().add(const LibraryEvent.load());
-          AppToast.success(
-            context,
-            state.reinstall.isEmpty
-                ? l10n.bottleMoved(name)
-                : l10n.bottleMovedReinstall(name, state.reinstall.join(', ')),
-          );
-        },
+      child: MultiBlocListener(
+        listeners: [
+          // F-24: an app the bottle found by itself, as a Steam game, reaches
+          // the library and the sidebar's count.
+          BlocListener<BottleDetailBloc, BottleDetailState>(
+            listenWhen: (previous, current) =>
+                previous.detail?.apps.length != current.detail?.apps.length,
+            listener: (context, state) {
+              final library = context.read<LibraryBloc>();
+              final known = library.state.apps
+                  .where((app) => app.bottle == name)
+                  .length;
+              if (state.detail case final detail?
+                  when detail.apps.length != known) {
+                library.add(const LibraryEvent.load());
+              }
+            },
+          ),
+          BlocListener<BottleDetailBloc, BottleDetailState>(
+            // PA8: a move ended well; its bottle is another kind now.
+            listenWhen: (previous, current) => previous.moves != current.moves,
+            listener: (context, state) {
+              final l10n = context.l10n;
+              context.read<BottlesBloc>().add(const BottlesEvent.load());
+              context.read<LibraryBloc>().add(const LibraryEvent.load());
+              AppToast.success(
+                context,
+                state.reinstall.isEmpty
+                    ? l10n.bottleMoved(name)
+                    : l10n.bottleMovedReinstall(
+                        name,
+                        state.reinstall.join(', '),
+                      ),
+              );
+            },
+          ),
+        ],
         child: Scaffold(
           body: BlocConsumer<BottleDetailBloc, BottleDetailState>(
             listenWhen: (previous, current) =>

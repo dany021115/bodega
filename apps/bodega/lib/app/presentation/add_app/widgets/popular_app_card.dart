@@ -54,12 +54,8 @@ class PopularAppCard extends StatelessWidget {
                     ),
                     if (catalogProse(app.id, l10n) case final prose?) ...[
                       const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        prose.statusNote,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: styles.caption,
-                      ),
+                      // F-13: whole, as nothing else shows the rest.
+                      Text(prose.statusNote, style: styles.caption),
                     ],
                   ],
                 ),

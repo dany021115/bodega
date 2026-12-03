@@ -23,39 +23,45 @@ class UpdatesRow extends StatelessWidget {
     final state = context.watch<UpdateBloc>().state;
     final checking = state.check == UpdateCheck.checking;
 
-    return SettingsRow(
-      leading: const SettingsIcon(
-        Icons.system_update_alt_rounded,
-        AppColor.tileGreen,
-      ),
-      title: l10n.settingsUpdates,
-      notes: [
-        ?switch (state.check) {
-          UpdateCheck.checking => l10n.settingsUpdatesChecking,
-          UpdateCheck.upToDate => l10n.settingsUpdatesLatest,
-          UpdateCheck.failed => l10n.settingsUpdatesFailed,
-          UpdateCheck.idle => null,
-        },
-      ],
-      below: const [AppVersion(compact: false)],
-      trailing: Wrap(
-        spacing: 4,
-        children: [
-          // What the running version brought, on its release page.
-          TextButton(
-            onPressed: () async => launchUrl(
-              releaseNotesPage((await PackageInfo.fromPlatform()).version),
-            ),
-            child: Text(l10n.settingsUpdatesNotes),
-          ),
-          TextButton(
-            onPressed: checking || state.isBusy
-                ? null
-                : () =>
-                      context.read<UpdateBloc>().add(const UpdateEvent.check()),
-            child: Text(l10n.settingsUpdatesCheck),
-          ),
+    return FutureBuilder<PackageInfo>(
+      future: AppVersion.info,
+      builder: (context, info) => SettingsRow(
+        leading: const SettingsIcon(
+          Icons.system_update_alt_rounded,
+          AppColor.tileGreen,
+        ),
+        title: l10n.settingsUpdates,
+        // F-22: the version is a line under the title, as the others are.
+        notes: [
+          if (info.data?.version case final version?)
+            l10n.appVersionLabel(version),
+          ?switch (state.check) {
+            UpdateCheck.checking => l10n.settingsUpdatesChecking,
+            UpdateCheck.upToDate => l10n.settingsUpdatesLatest,
+            UpdateCheck.failed => l10n.settingsUpdatesFailed,
+            UpdateCheck.idle => null,
+          },
         ],
+        trailing: Wrap(
+          spacing: 4,
+          children: [
+            // What the running version brought, on its release page.
+            TextButton(
+              onPressed: () async => launchUrl(
+                releaseNotesPage((await PackageInfo.fromPlatform()).version),
+              ),
+              child: Text(l10n.settingsUpdatesNotes),
+            ),
+            TextButton(
+              onPressed: checking || state.isBusy
+                  ? null
+                  : () => context.read<UpdateBloc>().add(
+                      const UpdateEvent.check(),
+                    ),
+              child: Text(l10n.settingsUpdatesCheck),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -89,6 +89,7 @@ import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
 import 'package:bodega/domain/entities/dependency.dart';
 import 'package:bodega/app/shared/widgets/needs_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -905,6 +906,24 @@ void main() {
     await settle();
     expect(position().pixels, 0);
   }, variant: TargetPlatformVariant.desktop());
+
+  // F-10: "Ejecutar con op…" was cut off on the bottle's panel at 1338 px.
+  // The test font's letters are as wide as they are tall, so only English
+  // is measured here; in SF Pro 13 the Spanish label's two lines are 77 and
+  // 67 px wide, within the 79 px the label has at 1150 px.
+  testWidgets("the bottle panel's quick actions wrap, and are not cut off", (
+    tester,
+  ) async {
+    for (final width in [1338.0, 1921.0]) {
+      await pump(tester, width, bottleView(), height: 1200);
+      final text = find.text(en.bottleRunWithOptions);
+      expect(
+        tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+        isFalse,
+        reason: 'at $width',
+      );
+    }
+  });
 
   testWidgets('every page has one list for the page keys (KA7)', (
     tester,
@@ -1767,6 +1786,43 @@ void main() {
       expect(find.text('Advertise AVX'), findsOneWidget);
     });
 
+    // F-24: the sidebar said "1 app" while the page listed a Steam game the
+    // bottle had just found.
+    testWidgets('an app the bottle finds reloads the library', (tester) async {
+      final before = _bottle(apps: _apps(_longName).take(1).toList());
+      final found = _bottle(apps: _apps(_longName).take(2).toList());
+      final states = StreamController<BottleDetailState>();
+      addTearDown(states.close);
+      whenListen(bottle, states.stream, initialState: before);
+      showLibrary(
+        LibraryState(isLoading: false, apps: _apps(_longName).take(1).toList()),
+      );
+      await pump(tester, 1150, bottleView());
+      clearInteractions(library);
+
+      states.add(found);
+      await tester.pump();
+      verify(() => library.add(const LibraryEvent.load())).called(1);
+      // The same apps again: nothing to reload.
+      states.add(found);
+      await tester.pump();
+      verifyNever(() => library.add(const LibraryEvent.load()));
+    });
+
+    // F-20: DLSS and Metal 4 were offered with neither D3DMetal nor DXMT.
+    testWidgets('DLSS and Metal 4 wait for what they need', (tester) async {
+      final state = _bottle();
+      showBottle(
+        state.copyWith(
+          detail: state.detail!.copyWith(installedBackends: const ['wine']),
+        ),
+      );
+      await pump(tester, 1150, bottleView(), height: _tall);
+      expect(find.text(en.bottleRetina), findsOneWidget);
+      expect(find.text('DLSS'), findsNothing);
+      expect(find.text(en.bottleMetal4), findsNothing);
+    });
+
     testWidgets('a host without AVX or DLSS does not offer them', (
       tester,
     ) async {
@@ -2135,6 +2191,22 @@ void main() {
     expect(find.text('dxvk9'), findsOneWidget);
   });
 
+  // F-18: on the Mac an adaptive switch takes Cupertino's green, where every
+  // other switch is the theme's blue. Flutter 3.47 builds it as a Switch all
+  // the same, so the source is what tells.
+  test('no switch is adaptive', () {
+    final adaptive = [
+      for (final file in Directory('lib/app').listSync(recursive: true))
+        if (file is File &&
+            file.path.endsWith('.dart') &&
+            file.readAsStringSync().contains(
+              RegExp(r'Switch(ListTile)?\.adaptive'),
+            ))
+          file.path,
+    ];
+    expect(adaptive, isEmpty);
+  });
+
   testWidgets('D3DMetal lists the Game Porting Toolkit versions (I1)', (
     tester,
   ) async {
@@ -2468,7 +2540,7 @@ void main() {
     );
     final es = lookupAppL10n(const Locale('es'));
     for (final (locale, others, label) in [
-      (const Locale('en'), 'Others', 'Not supported'),
+      (const Locale('en'), 'Popular', 'Not supported'),
       (const Locale('es'), es.addAppTabOthers, es.catalogStatusBlocked),
     ]) {
       // The catalog's chips, in the narrowest window.

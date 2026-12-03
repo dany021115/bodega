@@ -229,7 +229,7 @@ class _RunOptionsDialogState extends State<RunOptionsDialog> {
                         ),
                       ),
                     if (caps.avx && widget.runtime == RuntimeKind.bodega)
-                      SwitchListTile.adaptive(
+                      SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(l10n.bottleAvx, style: styles.body),
                         subtitle: Text(
@@ -240,7 +240,7 @@ class _RunOptionsDialogState extends State<RunOptionsDialog> {
                         onChanged: (value) =>
                             _change((s) => s.copyWith(avx: value)),
                       ),
-                    SwitchListTile.adaptive(
+                    SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(l10n.runOptionsSave, style: styles.body),
                       subtitle: Text(
