@@ -250,7 +250,9 @@ class LinuxPlatform extends HostPlatform {
   List<(int, String)> probeCases(String home, String backend) =>
       switch (backend) {
         'wine' => [(64, '11')],
-        'dxvk' => [(64, '11'), (64, '12'), (32, '11')],
+        // DXVK serves Direct3D 9 with its own d3d9.dll, and most old games
+        // are 32-bit ones: the Mac's dxvk9 tries both sizes too.
+        'dxvk' => [(64, '11'), (64, '12'), (32, '11'), (32, '9'), (64, '9')],
         _ => [(64, '11')],
       };
 
