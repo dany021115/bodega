@@ -2528,14 +2528,10 @@
       }
     }
   },
-  "switchAfterDownload": "After you download {name}, put {app} in Applications, then click Check again.",
+  "switchAfterDownload": "Open the file you downloaded and put {app} in Applications: Bodega sees it by itself.",
   "@switchAfterDownload": {
-    "description": "Line under the buttons of the status panel on the Switch page, shown with switchDownloadEmulator while the emulator is not found: what to do once it is downloaded. name is the emulator, a brand kept as it is; app is the file name of its app, kept as it is; Applications is the Mac's folder, named as the Finder names it; Check again is the button beside it (commonCheckAgain): use its translation.",
+    "description": "Line under the buttons of the status panel on the Switch page, shown with switchDownloadEmulator while the emulator is not found: what to do once it is downloaded, which Bodega then sees by itself. app is the file name of its app, kept as it is; Applications is the Mac's folder, named as the Finder names it.",
     "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Ryubing"
-      },
       "app": {
         "type": "String",
         "example": "Ryujinx.app"
@@ -2574,15 +2570,87 @@
   "@switchAddKeys": {
     "description": "Button in the status panel on the Switch page, shown while the emulator has no keys: it opens a file picker for the user's own keys files (.keys), which Bodega copies where the emulator reads them. 'keys' is the word Switch users use; keep it as it is if the language has no better one. Never say where or how to get them."
   },
-  "switchKeysHelp": "{name} needs the keys of your own Switch (prod.keys). Click Add keys… and pick them: Bodega puts them where {name} reads them.",
+  "switchKeysHelp": "{name} needs the keys of your own Switch (prod.keys). Put them in Downloads and Bodega finds them, or click Add keys… and pick them: Bodega puts them where {name} reads them.",
   "@switchKeysHelp": {
-    "description": "Line under the buttons of the status panel on the Switch page, shown while the emulator has no keys. name is the emulator, a brand kept as it is; prod.keys is the file's name, kept as it is; Add keys… is the button beside it (switchAddKeys): use its translation. Say only that they come from the user's own console and what Bodega does, never where or how to get them.",
+    "description": "Line under the buttons of the status panel on the Switch page, shown while the emulator has no keys and Bodega found none. name is the emulator, a brand kept as it is; prod.keys is the file's name, kept as it is; Downloads is the Mac's folder, named as the Finder names it; Add keys… is the button beside it (switchAddKeys): use its translation. Say only that they come from the user's own console and what Bodega does, never where or how to get them.",
     "placeholders": {
       "name": {
         "type": "String",
         "example": "Ryubing"
       }
     }
+  },
+  "switchSetupTitle": "Set up Switch",
+  "@switchSetupTitle": {
+    "description": "Title of the setup checklist in the status panel of the Switch page, shown while something is missing. Switch is the console's name, kept as it is."
+  },
+  "switchStepEmulator": "Install {name}",
+  "@switchStepEmulator": {
+    "description": "First step of the setup checklist on the Switch page. name is the emulator, a brand kept as it is.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Ryubing"
+      }
+    }
+  },
+  "switchStepKeys": "Add the keys",
+  "@switchStepKeys": {
+    "description": "Second step of the setup checklist on the Switch page: the keys of the user's own console. Say only that, never where or how to get them."
+  },
+  "switchStepFirmware": "Install the firmware",
+  "@switchStepFirmware": {
+    "description": "Third step of the setup checklist on the Switch page: the firmware of the user's own console. Say only that, never where or how to get it."
+  },
+  "switchStepGames": "Add your games",
+  "@switchStepGames": {
+    "description": "Last step of the setup checklist on the Switch page."
+  },
+  "switchStepState": "{step}: {state, select, done{done} current{to do now} other{waiting}}",
+  "@switchStepState": {
+    "description": "What a screen reader says of a step of the setup checklist on the Switch page. step is the step's title (switchStepEmulator, switchStepKeys and the others); state is done, current (the step to do now) or other (a later one). Keep the select's keys as they are.",
+    "placeholders": {
+      "step": {
+        "type": "String",
+        "example": "Add the keys"
+      },
+      "state": {
+        "type": "String",
+        "example": "current"
+      }
+    }
+  },
+  "switchKeysFound": "Bodega found prod.keys in {folder}.",
+  "@switchKeysFound": {
+    "description": "Line of the keys step on the Switch page, when Bodega found a file named prod.keys in Downloads or in a folder inside it. prod.keys is the file's name, kept as it is; folder is the folder's path.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "/Users/you/Downloads/Switch"
+      }
+    }
+  },
+  "switchUseFoundKeys": "Use these keys",
+  "@switchUseFoundKeys": {
+    "description": "Button under switchKeysFound on the Switch page: Bodega copies the keys of that folder where the emulator reads them."
+  },
+  "switchGamesHelp": "Add your game files, or a folder that has them.",
+  "@switchGamesHelp": {
+    "description": "Line of the last step of the setup checklist on the Switch page, beside Add games. Say only that, never where or how to get games."
+  },
+  "switchReady": "Ready: {name} has its keys and firmware.",
+  "@switchReady": {
+    "description": "Line that takes the setup checklist's place on the Switch page once the emulator, its keys and its firmware are found and a game is listed. name is the emulator, a brand kept as it is.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Ryubing"
+      }
+    }
+  },
+  "switchNativeNoSteps": "Native games play without these steps.",
+  "@switchNativeNoSteps": {
+    "description": "Line under the setup checklist on the Switch page, while the list holds a native game (an nxnative app): those open without the emulator, the keys or the firmware."
   },
   "switchInstallFirmware": "Install firmware…",
   "@switchInstallFirmware": {

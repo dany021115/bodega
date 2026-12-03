@@ -418,6 +418,13 @@ void main() {
   // Each run here ends before its test does: no test rewrites a program or
   // deletes an app while a run of it may still be starting.
   group('the keys and the firmware', () {
+    test("the keys are found in the HOME's Downloads, by their folder "
+        '(switch-setup SS5)', () async {
+      expect(await _right(repository.findKeys()), isNull);
+      File('$tmp/home/Downloads/keys/prod.keys').createSync(recursive: true);
+      expect(await _right(repository.findKeys()), '$tmp/home/Downloads/keys');
+    });
+
     test("the keys the user picked are copied where Ryubing reads them, and "
         'the status then finds them', () async {
       final keys = File('$tmp/dump/prod.keys')..createSync(recursive: true);

@@ -9,6 +9,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:bodega/app/bloc/switch/switch_bloc.dart';
 import 'package:bodega/app/presentation/switch/switch_page.dart';
 import 'package:bodega/app/presentation/switch/widgets/switch_game_menu.dart';
+import 'package:bodega/app/presentation/switch/widgets/switch_setup_steps.dart';
 import 'package:bodega/app/presentation/switch/widgets/switch_status_panel.dart';
 import 'package:bodega/app/shared/widgets/app_card.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
@@ -145,13 +146,14 @@ String _note(String name) =>
 
 /// What the panel says to do once Ryubing is downloaded.
 const _afterDownload =
-    'After you download Ryubing, put Ryujinx.app in Applications, then click '
-    'Check again.';
+    'Open the file you downloaded and put Ryujinx.app in Applications: Bodega '
+    'sees it by itself.';
 
 /// What the panel says while the keys are missing.
 const _keysHelp =
-    'Ryubing needs the keys of your own Switch (prod.keys). Click Add keys… '
-    'and pick them: Bodega puts them where Ryubing reads them.';
+    'Ryubing needs the keys of your own Switch (prod.keys). Put them in '
+    'Downloads and Bodega finds them, or click Add keys… and pick them: Bodega '
+    'puts them where Ryubing reads them.';
 
 /// What the panel says while the keys are there and the firmware is not.
 const _firmwareHelp =
@@ -217,10 +219,6 @@ void main() {
     UrlLauncherPlatform.instance = realBrowser;
   });
 
-  /// The chip that shows [text], and its color.
-  Color chipColor(WidgetTester tester, String text) =>
-      tester.widget<StatusChip>(find.widgetWithText(StatusChip, text)).color;
-
   /// The page showing [state], then what [stream] emits. [width] is the
   /// window's: a box as wide as the side bar takes its part, as
   /// pages_test.dart places pages.
@@ -270,6 +268,8 @@ void main() {
       WidgetTester tester,
       SwitchStatus? status, {
       List<String> quarantined = const [],
+      String? keysFolder,
+      List<SwitchGame> games = const [],
     }) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(380, 900);
@@ -284,6 +284,8 @@ void main() {
                 child: SwitchStatusPanel(
                   status: status,
                   quarantined: quarantined,
+                  keysFolder: keysFolder,
+                  games: games,
                 ),
               ),
             ),
@@ -293,51 +295,90 @@ void main() {
       );
     }
 
-    testWidgets('an emulator, keys and firmware found: three green rows', (
+    testWidgets('all found and a game listed: one Ready line, with where '
+        'Ryubing is, and no step and no Check again (switch-setup SS9)', (
       tester,
     ) async {
-      await pumpPanel(tester, _found);
+      await pumpPanel(tester, _found, games: [_game]);
 
-      for (final text in [
-        'Ryubing 1.3.3 at /Applications/Ryujinx.app',
-        'Ryubing has keys (prod.keys)',
-        'Ryubing has firmware',
-      ]) {
-        expect(chipColor(tester, text), AppColor.statusTested, reason: text);
-      }
-      expect(find.byType(StatusChip), findsNWidgets(3));
+      expect(find.text('Ready: Ryubing has its keys and firmware.'), findsOne);
+      expect(
+        find.text('Ryubing 1.3.3 at /Applications/Ryujinx.app'),
+        findsOneWidget,
+      );
+      expect(find.text('Set up Switch'), findsNothing);
+      expect(find.text('Add the keys'), findsNothing);
       // In Applications and not picked: nothing to choose, nothing to note,
       // nothing to download.
       expect(find.text('Choose Ryubing…'), findsNothing);
       expect(find.text(_note('Ryubing')), findsNothing);
       expect(find.text('Download Ryubing'), findsNothing);
-      expect(find.text(_afterDownload), findsNothing);
       expect(find.text('Add keys…'), findsNothing);
       expect(find.text('Install firmware…'), findsNothing);
-      expect(find.text(_keysHelp), findsNothing);
-      expect(find.text(_firmwareHelp), findsNothing);
-      expect(find.text('Check again'), findsOneWidget);
+      expect(find.text('Check again'), findsNothing);
       expect(find.text('Full screen'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('no keys: Add keys… and what it does, and no firmware step '
-        'yet, with or without Ryubing', (tester) async {
-      for (final status in [_missing, _found.copyWith(keys: false)]) {
-        await pumpPanel(tester, status);
-        expect(find.text('Add keys…'), findsOneWidget);
-        expect(find.text(_keysHelp), findsOneWidget);
-        expect(find.text('Install firmware…'), findsNothing);
-        expect(find.text(_firmwareHelp), findsNothing);
-        expect(tester.takeException(), isNull);
+    testWidgets('all found and no games: the games step is the one to do, '
+        'and the others are done with what Bodega found', (tester) async {
+      await pumpPanel(tester, _found);
+
+      expect(find.text('Set up Switch'), findsOneWidget);
+      expect(find.text('Add games'), findsOneWidget);
+      expect(
+        find.text('Add your game files, or a folder that has them.'),
+        findsOneWidget,
+      );
+      for (final text in [
+        'Ryubing 1.3.3 at /Applications/Ryujinx.app',
+        'Ryubing has keys (prod.keys)',
+        'Ryubing has firmware',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
       }
+      expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(3));
+      expect(find.text('Check again'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no keys: Add keys… and what it does, and no firmware step '
+        'yet; without Ryubing, Ryubing comes first', (tester) async {
+      await pumpPanel(tester, _found.copyWith(keys: false));
+      expect(find.text('Add keys…'), findsOneWidget);
+      expect(find.text(_keysHelp), findsOneWidget);
+      expect(find.text('Use these keys'), findsNothing);
+      expect(find.text('Install firmware…'), findsNothing);
+      expect(find.text(_firmwareHelp), findsNothing);
+      expect(find.bySemanticsLabel('Add the keys: to do now'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await pumpPanel(tester, _missing, keysFolder: '/d/keys');
+      expect(find.text('Add keys…'), findsNothing);
+      expect(find.text('Use these keys'), findsNothing);
+      expect(find.bySemanticsLabel('Add the keys: waiting'), findsOneWidget);
+    });
+
+    testWidgets('keys found in Downloads: their folder, and Use these keys '
+        'copies it (switch-setup SS9)', (tester) async {
+      const folder = '/Users/me/Downloads/Switch';
+      await pumpPanel(tester, _found.copyWith(keys: false), keysFolder: folder);
+      expect(find.text('Bodega found prod.keys in $folder.'), findsOneWidget);
+      expect(find.text('Add keys…'), findsOneWidget);
+      expect(find.text(_keysHelp), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Use these keys'));
+      await tester.pump();
+      verify(() => bloc.add(const SwitchEvent.installKeys([folder]))).called(1);
+      expect(picker.calls, isEmpty);
     });
 
     testWidgets('Add keys… picks .keys files, and the bloc copies them', (
       tester,
     ) async {
       picker.answer = ['/k/prod.keys', '/k/title.keys'];
-      await pumpPanel(tester, _missing);
+      await pumpPanel(tester, _found.copyWith(keys: false));
       await tester.tap(find.text('Add keys…'));
       await tester.pump();
 
@@ -389,17 +430,29 @@ void main() {
           .called(1);
     });
 
-    testWidgets('nothing found: three amber rows, Download Ryubing, what to '
-        'do after, and Choose Ryubing…', (tester) async {
+    testWidgets('nothing found: Ryubing is the step to do, with Download '
+        'Ryubing, what to do after, and Choose Ryubing…; the later steps show '
+        'no button', (tester) async {
       await pumpPanel(tester, _missing);
 
-      for (final text in [
-        'Ryubing is missing: Bodega needs it to play Switch game files',
-        'Ryubing has no keys (prod.keys)',
-        'Ryubing has no firmware',
-      ]) {
-        expect(chipColor(tester, text), AppColor.statusFlaky, reason: text);
+      expect(
+        find.text(
+          'Ryubing is missing: Bodega needs it to play Switch game files',
+        ),
+        findsOneWidget,
+      );
+      for (final text in ['Add keys…', 'Install firmware…', 'Add games']) {
+        expect(find.text(text), findsNothing, reason: text);
       }
+      for (final step in [
+        'Install Ryubing: to do now',
+        'Add the keys: waiting',
+        'Install the firmware: waiting',
+        'Add your games: waiting',
+      ]) {
+        expect(find.bySemanticsLabel(step), findsOneWidget, reason: step);
+      }
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       expect(find.text('Download Ryubing'), findsOneWidget);
       expect(find.text(_afterDownload), findsOneWidget);
       expect(find.text('Choose Ryubing…'), findsOneWidget);
@@ -424,10 +477,7 @@ void main() {
       await pumpPanel(tester, _picked);
 
       // It gives no version.
-      expect(
-        chipColor(tester, 'Ryubing at $_pickedApp'),
-        AppColor.statusTested,
-      );
+      expect(find.text('Ryubing at $_pickedApp'), findsOneWidget);
       expect(find.text('Choose Ryubing…'), findsOneWidget);
       expect(find.text(_note('Ryubing')), findsOneWidget);
       expect(find.text(_note('Bodega Test')), findsNothing);
@@ -452,14 +502,24 @@ void main() {
 
       expect(find.text('Check again'), findsOneWidget);
       expect(find.text(_note('Bodega Test')), findsOneWidget);
-      expect(find.byType(StatusChip), findsNothing);
+      expect(find.byType(SwitchSetupSteps), findsNothing);
       expect(find.byType(SwitchListTile), findsNothing);
       // Nothing names Ryubing: no row, and no Choose or Download button.
       expect(find.textContaining('Ryubing'), findsNothing);
     });
 
+    testWidgets('a native game listed: it needs none of the steps', (
+      tester,
+    ) async {
+      await pumpPanel(tester, _missing, games: [_native]);
+      expect(find.text('Native games play without these steps.'), findsOne);
+
+      await pumpPanel(tester, _missing, games: [_game]);
+      expect(find.text('Native games play without these steps.'), findsNothing);
+    });
+
     testWidgets('Check again reads it all again', (tester) async {
-      await pumpPanel(tester, _found);
+      await pumpPanel(tester, _missing);
       await tester.tap(find.text('Check again'));
       await tester.pump();
 
@@ -528,6 +588,19 @@ void main() {
   });
 
   group('the page (SA13)', () {
+    testWidgets('polls every 3 s while it shows, and not once it is gone '
+        '(switch-setup SS8)', (tester) async {
+      await pumpPage(tester, _loaded);
+      await tester.pump(const Duration(seconds: 3));
+      verify(() => bloc.add(const SwitchEvent.poll())).called(1);
+      await tester.pump(const Duration(seconds: 6));
+      verify(() => bloc.add(const SwitchEvent.poll())).called(2);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+      verifyNever(() => bloc.add(const SwitchEvent.poll()));
+    });
+
     testWidgets('loads once, and shows the loading until it ends', (
       tester,
     ) async {
@@ -694,7 +767,9 @@ void main() {
       final buttons = tester.widgetList<GradientButton>(
         find.byType(GradientButton),
       );
-      expect(buttons, hasLength(2));
+      // The header's, the empty state's and the setup's last step
+      // (switch-setup SS9).
+      expect(buttons, hasLength(3));
       for (final button in buttons) {
         expect(button.onPressed, isNotNull);
       }
