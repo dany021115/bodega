@@ -578,6 +578,58 @@ void main() {
 
   // T8: lib/app/shared/text/catalog_text.dart, and the catalog and add-app
   // messages with placeholders (L11, L12, L15).
+  group('plain words (PW)', () {
+    const codes = ['wine', 'dxmt', 'dxvk', 'dxvk9', 'd3dmetal', 'mtld3d'];
+
+    test('PW4 every backend code has a plain name, its own in each language, '
+        'and an unknown code shows alone', () {
+      for (final l10n in [en, es]) {
+        final names = [for (final code in codes) backendPlainText(l10n, code)];
+        expect(names, everyElement(isNotNull), reason: l10n.localeName);
+        expect(names.toSet(), hasLength(codes.length), reason: l10n.localeName);
+        for (final code in codes) {
+          expect(
+            backendLabelText(l10n, code),
+            '$code · ${backendPlainText(l10n, code)}',
+          );
+        }
+        expect(backendPlainText(l10n, 'vkd3d'), isNull);
+        expect(backendLabelText(l10n, 'vkd3d'), 'vkd3d');
+        expect(backendLabelText(l10n, 'auto'), l10n.bottleGraphicsAuto);
+      }
+      for (final code in codes) {
+        expect(
+          backendPlainText(es, code),
+          isNot(backendPlainText(en, code)),
+          reason: code,
+        );
+      }
+    });
+
+    test("PW2 the half-wrong 'keeps its engine' is in neither ARB", () {
+      for (final file in ['app_en.arb', 'app_es.arb']) {
+        final text = File('lib/l10n/$file').readAsStringSync();
+        expect(text, isNot(contains('keeps its engine')), reason: file);
+        expect(text, isNot(contains('conserva su motor')), reason: file);
+        expect(text, isNot(contains('"newBottleNativeHint"')), reason: file);
+      }
+    });
+
+    test('PW1–PW3 each explanation is one line of its own in each '
+        'language', () {
+      for (final (english, spanish) in [
+        (en.bottleExplained, es.bottleExplained),
+        (en.engineExplained, es.engineExplained),
+        (en.graphicsExplained, es.graphicsExplained),
+        (en.catalogSyncExplained, es.catalogSyncExplained),
+      ]) {
+        expect(english, isNot(contains('\n')));
+        expect(spanish, isNot(english));
+      }
+      expect(en.bottleExplained, contains('mini Windows'));
+    });
+  });
+
   group('the catalog and the add-app dialog', () {
     group('catalogStatusText', () {
       test('words each status in English', () {
@@ -1462,6 +1514,9 @@ void main() {
           tester,
         ) async {
           final l10n = lookupAppL10n(locale);
+          // PW5: msync is in Advanced, opened here.
+          when(() => sections.state)
+              .thenReturn(const SectionsState(collapsed: {'advanced'}));
           await pumpColumn(tester, locale);
           expect(find.text(l10n.bottleChangeCloses), findsOneWidget);
 

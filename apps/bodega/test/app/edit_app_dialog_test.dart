@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:bodega/app/bloc/edit_app/edit_app_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/presentation/library/widgets/edit_app_dialog.dart';
+import 'package:bodega/app/shared/text/backend_text.dart';
 import 'package:bodega/app/shared/widgets/app_icon.dart';
 import 'package:bodega/domain/entities/app_changes.dart';
 import 'package:bodega/domain/entities/app_error.dart';
@@ -96,6 +97,8 @@ void main() {
     expect(text(tester, 'name'), 'Mine');
     expect(text(tester, 'args'), '-a');
     expect(text(tester, 'env'), 'A=1');
+    // PW3: what Graphics is, under its picker.
+    expect(find.text(en.graphicsExplained), findsOneWidget);
   });
 
   // F-26: "-windowed" looked like a saved value.
@@ -201,13 +204,20 @@ void main() {
         ),
       );
       expect(find.text(en.editAppBackend), findsWidgets);
-      expect(find.text('dxmt'), findsOneWidget);
-      await tester.tap(find.text('dxmt'));
+      // PW4: each code with its plain name.
+      final dxmt = backendLabelText(en, 'dxmt');
+      expect(dxmt, 'dxmt · DirectX 10–11 on Metal');
+      expect(find.text(dxmt), findsOneWidget);
+      await tester.tap(find.text(dxmt));
       await tester.pumpAndSettle();
       for (final item in ['Automatic', 'wine', 'd3dmetal']) {
-        expect(find.text(item), findsWidgets, reason: item);
+        expect(
+          find.text(backendLabelText(en, item)),
+          findsWidgets,
+          reason: item,
+        );
       }
-      await tester.tap(find.text('d3dmetal').last);
+      await tester.tap(find.text(backendLabelText(en, 'd3dmetal')).last);
       await tester.pumpAndSettle();
       expect(bloc.state.backend, 'd3dmetal');
       expect(find.text(en.editAppBackendSteamShared), findsNothing);

@@ -19,6 +19,10 @@ class CollapsibleSection extends StatelessWidget {
   /// Whether its children go in one [SettingsGroup] of the section's own.
   final bool grouped;
 
+  /// Whether it starts folded (PW5): then the toggle the sections keep for
+  /// [id] opens it, instead of folding it.
+  final bool folded;
+
   const CollapsibleSection({
     super.key,
     required this.id,
@@ -26,15 +30,18 @@ class CollapsibleSection extends StatelessWidget {
     this.semanticLabel,
     required this.children,
     this.grouped = false,
+    this.folded = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final styles = AppTextStyle(context);
     final colors = Theme.of(context).colorScheme;
-    final expanded = !context.select(
-      (SectionsBloc bloc) => bloc.state.collapsed.contains(id),
-    );
+    final expanded =
+        folded ==
+        context.select(
+          (SectionsBloc bloc) => bloc.state.collapsed.contains(id),
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

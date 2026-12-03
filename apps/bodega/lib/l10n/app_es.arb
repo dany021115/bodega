@@ -241,7 +241,6 @@
   "bottleEmptyMessage": "Instala una app popular o agrega tu propio .exe.",
   "bottleNameRule": "Usa letras sin tildes ni ñ, números, - y _, hasta 64 caracteres, empezando por una letra o un número.",
   "newBottleTitle": "Nueva botella",
-  "newBottleSubtitle": "Es el espacio donde se instalan tus apps y juegos.",
   "newBottleCreating": "Creando la botella…",
   "newBottleNote": "La primera vez puede tardar unos minutos. Luego agregas apps desde la botella.",
   "newBottleCreate": "Crear botella",
@@ -602,7 +601,6 @@
   "engineNative": "Nativo (Mach9)",
   "engineRosetta": "Rosetta",
   "newBottleNoteNative": "Una botella nativa tarda cerca de un minuto, porque también instala Wine Mono para los programas .NET. Luego agregas apps desde la botella.",
-  "newBottleNativeHint": "Una botella conserva su motor. dxvk y D3DMetal solo funcionan con Rosetta.",
   "newBottleInstallingMono": "Instalando Wine Mono…",
   "newBottleMonoFailed": "La botella {bottle} se creó, pero no se pudo instalar Wine Mono. Puedes instalarlo desde la página de la botella.",
   "engineNativeChip": "Motor nativo",
@@ -704,5 +702,16 @@
   "discardBody": "Lo que escribiste aquí no se guarda.",
   "discardConfirm": "Descartar",
   "discardKeep": "Seguir editando",
-  "gamesSectionName": "Juegos de esta botella"
+  "gamesSectionName": "Juegos de esta botella",
+  "bottleExplained": "Una botella es un Windows pequeño para tus juegos: cada una tiene sus propios ajustes, y puedes tener varias.",
+  "engineExplained": "El motor corre los juegos de Windows en tu Mac: Rosetta es el de Bodega, y el nativo gasta menos procesador. Puedes pasar una botella al otro motor después. dxvk y D3DMetal solo funcionan con Rosetta.",
+  "graphicsExplained": "Gráficos convierte el DirectX de un juego en lo que tu equipo sabe dibujar.",
+  "catalogSyncExplained": "Sync es cómo los programas de Windows se esperan entre sí.",
+  "bottleSectionAdvanced": "Avanzado",
+  "backendPlainWine": "el propio de Wine",
+  "backendPlainDxmt": "DirectX 10–11 sobre Metal",
+  "backendPlainDxvk": "DirectX sobre Vulkan",
+  "backendPlainDxvk9": "DirectX 9 sobre Vulkan",
+  "backendPlainD3dmetal": "el de Apple, DirectX 11–12",
+  "backendPlainMtld3d": "DirectX 9 sobre Metal"
 }

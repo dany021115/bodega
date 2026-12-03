@@ -1,3 +1,4 @@
+import 'package:bodega/app/shared/text/backend_text.dart';
 import 'package:bodega/app/shared/text/game_text.dart';
 import 'package:bodega/app/shared/widgets/status_chip.dart';
 import 'package:bodega/device/theme/color.dart';
@@ -39,8 +40,13 @@ class GameChips extends StatelessWidget {
               null => AppColor.statusUntested,
             },
           ),
+        // PW4: the plain name as its tooltip, so a game's card stays small
+        // (AD11).
         if (game.backend case final backend?)
-          StatusChip(label: backend, color: colors.secondary),
+          Tooltip(
+            message: backendPlainText(l10n, backend) ?? backend,
+            child: StatusChip(label: backend, color: colors.secondary),
+          ),
       ],
     );
   }

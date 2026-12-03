@@ -1267,10 +1267,6 @@
   "@newBottleTitle": {
     "description": "Title of the dialog that creates a bottle. navNewBottle is the button that opens it."
   },
-  "newBottleSubtitle": "It's where your apps and games are installed.",
-  "@newBottleSubtitle": {
-    "description": "Under the title of the new-bottle dialog: what a bottle is."
-  },
   "newBottleCreating": "Creating the bottle…",
   "@newBottleCreating": {
     "description": "Shown in the new-bottle dialog, with a spinner, while the bottle is made."
@@ -3648,10 +3644,6 @@
   "@newBottleNoteNative": {
     "description": "Note at the bottom of the new-bottle dialog when the native engine is chosen, instead of newBottleNote."
   },
-  "newBottleNativeHint": "A bottle keeps its engine. dxvk and D3DMetal work only with Rosetta.",
-  "@newBottleNativeHint": {
-    "description": "In the new-bottle dialog, under the dropdowns when the engine dropdown shows: the engine cannot be changed later, and which backends need the Rosetta engine."
-  },
   "newBottleInstallingMono": "Installing Wine Mono…",
   "@newBottleInstallingMono": {
     "description": "Shown in the new-bottle dialog, with a spinner, while Wine Mono goes into a new native bottle, after newBottleCreating."
@@ -4255,5 +4247,49 @@
   "gamesSectionName": "Games in this bottle",
   "@gamesSectionName": {
     "description": "What VoiceOver reads for the bottle's Games section header, which shows gamesSectionTitle: the sidebar has a Games control too."
+  },
+  "bottleExplained": "A bottle is a mini Windows for your games: each has its own settings, and you can have several.",
+  "@bottleExplained": {
+    "description": "One plain line on what a bottle is: under the empty library's message, and under the title of the new-bottle dialog (PW1)."
+  },
+  "engineExplained": "The engine runs Windows games on your Mac: Rosetta is Bodega's own, and Native uses less of the processor. You can move a bottle to the other engine later. dxvk and D3DMetal work only with Rosetta.",
+  "@engineExplained": {
+    "description": "In the new-bottle dialog, under the dropdowns when the engine dropdown shows: what the engine is, that a bottle can move to the other one later, and which backends need the Rosetta engine (PW2). dxvk and D3DMetal are names, kept as they are."
+  },
+  "graphicsExplained": "Graphics turns a game's DirectX into what your computer draws with.",
+  "@graphicsExplained": {
+    "description": "One plain line under each graphics picker: the new-bottle dialog, the bottle's settings, the edit-app dialog and the run-with-options dialog (PW3)."
+  },
+  "catalogSyncExplained": "Sync is how Windows programs wait for each other.",
+  "@catalogSyncExplained": {
+    "description": "Under the catalog page's sync line: what sync is (PW3). Sync is the name the line shows, kept as it is."
+  },
+  "bottleSectionAdvanced": "Advanced",
+  "@bottleSectionAdvanced": {
+    "description": "Title of the folded section of a bottle's column that holds its expert settings: AVX, DLSS, Metal 4, async shaders and msync (PW5)."
+  },
+  "backendPlainWine": "Wine's own",
+  "@backendPlainWine": {
+    "description": "Plain name after the backend code wine in pickers and chips, as `wine · Wine's own` (PW4): Wine draws by itself."
+  },
+  "backendPlainDxmt": "DirectX 10–11 on Metal",
+  "@backendPlainDxmt": {
+    "description": "Plain name after the backend code dxmt in pickers and chips (PW4). DirectX and Metal are names."
+  },
+  "backendPlainDxvk": "DirectX on Vulkan",
+  "@backendPlainDxvk": {
+    "description": "Plain name after the backend code dxvk in pickers and chips (PW4): on the Mac DirectX 10 and 11, on Linux 8 to 12. DirectX and Vulkan are names."
+  },
+  "backendPlainDxvk9": "DirectX 9 on Vulkan",
+  "@backendPlainDxvk9": {
+    "description": "Plain name after the backend code dxvk9 in pickers and chips (PW4). DirectX and Vulkan are names."
+  },
+  "backendPlainD3dmetal": "Apple's, DirectX 11–12",
+  "@backendPlainD3dmetal": {
+    "description": "Plain name after the backend code d3dmetal in pickers and chips (PW4): Apple's own translation. DirectX is a name."
+  },
+  "backendPlainMtld3d": "DirectX 9 on Metal",
+  "@backendPlainMtld3d": {
+    "description": "Plain name after the backend code mtld3d in pickers and chips (PW4). DirectX and Metal are names."
   }
 }

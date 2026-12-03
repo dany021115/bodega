@@ -70,9 +70,10 @@ class BottleColumn extends StatelessWidget {
     (l10n.bottleToolUninstall, 'uninstaller', const <String>[]),
   ];
 
-  /// [backend] as the user reads it: its name, or the Automatic option.
+  /// [backend] as the user reads it: its name and plain words, or the
+  /// Automatic option (PW4).
   static String _backendName(AppL10n l10n, String backend) =>
-      backend == 'auto' ? l10n.bottleGraphicsAuto : backend;
+      backendLabelText(l10n, backend);
 
   Future<bool> _closes(BuildContext context, String title) => confirm(
     context,
@@ -260,9 +261,12 @@ class BottleColumn extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              value,
-              style: styles.caption?.copyWith(color: colors.onSurface),
+            // PW4: a long plain name wraps in a narrow column.
+            Flexible(
+              child: Text(
+                value,
+                style: styles.caption?.copyWith(color: colors.onSurface),
+              ),
             ),
             if (named) ...[
               const SizedBox(width: 3),
@@ -530,6 +534,62 @@ class BottleColumn extends StatelessWidget {
         : isOpen
         ? ('open', AppColor.statusTested)
         : ('closed', AppColor.statusUntested);
+    // PW5: the expert settings, in Advanced.
+    final advanced = <Widget>[
+      // F-20: each only once what it needs is installed.
+      if (caps.dlss &&
+          !_native &&
+          detail.installedBackends.any(const {'d3dmetal', 'dxmt'}.contains))
+        _switch(
+          context,
+          'DLSS',
+          l10n.bottleDlssNote,
+          detail.dlss,
+          (value) => bloc.add(BottleDetailEvent.setDlss(value)),
+        ),
+      // ER8: D3DMetal's Metal 4, to try against the default.
+      if (caps.d3dmetal &&
+          !_native &&
+          detail.installedBackends.contains('d3dmetal'))
+        _switch(
+          context,
+          l10n.bottleMetal4,
+          l10n.bottleMetal4Note,
+          detail.metal4,
+          (value) => bloc.add(BottleDetailEvent.setMetal4(value)),
+        ),
+      if (caps.syncModes.length > 1)
+        _switch(
+          context,
+          'msync',
+          l10n.bottleChangeCloses,
+          detail.sync == 'msync',
+          (value) async {
+            if (await _closes(
+              context,
+              value ? l10n.bottleMsyncOn : l10n.bottleMsyncOff,
+            )) {
+              bloc.add(BottleDetailEvent.setSync(value ? 'msync' : 'none'));
+            }
+          },
+        ),
+      if (caps.avx && !_native)
+        _switch(
+          context,
+          l10n.bottleAvx,
+          l10n.bottleAvxNote,
+          detail.avx,
+          (value) => bloc.add(BottleDetailEvent.setAvx(value)),
+        ),
+      if (caps.dxvkAsync)
+        _switch(
+          context,
+          l10n.bottleDxvkAsync,
+          l10n.bottleDxvkAsyncNote,
+          detail.dxvkAsync,
+          (value) => bloc.add(BottleDetailEvent.setDxvkAsync(value)),
+        ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -555,6 +615,7 @@ class BottleColumn extends StatelessWidget {
                 SettingsRow(
                   title: l10n.bottleGraphics,
                   notes: [?_misfits(context)],
+                  below: [Text(l10n.graphicsExplained, style: styles.caption)],
                   trailing: SettingsPopup<String>(
                     key: ValueKey('backend ${detail.backend}'),
                     label: l10n.bottleGraphics,
@@ -598,30 +659,6 @@ class BottleColumn extends StatelessWidget {
                     l10n.bottleHighResNote,
                     detail.highRes,
                     (value) => bloc.add(BottleDetailEvent.setHighRes(value)),
-                  ),
-                // F-20: each only once what it needs is installed.
-                if (caps.dlss &&
-                    !_native &&
-                    detail.installedBackends.any(
-                      const {'d3dmetal', 'dxmt'}.contains,
-                    ))
-                  _switch(
-                    context,
-                    'DLSS',
-                    l10n.bottleDlssNote,
-                    detail.dlss,
-                    (value) => bloc.add(BottleDetailEvent.setDlss(value)),
-                  ),
-                // ER8: D3DMetal's Metal 4, to try against the default.
-                if (caps.d3dmetal &&
-                    !_native &&
-                    detail.installedBackends.contains('d3dmetal'))
-                  _switch(
-                    context,
-                    l10n.bottleMetal4,
-                    l10n.bottleMetal4Note,
-                    detail.metal4,
-                    (value) => bloc.add(BottleDetailEvent.setMetal4(value)),
                   ),
                 if (caps.gpu)
                   SettingsRow(
@@ -675,84 +712,53 @@ class BottleColumn extends StatelessWidget {
                 ),
               ],
             ),
-            if (caps.syncModes.length > 1 ||
-                caps.avx && !_native ||
-                caps.dxvkAsync ||
-                caps.gameMode) ...[
-              const SizedBox(height: AppSpacing.lg),
-              SettingsGroup(
-                title: l10n.bottleGroupPerformance,
-                children: [
-                  if (caps.syncModes.length > 1)
-                    _switch(
-                      context,
-                      'msync',
-                      l10n.bottleChangeCloses,
-                      detail.sync == 'msync',
-                      (value) async {
-                        if (await _closes(
-                          context,
-                          value ? l10n.bottleMsyncOn : l10n.bottleMsyncOff,
-                        )) {
-                          bloc.add(
-                            BottleDetailEvent.setSync(value ? 'msync' : 'none'),
-                          );
-                        }
-                      },
-                    ),
-                  if (caps.avx && !_native)
-                    _switch(
-                      context,
-                      l10n.bottleAvx,
-                      l10n.bottleAvxNote,
-                      detail.avx,
-                      (value) => bloc.add(BottleDetailEvent.setAvx(value)),
-                    ),
-                  if (caps.dxvkAsync)
-                    _switch(
-                      context,
-                      l10n.bottleDxvkAsync,
-                      l10n.bottleDxvkAsyncNote,
-                      detail.dxvkAsync,
-                      (value) =>
-                          bloc.add(BottleDetailEvent.setDxvkAsync(value)),
-                    ),
-                  if (caps.gameMode)
-                    _switch(
-                      context,
-                      'GameMode',
-                      l10n.bottleGameModeNote,
-                      detail.gamemode,
-                      (value) => bloc.add(BottleDetailEvent.setGamemode(value)),
-                    ),
-                  // EA1: the bottle's own variables, for every program in it.
-                  SettingsRow(
-                    title: l10n.bottleEnv,
-                    notes: [
-                      detail.env.isEmpty
-                          ? l10n.bottleEnvNone
-                          : l10n.bottleEnvCount(detail.env.length),
-                    ],
-                    trailing: TextButton(
-                      onPressed: isBusy
-                          ? null
-                          : () async {
-                              final text = await showBottleEnvDialog(
-                                context,
-                                detail.env,
-                              );
-                              if (text != null) {
-                                bloc.add(BottleDetailEvent.setEnv(text));
-                              }
-                            },
-                      child: Text(l10n.bottleEnvEdit),
-                    ),
+            const SizedBox(height: AppSpacing.lg),
+            SettingsGroup(
+              title: l10n.bottleGroupPerformance,
+              children: [
+                if (caps.gameMode)
+                  _switch(
+                    context,
+                    'GameMode',
+                    l10n.bottleGameModeNote,
+                    detail.gamemode,
+                    (value) => bloc.add(BottleDetailEvent.setGamemode(value)),
                   ),
-                ],
-              ),
-            ],
+                // EA1: the bottle's own variables, for every program in it.
+                SettingsRow(
+                  title: l10n.bottleEnv,
+                  notes: [
+                    detail.env.isEmpty
+                        ? l10n.bottleEnvNone
+                        : l10n.bottleEnvCount(detail.env.length),
+                  ],
+                  trailing: TextButton(
+                    onPressed: isBusy
+                        ? null
+                        : () async {
+                            final text = await showBottleEnvDialog(
+                              context,
+                              detail.env,
+                            );
+                            if (text != null) {
+                              bloc.add(BottleDetailEvent.setEnv(text));
+                            }
+                          },
+                    child: Text(l10n.bottleEnvEdit),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
+        // PW5: the expert settings, folded until opened.
+        if (advanced.isNotEmpty)
+          CollapsibleSection(
+            id: 'advanced',
+            title: l10n.bottleSectionAdvanced,
+            folded: true,
+            children: [SettingsGroup(children: advanced)],
+          ),
         DependenciesSection(bottle: detail.name, isOpen: isOpen),
         GamesSection(bottle: detail.name, settings: detail),
         CollapsibleSection(

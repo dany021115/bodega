@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:bodega/app/bloc/backends/backends_bloc.dart';
 import 'package:bodega/app/bloc/new_bottle/new_bottle_bloc.dart';
 import 'package:bodega/app/presentation/bottles/new_bottle_dialog.dart';
+import 'package:bodega/app/shared/text/backend_text.dart';
 import 'package:bodega/app/shared/widgets/gradient_button.dart';
 import 'package:bodega/device/theme/theme.dart';
 import 'package:bodega/domain/entities/app_error.dart';
@@ -193,6 +194,11 @@ void main() {
       await _pump(tester, state: const NewBottleState(name: 'games'));
       expect(find.text(en.bottleEngine), findsNothing);
       expect(find.text(en.newBottleNote), findsOneWidget);
+      // PW1, PW3: what a bottle and graphics are; the engine's line needs
+      // the engine field.
+      expect(find.text(en.bottleExplained), findsOneWidget);
+      expect(find.text(en.graphicsExplained), findsOneWidget);
+      expect(find.text(en.engineExplained), findsNothing);
     });
 
     for (final locale in AppL10n.supportedLocales) {
@@ -221,6 +227,17 @@ void main() {
       });
     }
 
+    testWidgets('PW2 the engine field says what an engine is, and that a '
+        'bottle can move', (tester) async {
+      await _pump(
+        tester,
+        state: const NewBottleState(name: 'games'),
+        backends: native,
+      );
+      expect(find.text(en.engineExplained), findsOneWidget);
+      expect(en.engineExplained, contains('move a bottle to the other engine'));
+    });
+
     testWidgets('the native graphics are its own: no dxvk', (tester) async {
       await _pump(
         tester,
@@ -229,8 +246,8 @@ void main() {
       );
       await tester.tap(find.text(en.bottleGraphicsAuto));
       await tester.pumpAndSettle();
-      expect(find.text('mtld3d'), findsWidgets);
-      expect(find.text('dxvk'), findsNothing);
+      expect(find.text(backendLabelText(en, 'mtld3d')), findsWidgets);
+      expect(find.text(backendLabelText(en, 'dxvk')), findsNothing);
     });
 
     testWidgets('switching the engine raises no assertion', (tester) async {
@@ -243,7 +260,7 @@ void main() {
         backends: native,
         states: controller.stream,
       );
-      expect(find.text('dxvk'), findsOneWidget);
+      expect(find.text(backendLabelText(en, 'dxvk')), findsOneWidget);
       // What runtimeChanged emits: the new engine, with Graphics reset.
       controller.add(
         rosetta.copyWith(runtime: RuntimeKind.mach9, backend: 'auto'),
