@@ -6,6 +6,7 @@ import 'package:bodega/data/service/downloader.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/app_update.dart';
 import 'package:dio/dio.dart';
+import 'package:engine/engine.dart' as engine;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -18,6 +19,25 @@ void main() {
   var requests = 0;
   var dmg = utf8.encode('new dmg');
   var sums = '';
+  // SU2: whether the release has a signature, and the key that signs it.
+  var signed = true;
+  var signer = 'release';
+  var installerFetched = 0;
+  // A signature served as it is, made before the sums changed.
+  List<int>? fixedSignature;
+  late String opensslTool;
+
+  /// [args] to the host's openssl, in [tmp]; it must succeed.
+  List<int> openssl(List<String> args) {
+    final result = Process.runSync(
+      opensslTool,
+      args,
+      workingDirectory: tmp.path,
+      stdoutEncoding: null,
+    );
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    return result.stdout as List<int>;
+  }
 
   String sha(List<int> bytes) => Process.runSync('/usr/bin/shasum', [
     '-a',
@@ -29,6 +49,24 @@ void main() {
     tmp = Directory.systemTemp.createTempSync('bodega-update');
     tag = 'v1.4.0';
     requests = 0;
+    signed = true;
+    signer = 'release';
+    installerFetched = 0;
+    fixedSignature = null;
+    // Kept here: a test takes openssl away from the app, not from the server.
+    opensslTool = engine.hostPlatform.opensslTool!;
+    for (final key in ['release', 'other']) {
+      openssl([
+        'ecparam',
+        '-name',
+        'prime256v1',
+        '-genkey',
+        '-noout',
+        '-out',
+        '$key.pem',
+      ]);
+    }
+    openssl(['ec', '-in', 'release.pem', '-pubout', '-out', 'release.pub']);
     dmg = utf8.encode('new dmg');
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     base = 'http://127.0.0.1:${server.port}';
@@ -70,14 +108,28 @@ void main() {
                     'name': 'SHA256SUMS-macos',
                     'browser_download_url': '$base/download/SHA256SUMS-macos',
                   },
+                  if (signed)
+                    {
+                      'name': 'SHA256SUMS-macos.sig',
+                      'browser_download_url':
+                          '$base/download/SHA256SUMS-macos.sig',
+                    },
                 ],
               },
             ]),
           );
         case '/download/Bodega-1.4.0-macos-arm64.dmg':
+          installerFetched++;
           response.add(dmg);
         case '/download/SHA256SUMS-macos':
           response.write(sums);
+        case '/download/SHA256SUMS-macos.sig':
+          // What the release workflow does to the sums the server gives now.
+          File('${tmp.path}/sums').writeAsStringSync(sums);
+          response.add(
+            fixedSignature ??
+                openssl(['dgst', '-sha256', '-sign', '$signer.pem', 'sums']),
+          );
         default:
           response.statusCode = 404;
       }
@@ -96,7 +148,8 @@ void main() {
           ..releasesUrl = '$base/releases'
           ..os = 'macos'
           ..environment = const {}
-          ..downloads = '${tmp.path}/downloads';
+          ..downloads = '${tmp.path}/downloads'
+          ..publicKey = File('${tmp.path}/release.pub').readAsStringSync();
   });
 
   tearDown(() async {
@@ -166,6 +219,75 @@ void main() {
       const AppError.checksumMismatch('Bodega-1.4.0-macos-arm64.dmg'),
     );
     expect(File(file).existsSync(), isFalse);
+  });
+
+  test('SU3 the app carries the public key the release workflows check '
+      'against', () {
+    expect(
+      releasePublicKey,
+      File('../../packaging/release-key.pub').readAsStringSync(),
+    );
+    expect(releasePublicKey, startsWith('-----BEGIN PUBLIC KEY-----\n'));
+  });
+
+  group('SU2 the sums must be signed with the release key', () {
+    Future<AppError?> refusal() async {
+      final update = (await check())!;
+      return (await repository.download(
+        update,
+        (_, _) {},
+      )).getLeft().toNullable();
+    }
+
+    test('signed: the installer downloads', () async {
+      expect(await refusal(), isNull);
+      expect(installerFetched, 1);
+    });
+
+    test('no .sig in the release: refused before the installer', () async {
+      signed = false;
+      expect(
+        await refusal(),
+        const AppError.updateNoSignature('SHA256SUMS-macos.sig'),
+      );
+      expect(installerFetched, 0);
+    });
+
+    test('signed with another key: refused before the installer', () async {
+      signer = 'other';
+      expect(
+        await refusal(),
+        const AppError.updateBadSignature('SHA256SUMS-macos'),
+      );
+      expect(installerFetched, 0);
+    });
+
+    test('sums changed after signing: refused before the installer', () async {
+      File('${tmp.path}/sums').writeAsStringSync(sums);
+      fixedSignature = openssl([
+        'dgst',
+        '-sha256',
+        '-sign',
+        'release.pem',
+        'sums',
+      ]);
+      sums = '${'1' * 64}  Bodega-1.4.0-macos-arm64.dmg\n';
+      expect(
+        await refusal(),
+        const AppError.updateBadSignature('SHA256SUMS-macos'),
+      );
+      expect(installerFetched, 0);
+    });
+
+    test('no openssl: refused, and the page is the way', () async {
+      final update = (await check())!;
+      final saved = engine.hostPlatform;
+      engine.hostPlatform = const _NoOpenssl();
+      addTearDown(() => engine.hostPlatform = saved);
+      final result = await repository.download(update, (_, _) {});
+      expect(result.getLeft().toNullable(), const AppError.updateNoOpenssl());
+      expect(installerFetched, 0);
+    });
   });
 
   test('a release that lists no SHA-256 for its installer downloads nothing '
@@ -353,4 +475,11 @@ String _write(String path, List<int> bytes) {
     ..createSync(recursive: true)
     ..writeAsBytesSync(bytes);
   return path;
+}
+
+class _NoOpenssl extends engine.MacPlatform {
+  const _NoOpenssl();
+
+  @override
+  String? get opensslTool => null;
 }

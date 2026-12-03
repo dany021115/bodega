@@ -1,3 +1,5 @@
+import 'package:bodega/app/shared/widgets/bottle_name_field.dart';
+import 'package:bodega/app/shared/widgets/discard_guard.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -37,31 +39,32 @@ class _RenameBottleDialogState extends State<RenameBottleDialog> {
     final changed = name != widget.current;
     final canSave = valid && changed;
 
-    return AlertDialog(
-      title: Text(l10n.renameBottleTitle),
-      content: SizedBox(
-        width: 360,
-        child: TextField(
-          controller: _name,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: l10n.commonName,
-            errorText: name.isEmpty || valid ? null : l10n.bottleNameRule,
+    return DiscardGuard(
+      dirty: _name.text != widget.current,
+      child: AlertDialog(
+        title: Text(l10n.renameBottleTitle),
+        content: SizedBox(
+          width: 360,
+          child: BottleNameField(
+            controller: _name,
+            error: name.isEmpty || valid ? null : l10n.bottleNameRule,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: canSave
+                ? (_) => Navigator.of(context).pop(name)
+                : null,
           ),
-          onChanged: (_) => setState(() {}),
-          onSubmitted: canSave ? (_) => Navigator.of(context).pop(name) : null,
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: canSave ? () => Navigator.of(context).pop(name) : null,
+            child: Text(l10n.commonRename),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: canSave ? () => Navigator.of(context).pop(name) : null,
-          child: Text(l10n.commonRename),
-        ),
-      ],
     );
   }
 }

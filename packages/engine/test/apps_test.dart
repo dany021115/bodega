@@ -227,6 +227,21 @@ void main() {
       expect(arm64Apps(home, 'arm'), {keys['Arm'], keys['Ec']});
     });
 
+    test('an app on a disk that is not plugged in is not ARM64', () {
+      final drive = bottle('arm');
+      Directory('$drive/Games').createSync();
+      fakePe('$drive/Games/arm.exe', 0xAA64, '');
+      addApp(home, 'arm', 'Arm', 'Games/arm.exe');
+      final away = Directory.systemTemp.createTempSync('disk');
+      fakePe('${away.path}/x.exe', 0xAA64, '');
+      addApp(home, 'arm', 'Away', '${away.path}/x.exe');
+      away.deleteSync(recursive: true);
+      final keys = {
+        for (final app in bottleApps(home, 'arm')) app.title: app.key,
+      };
+      expect(arm64Apps(home, 'arm'), {keys['Arm']});
+    });
+
     test('a broken one is an error with its path', () {
       bottle('a');
       final store = '$home/bottles/a/apps.json';

@@ -152,6 +152,10 @@ Future<void> main(List<String> args) async {
       _listFixes(gameFixes(text));
       return 0;
     },
+    ['fix', 'markdown'] => (home) async {
+      stdout.write(gamesMarkdown());
+      return 0;
+    },
     ['fix', 'show', final id] => (home) async {
       _showFix(gameFix(id));
       return 0;

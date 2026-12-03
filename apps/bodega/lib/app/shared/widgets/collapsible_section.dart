@@ -10,26 +10,38 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class CollapsibleSection extends StatelessWidget {
   final String id;
   final String title;
+
+  /// What VoiceOver reads instead of [title], when the title alone is the
+  /// name of another control too (KA4).
+  final String? semanticLabel;
   final List<Widget> children;
 
   /// Whether its children go in one [SettingsGroup] of the section's own.
   final bool grouped;
 
+  /// Whether it starts folded (PW5): then the toggle the sections keep for
+  /// [id] opens it, instead of folding it.
+  final bool folded;
+
   const CollapsibleSection({
     super.key,
     required this.id,
     required this.title,
+    this.semanticLabel,
     required this.children,
     this.grouped = false,
+    this.folded = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final styles = AppTextStyle(context);
     final colors = Theme.of(context).colorScheme;
-    final expanded = !context.select(
-      (SectionsBloc bloc) => bloc.state.collapsed.contains(id),
-    );
+    final expanded =
+        folded ==
+        context.select(
+          (SectionsBloc bloc) => bloc.state.collapsed.contains(id),
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,7 +67,13 @@ class CollapsibleSection extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  Expanded(child: Text(title, style: styles.label)),
+                  Expanded(
+                    child: Text(
+                      title,
+                      semanticsLabel: semanticLabel,
+                      style: styles.label,
+                    ),
+                  ),
                 ],
               ),
             ),

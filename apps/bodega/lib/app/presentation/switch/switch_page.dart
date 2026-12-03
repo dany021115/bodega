@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bodega/app/bloc/switch/switch_bloc.dart';
 import 'package:bodega/app/presentation/switch/widgets/add_games_button.dart';
 import 'package:bodega/app/presentation/switch/widgets/switch_game_menu.dart';
@@ -27,6 +29,9 @@ class SwitchPage extends StatefulWidget {
   /// The status panel's box.
   static const panelKey = Key('switchStatusPanel');
 
+  /// How often the page looks again for what is missing (switch-setup SS8).
+  static const pollEvery = Duration(seconds: 3);
+
   const SwitchPage({super.key});
 
   @override
@@ -35,6 +40,10 @@ class SwitchPage extends StatefulWidget {
 
 class _SwitchPageState extends State<SwitchPage> {
   late final AppLifecycleListener _lifecycle;
+
+  /// While the page shows, the steps tick by themselves: the bloc's poll
+  /// decides what is worth a look (switch-setup SS7, SS8).
+  late final Timer _poll;
 
   @override
   void initState() {
@@ -54,10 +63,15 @@ class _SwitchPageState extends State<SwitchPage> {
         }
       },
     );
+    _poll = Timer.periodic(
+      SwitchPage.pollEvery,
+      (_) => bloc.add(const SwitchEvent.poll()),
+    );
   }
 
   @override
   void dispose() {
+    _poll.cancel();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -214,12 +228,17 @@ class _SwitchPageState extends State<SwitchPage> {
               for (final game in state.games)
                 if (game.native && game.quarantined) game.title,
             ],
+            keysFolder: state.keysFolder,
+            games: state.games,
+            adding: state.isAdding,
           );
 
           return LayoutBuilder(
             builder: (context, constraints) {
               if (constraints.maxWidth < SwitchPage.wideFrom) {
                 return ListView(
+                  // KA7: what the page keys scroll.
+                  primary: true,
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -245,6 +264,8 @@ class _SwitchPageState extends State<SwitchPage> {
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
+                      // KA7: what the page keys scroll; the panel keeps its own.
+                      primary: true,
                       padding: const EdgeInsets.all(AppSpacing.xxl),
                       child: _center(context, state),
                     ),

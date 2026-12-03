@@ -147,6 +147,18 @@ void main() {
     expect(find.text('1 app in 1 bottle'), findsOneWidget);
   });
 
+  testWidgets('a search with no match keeps the totals (F-23)', (tester) async {
+    givenLibrary(LibraryState(isLoading: false, apps: _apps));
+    givenView(isGrid: true);
+
+    await pump(tester, 1100);
+    await tester.enterText(find.byType(TextField), 'nothing is called this');
+    await tester.pump();
+
+    expect(find.byType(AppCard), findsNothing);
+    expect(find.text('12 apps in 3 bottles'), findsOneWidget);
+  });
+
   testWidgets('the bottle filter goes back to all the bottles', (tester) async {
     givenLibrary(LibraryState(isLoading: false, apps: _apps));
     givenView(isGrid: true);

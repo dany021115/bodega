@@ -40,7 +40,7 @@ Bottles, the runtime and the backend layers live in `~/.local/share/bodega` (or 
 ### Wine and backends
 
 - The package ships Wine 11.21 staging WoW64 (Kron4ek). You do not need to install Wine.
-- Backends: `wine` (no layers) and `dxvk`, which brings DXVK for D3D8 to D3D11 and vkd3d-proton for D3D12.
+- Backends: `wine` (no layers) and `dxvk`, which brings DXVK 3.1.1 for D3D8 to D3D11 and vkd3d-proton 3.1 for D3D12.
 
 ### CLI
 

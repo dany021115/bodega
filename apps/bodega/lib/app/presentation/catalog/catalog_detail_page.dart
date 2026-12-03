@@ -3,6 +3,7 @@ import 'package:bodega/app/presentation/catalog/widgets/catalog_chips.dart';
 import 'package:bodega/app/presentation/catalog/widgets/detail_action.dart';
 import 'package:bodega/app/presentation/catalog/widgets/detail_section.dart';
 import 'package:bodega/app/router.dart';
+import 'package:bodega/app/shared/text/backend_text.dart';
 import 'package:bodega/app/shared/text/catalog_text.dart';
 import 'package:bodega/app/shared/widgets/app_icon.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
@@ -95,8 +96,12 @@ class CatalogDetailPage extends StatelessWidget {
               DetailSection(
                 title: l10n.catalogConfigSection,
                 children: [
-                  Text(l10n.catalogBackend(app.backend), style: styles.body),
+                  Text(
+                    l10n.catalogBackend(backendLabelText(l10n, app.backend)),
+                    style: styles.body,
+                  ),
                   Text(l10n.catalogSync(app.sync), style: styles.body),
+                  Text(l10n.catalogSyncExplained, style: styles.caption),
                 ],
               ),
               if (prose != null && prose.notes.isNotEmpty)

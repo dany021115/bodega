@@ -29,19 +29,21 @@ class LanguageMenu extends StatelessWidget {
           ('en', english),
           ('es', spanish),
         ])
-          Semantics(
-            inMutuallyExclusiveGroup: true,
-            checked: value == code,
-            child: MenuItemButton(
-              leadingIcon: Icon(
-                value == code ? Icons.check_rounded : null,
-                size: 18,
-              ),
-              onPressed: () {
-                if (value != code) {
-                  context.read<LocaleBloc>().add(LocaleEvent.set(value));
-                }
-              },
+          MenuItemButton(
+            leadingIcon: Icon(
+              value == code ? Icons.check_rounded : null,
+              size: 18,
+            ),
+            onPressed: () {
+              if (value != code) {
+                context.read<LocaleBloc>().add(LocaleEvent.set(value));
+              }
+            },
+            // KA2: inside, or the flags never reach the item's node. Flutter's
+            // menu item has no button flag, and macOS shows it as text.
+            child: Semantics(
+              button: true,
+              selected: value == code,
               child: Text(name),
             ),
           ),

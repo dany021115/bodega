@@ -14,7 +14,7 @@ String runtimeKindText(AppL10n l10n, RuntimeKind kind) => switch (kind) {
   RuntimeKind.mach9 => l10n.engineNative,
 };
 
-/// A bottle's engine as the value of its fact in the bottle's panel.
+/// A bottle's engine fact in the bottle's panel, whole: "Rosetta engine".
 String runtimeChipText(AppL10n l10n, RuntimeKind kind) => switch (kind) {
   RuntimeKind.bodega => l10n.engineRosettaChip,
   RuntimeKind.mach9 => l10n.engineNativeChip,

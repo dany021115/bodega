@@ -1,3 +1,4 @@
+import 'package:bodega/app/shared/widgets/tap_target.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -46,31 +47,30 @@ class SideBarItem extends StatelessWidget {
       ],
     );
 
-    return Semantics(
-      button: true,
-      selected: selected,
+    // KA3: named once; the compact bar shows no text, so it gets a tooltip.
+    return TapTarget(
       label: label,
-      child: Tooltip(
-        message: expanded ? '' : label,
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: AppRadius.smBorder,
-          child: Ink(
-            decoration: BoxDecoration(
-              color: selected ? colors.primary : null,
-              borderRadius: AppRadius.smBorder,
-            ),
-            child: InkWell(
-              borderRadius: AppRadius.smBorder,
-              onTap: onTap,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  // The compact bar only fits an icon and a small padding.
-                  horizontal: expanded ? AppSpacing.md : AppSpacing.sm,
-                  vertical: 7,
-                ),
-                child: content,
+      selected: selected,
+      onTap: onTap,
+      tooltip: !expanded,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: AppRadius.smBorder,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: selected ? colors.primary : null,
+            borderRadius: AppRadius.smBorder,
+          ),
+          child: InkWell(
+            borderRadius: AppRadius.smBorder,
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                // The compact bar only fits an icon and a small padding.
+                horizontal: expanded ? AppSpacing.md : AppSpacing.sm,
+                vertical: 7,
               ),
+              child: content,
             ),
           ),
         ),

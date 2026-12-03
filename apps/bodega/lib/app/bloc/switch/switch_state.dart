@@ -12,9 +12,13 @@ sealed class SwitchNotice with _$SwitchNotice {
   const factory SwitchNotice.exited(String title, int code) =
       SwitchExitedNotice;
 
-  /// [count] keys files were copied where [emulator] reads them.
-  const factory SwitchNotice.keysAdded(String emulator, int count) =
-      SwitchKeysAddedNotice;
+  /// [count] keys files were copied where [emulator] reads them, and the
+  /// files they replaced were kept under the names in [kept] (KB2).
+  const factory SwitchNotice.keysAdded(
+    String emulator,
+    int count,
+    List<String> kept,
+  ) = SwitchKeysAddedNotice;
 
   /// [emulator] opened its own firmware installer: the user confirms there.
   const factory SwitchNotice.firmwareOpened(String emulator) =
@@ -34,6 +38,11 @@ abstract class SwitchState with _$SwitchState {
     /// until a read gives them. A read that fails keeps the last one.
     SwitchStatus? status,
     @Default([]) List<SwitchGame> games,
+
+    /// A folder Bodega found that holds a `prod.keys`, while the keys are
+    /// missing: the page offers it, and the user's click copies it
+    /// (switch-setup SS6). Null otherwise.
+    String? keysFolder,
 
     /// The games that run: each one's path, and the log of its run.
     @Default({}) Map<String, String> running,

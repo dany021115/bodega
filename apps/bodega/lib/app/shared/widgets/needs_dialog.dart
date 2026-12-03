@@ -80,8 +80,9 @@ class _NeedsDialogState extends State<NeedsDialog> {
           if (need != null)
             StatusChip(
               label: l10n.needOf(need),
+              // F-29: advice in the accent colour; green is for what is done.
               color: need == Need.recommended
-                  ? AppColor.statusTested
+                  ? Theme.of(context).colorScheme.primary
                   : AppColor.statusUntested,
             ),
           Text(reason, style: styles.caption),

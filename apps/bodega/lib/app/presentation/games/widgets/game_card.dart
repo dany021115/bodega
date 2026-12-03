@@ -28,47 +28,52 @@ class GameCard extends StatelessWidget {
             semanticLabel: game.antiCheat.join(', '),
           );
 
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        borderRadius: AppRadius.xsBorder,
-        onTap: () => RouterManager.go(
-          AppRoute.gameDetail,
-          params: {'id': game.id},
-          context: context,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: 7,
+    // KA3: a button, read as its title and chips together.
+    return Semantics(
+      button: true,
+      container: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: AppRadius.xsBorder,
+          onTap: () => RouterManager.go(
+            AppRoute.gameDetail,
+            params: {'id': game.id},
+            context: context,
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // One line where its chips fit; under the title otherwise.
-              final wide = constraints.maxWidth >= 560;
-              final head = Row(
-                children: [
-                  Expanded(child: title),
-                  if (shield != null) ...[
-                    const SizedBox(width: AppSpacing.sm),
-                    shield,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: 7,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // One line where its chips fit; under the title otherwise.
+                final wide = constraints.maxWidth >= 560;
+                final head = Row(
+                  children: [
+                    Expanded(child: title),
+                    if (shield != null) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      shield,
+                    ],
+                    if (wide) ...[
+                      const SizedBox(width: AppSpacing.md),
+                      GameChips(game: game),
+                    ],
                   ],
-                  if (wide) ...[
-                    const SizedBox(width: AppSpacing.md),
+                );
+                if (wide) return head;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    head,
+                    const SizedBox(height: AppSpacing.xs),
                     GameChips(game: game),
                   ],
-                ],
-              );
-              if (wide) return head;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  head,
-                  const SizedBox(height: AppSpacing.xs),
-                  GameChips(game: game),
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

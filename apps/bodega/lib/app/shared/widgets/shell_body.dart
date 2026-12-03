@@ -6,6 +6,8 @@ import 'package:bodega/app/bloc/backends/backends_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/switch/switch_bloc.dart';
 import 'package:bodega/app/bloc/update/update_bloc.dart';
+import 'package:bodega/app/presentation/bottles/new_bottle_dialog.dart';
+import 'package:bodega/app/router.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/text/hint_text.dart';
 import 'package:bodega/app/shared/text/switch_text.dart';
@@ -13,9 +15,12 @@ import 'package:bodega/app/shared/widgets/install_panel.dart';
 import 'package:bodega/app/shared/widgets/needs_dialog.dart';
 import 'package:bodega/app/shared/widgets/update_dialog.dart';
 import 'package:bodega/device/helpers/app_toast.dart';
+import 'package:bodega/device/router/manager.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// The section, the installation panel, and what the global blocs announce.
 class ShellBody extends StatefulWidget {
@@ -27,10 +32,37 @@ class ShellBody extends StatefulWidget {
   State<ShellBody> createState() => _ShellBodyState();
 }
 
+/// F-17: where the Mac's menu bar sends Settings, New Bottle and Help
+/// (`macos/Runner/AppDelegate.swift`).
+const menuChannel = MethodChannel('bodega/menu');
+
+/// Bodega Help: the README, which says what Bodega does and how to start.
+final helpPage = Uri.parse('https://github.com/dany021115/bodega#readme');
+
 class _ShellBodyState extends State<ShellBody> {
+  Future<void> _onMenu(MethodCall call) async {
+    // Over a dialog the menu does nothing, as the dialog is what is asked.
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    switch (call.method) {
+      case 'settings':
+        RouterManager.go(AppRoute.backends, context: context);
+      case 'newBottle':
+        await showNewBottleDialog(context);
+      case 'help':
+        await launchUrl(helpPage);
+    }
+  }
+
+  @override
+  void dispose() {
+    menuChannel.setMethodCallHandler(null);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    menuChannel.setMethodCallHandler(_onMenu);
     // A3: a check that ended before the shell showed, as on the setup page,
     // opens its dialog now: the listener below sees only what comes after.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -42,11 +74,8 @@ class _ShellBodyState extends State<ShellBody> {
     });
   }
 
-  static Future<void> _showUpdate(BuildContext context) => showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => const UpdateDialog(),
-  );
+  static Future<void> _showUpdate(BuildContext context) =>
+      showDialog<void>(context: context, builder: (_) => const UpdateDialog());
 
   @override
   Widget build(BuildContext context) {

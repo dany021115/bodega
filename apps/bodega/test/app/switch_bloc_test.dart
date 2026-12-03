@@ -109,6 +109,7 @@ void main() {
     when(() => repository.running()).thenAnswer((_) async => const []);
     when(() => repository.open(any())).thenAnswer((_) async => right(_log));
     when(() => repository.waitRun(_log)).thenAnswer((_) => runEnd.future);
+    when(() => repository.findKeys()).thenAnswer((_) async => right(null));
   });
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -119,6 +120,169 @@ void main() {
     await settle();
     return bloc;
   }
+
+  group('the keys found in Downloads (switch-setup SS6)', () {
+    test('a load looks for them only while they are missing', () async {
+      when(() => repository.findKeys())
+          .thenAnswer((_) async => right('/d/keys'));
+      final bloc = await loaded();
+      expect(bloc.state.keysFolder, isNull);
+      verifyNever(() => repository.findKeys());
+
+      when(() => repository.status()).thenAnswer((_) async => right(_picked));
+      bloc.add(const SwitchEvent.load());
+      await settle();
+      expect(bloc.state.keysFolder, '/d/keys');
+      await bloc.close();
+    });
+
+    test('a failed look is nothing found, and no error', () async {
+      when(() => repository.status()).thenAnswer((_) async => right(_picked));
+      when(
+        () => repository.findKeys(),
+      ).thenAnswer((_) async => left(const AppError.unknown(detail: 'DETAIL')));
+      final bloc = await loaded();
+      expect(bloc.state.keysFolder, isNull);
+      expect(bloc.state.error, isNull);
+      await bloc.close();
+    });
+
+    blocTest<SwitchBloc, SwitchState>(
+      'copying the folder found clears it',
+      build: () {
+        when(() => repository.installKeys(['/d/keys'])).thenAnswer(
+          (_) async => right((copied: ['prod.keys'], kept: <String>[])),
+        );
+        return SwitchBloc(repository);
+      },
+      seed: () => const SwitchState(
+        isLoading: false,
+        status: _picked,
+        keysFolder: '/d/keys',
+      ),
+      act: (bloc) => bloc.add(const SwitchEvent.installKeys(['/d/keys'])),
+      expect: () => [
+        const SwitchState(
+          isLoading: false,
+          status: _status,
+          notice: SwitchNotice.keysAdded('Ryubing', 1, []),
+          noticeId: 1,
+        ),
+      ],
+    );
+  });
+
+  group('the poll (switch-setup SS7)', () {
+    blocTest<SwitchBloc, SwitchState>(
+      'with no emulator, it reads the status alone, and the keys while they '
+      'are missing',
+      build: () {
+        when(() => repository.status()).thenAnswer((_) async => right(_picked));
+        when(() => repository.findKeys())
+            .thenAnswer((_) async => right('/d/keys'));
+        return SwitchBloc(repository);
+      },
+      seed: () => const SwitchState(isLoading: false, status: _missing),
+      act: (bloc) => bloc.add(const SwitchEvent.poll()),
+      expect: () => [
+        const SwitchState(
+          isLoading: false,
+          status: _picked,
+          keysFolder: '/d/keys',
+        ),
+      ],
+      verify: (_) {
+        verify(() => repository.status()).called(1);
+        verifyNever(() => repository.games());
+        verifyNever(() => repository.running());
+      },
+    );
+
+    blocTest<SwitchBloc, SwitchState>(
+      'with the emulator found and the keys missing, it only looks for the '
+      'keys: no status read, so no tool runs',
+      build: () {
+        when(() => repository.findKeys())
+            .thenAnswer((_) async => right('/d/keys'));
+        return SwitchBloc(repository);
+      },
+      seed: () => const SwitchState(isLoading: false, status: _picked),
+      act: (bloc) => bloc.add(const SwitchEvent.poll()),
+      expect: () => [
+        const SwitchState(
+          isLoading: false,
+          status: _picked,
+          keysFolder: '/d/keys',
+        ),
+      ],
+      verify: (_) {
+        verifyNever(() => repository.status());
+        verify(() => repository.findKeys()).called(1);
+      },
+    );
+
+    for (final (name, status) in [
+      ('everything found', _status),
+      ('only the firmware missing', _status.copyWith(firmware: false)),
+      ('no status yet', null),
+    ]) {
+      blocTest<SwitchBloc, SwitchState>(
+        'with $name, it asks nothing',
+        build: () => SwitchBloc(repository),
+        seed: () => SwitchState(isLoading: false, status: status),
+        act: (bloc) => bloc.add(const SwitchEvent.poll()),
+        expect: () => const <SwitchState>[],
+        verify: (_) {
+          verifyNever(() => repository.status());
+          verifyNever(() => repository.findKeys());
+        },
+      );
+    }
+
+    blocTest<SwitchBloc, SwitchState>(
+      'a failed read leaves the state as it was, error included',
+      build: () {
+        when(() => repository.status()).thenAnswer(
+          (_) async => left(const AppError.unknown(detail: 'DETAIL')),
+        );
+        return SwitchBloc(repository);
+      },
+      seed: () => const SwitchState(isLoading: false, status: _missing),
+      act: (bloc) => bloc.add(const SwitchEvent.poll()),
+      expect: () => const <SwitchState>[],
+    );
+
+    blocTest<SwitchBloc, SwitchState>(
+      'a failed look for the keys keeps the folder found before',
+      build: () {
+        when(() => repository.findKeys()).thenAnswer(
+          (_) async => left(const AppError.unknown(detail: 'DETAIL')),
+        );
+        return SwitchBloc(repository);
+      },
+      seed: () => const SwitchState(
+        isLoading: false,
+        status: _picked,
+        keysFolder: '/d/keys',
+      ),
+      act: (bloc) => bloc.add(const SwitchEvent.poll()),
+      expect: () => const <SwitchState>[],
+    );
+
+    test('a poll that arrives while another runs is dropped', () async {
+      final answer = Completer<Either<AppError, SwitchStatus>>();
+      when(() => repository.status()).thenAnswer((_) => answer.future);
+      final bloc = SwitchBloc(repository)
+        ..emit(const SwitchState(isLoading: false, status: _missing))
+        ..add(const SwitchEvent.poll())
+        ..add(const SwitchEvent.poll());
+      await settle();
+      answer.complete(right(_status));
+      await settle();
+      verify(() => repository.status()).called(1);
+      await bloc.close();
+    });
+  });
 
   group('the load (SA9)', () {
     test('reads the status, the games and the runs, and follows each run '
@@ -629,10 +793,15 @@ void main() {
 
     blocTest<SwitchBloc, SwitchState>(
       'keys the user picked are copied, the status is read again, and a '
-      'notice counts them',
+      'notice counts them and names the backups (KB2)',
       build: () {
         when(() => repository.installKeys(['/k/prod.keys', '/k/title.keys']))
-            .thenAnswer((_) async => right(['prod.keys', 'title.keys']));
+            .thenAnswer(
+              (_) async => right((
+                copied: ['prod.keys', 'title.keys'],
+                kept: ['prod.keys.20261203-090507.bak'],
+              )),
+            );
         when(() => repository.status()).thenAnswer((_) async => right(_status));
         return SwitchBloc(repository);
       },
@@ -644,7 +813,9 @@ void main() {
         const SwitchState(
           isLoading: false,
           status: _status,
-          notice: SwitchNotice.keysAdded('Ryubing', 2),
+          notice: SwitchNotice.keysAdded('Ryubing', 2, [
+            'prod.keys.20261203-090507.bak',
+          ]),
           noticeId: 1,
         ),
       ],

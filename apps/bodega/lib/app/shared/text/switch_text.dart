@@ -16,10 +16,10 @@ String switchNoticeText(AppL10n l10n, SwitchNotice notice) => switch (notice) {
     title,
     code,
   ),
-  SwitchKeysAddedNotice(:final emulator, :final count) => l10n.switchKeysAdded(
-    emulator,
-    count,
-  ),
+  SwitchKeysAddedNotice(:final emulator, :final count, :final kept) => [
+    l10n.switchKeysAdded(emulator, count),
+    if (kept.isNotEmpty) l10n.switchKeysKept(kept.length, kept.join(', ')),
+  ].join('\n'),
   SwitchFirmwareOpenedNotice(:final emulator) => l10n.switchFirmwareOpened(
     emulator,
   ),

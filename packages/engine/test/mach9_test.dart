@@ -1499,6 +1499,143 @@ void installTests(({String tmp, String home}) Function() paths) {
     });
   });
 
+  group('EM1–EM4 moving a bottle back to Rosetta', () {
+    /// A Native bottle with Steam from the catalog, a user's save, Native
+    /// options, and what the user edited and took off the library.
+    String native(String name) {
+      fakeCurrent(home);
+      mach9Runtime();
+      final dir = mach9Bottle(
+        home,
+        name,
+        jsonEncode({
+          'backend': 'wine',
+          'programs': {
+            'g.exe': {'backend': 'mtld3d'},
+            'steam.exe': {'backend': 'dxmt', 'hud': true},
+          },
+          'env': {'A': '1'},
+          'verdicts': {'program files (x86)/steam/steam.exe': 'works'},
+          'native': {
+            'program files (x86)/steam/steam.exe': ['noForceNx'],
+          },
+        }),
+      );
+      final c = '$dir/prefix/drive_c';
+      File('$c/windows/system32/old.dll').createSync(recursive: true);
+      File('$c/Program Files (x86)/Steam/steam.exe')
+          .createSync(recursive: true);
+      File('$c/users/$hostUser/AppData/Roaming/Game/save.dat')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('level 9');
+      addApp(home, name, 'Steam', 'Program Files (x86)/Steam/steam.exe');
+      // As a catalog install registers it.
+      final apps = File('$dir/apps.json');
+      apps.writeAsStringSync(
+        apps.readAsStringSync().replaceFirst('"custom"', '"steam"'),
+      );
+      final key = bottleApps(home, name).single.key;
+      editApp(home, name, key, title: 'My Steam');
+      setInLibrary(home, name, key, false);
+      return dir;
+    }
+
+    test('the bottle keeps its name on Rosetta, with its files, apps and '
+        'the settings that fit (EM1, EM2)', () async {
+      final dir = native('Games');
+      Directory('$home/backends/dxmt/wine').createSync(recursive: true);
+      final apps = File('$dir/apps.json').readAsStringSync();
+      final steps = <NativeMoveStep>[];
+      await moveBottle(
+        home,
+        'Games',
+        to: RuntimeKind.bodega,
+        onStep: steps.add,
+      );
+      expect(steps, NativeMoveStep.values);
+      expect(bottleRuntime(home, 'Games'), RuntimeKind.bodega);
+      final c = '$dir/prefix/drive_c';
+      expect(
+        File('$c/users/$hostUser/AppData/Roaming/Game/save.dat')
+            .readAsStringSync(),
+        'level 9',
+      );
+      expect(File('$c/windows/system32/old.dll').existsSync(), isFalse);
+      // apps.json moves whole: the edit, and the app off the library.
+      expect(File('$dir/apps.json').readAsStringSync(), apps);
+      final settings = bottleSettings(home, 'Games');
+      expect(settings.backend, 'wine');
+      expect(settings.programs['g.exe']?.backend, isNull);
+      expect(settings.programs['steam.exe']?.backend, 'dxmt');
+      expect(settings.programs['steam.exe']?.hud, isTrue);
+      expect(settings.env, {'A': '1'});
+      expect(settings.verdicts, {
+        'program files (x86)/steam/steam.exe': 'works',
+      });
+      // Steam from the catalog: its bottle-level sync, as on a fresh install.
+      expect(settings.sync, 'none');
+      // Mach9's default retina takes a new bottle's, auto on both engines.
+      expect(settings.retina, 'auto');
+      expect(settings.native, {
+        'program files (x86)/steam/steam.exe': ['noForceNx'],
+      });
+      expect(Directory('$home/bottles').listSync(), hasLength(1));
+    });
+
+    test('Native options survive Native → Rosetta → Native, and a layer '
+        'that is not installed falls to auto (EM2)', () async {
+      native('Games');
+      await moveBottle(home, 'Games', to: RuntimeKind.bodega);
+      expect(
+        bottleSettings(home, 'Games').programs['steam.exe']?.backend,
+        isNull,
+      );
+      await moveBottle(home, 'Games', to: RuntimeKind.mach9);
+      final settings = bottleSettings(home, 'Games');
+      expect(bottleRuntime(home, 'Games'), RuntimeKind.mach9);
+      expect(settings.native, {
+        'program files (x86)/steam/steam.exe': ['noForceNx'],
+      });
+      expect(settings.sync, 'msync');
+    });
+
+    test('a failed copy leaves the Native bottle as it was, with no '
+        'temporary bottle (EM1)', () async {
+      final dir = native('Games');
+      final before = File('$dir/settings.json').readAsStringSync();
+      hostPlatform = const _NoCopyMac();
+      await expectLater(
+        moveBottle(home, 'Games', to: RuntimeKind.bodega),
+        throwsA(isA<ProcessFailed>()),
+      );
+      expect(bottleRuntime(home, 'Games'), RuntimeKind.mach9);
+      expect(File('$dir/settings.json').readAsStringSync(), before);
+      expect(Directory('$home/bottles').listSync(), hasLength(1));
+    });
+
+    test('a bottle already on Rosetta is refused', () async {
+      native('Games');
+      await moveBottle(home, 'Games', to: RuntimeKind.bodega);
+      await expectLater(
+        moveBottle(home, 'Games', to: RuntimeKind.bodega),
+        throwsA(isA<BadChoice>().having((e) => e.value, 'value', 'bodega')),
+      );
+    });
+
+    test('rosetta-move prints its steps (EM4)', () async {
+      native('Games');
+      final out = StringBuffer();
+      expect(await runtimeVerb(['rosetta-move', 'Games'], out)!(home), 0);
+      expect(
+        '$out',
+        'Making the Rosetta engine bottle\n'
+            'Copying programs, files and settings\n'
+            'Deleting the Native bottle\n'
+            'Games runs on the Rosetta engine now\n',
+      );
+    });
+  });
+
   group('MB9 the catalog on Mach9', () {
     CatalogEntry entry(String backend) {
       final setup = File('$tmp/x-setup.exe')

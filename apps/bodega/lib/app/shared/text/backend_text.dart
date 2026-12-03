@@ -15,6 +15,28 @@ String? backendDescriptionText(AppL10n l10n, String backend) =>
       _ => null,
     };
 
+/// PW4: what a backend [code] does, in plain words, or null for a code this
+/// table does not know.
+String? backendPlainText(AppL10n l10n, String code) => switch (code) {
+  'wine' => l10n.backendPlainWine,
+  'dxmt' => l10n.backendPlainDxmt,
+  'dxvk' => l10n.backendPlainDxvk,
+  'dxvk9' => l10n.backendPlainDxvk9,
+  'd3dmetal' => l10n.backendPlainD3dmetal,
+  'mtld3d' => l10n.backendPlainMtld3d,
+  _ => null,
+};
+
+/// A backend as pickers and chips show it (PW4): `dxmt · DirectX 10–11 on
+/// Metal`, the code alone when it has no plain name, and Automatic for
+/// `auto`.
+String backendLabelText(AppL10n l10n, String code) => code == 'auto'
+    ? l10n.bottleGraphicsAuto
+    : switch (backendPlainText(l10n, code)) {
+        final plain? => '$code · $plain',
+        null => code,
+      };
+
 /// What a backend is for, on its card after "Used for" (G3). One case per
 /// role and no default, so a role added to [BackendRole] fails the build here
 /// until it has its words.

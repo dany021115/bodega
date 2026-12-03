@@ -20,6 +20,10 @@ abstract class AppUpdate with _$AppUpdate {
     String? installer,
     String? sums,
 
+    /// The signature of [sums] by Bodega's release key (SU2), or null when the
+    /// release has none.
+    String? signature,
+
     /// How to update by hand, for Linux packages.
     @Default('') String command,
   }) = _AppUpdate;

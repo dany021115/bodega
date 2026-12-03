@@ -233,13 +233,15 @@ class BottleRepositoryImpl implements BottleRepository {
       });
 
   @override
-  Future<Either<AppError, List<String>>> moveToNative(
+  Future<Either<AppError, List<String>>> moveTo(
     String name,
+    RuntimeKind to,
     void Function(NativeMoveStep step) onStep,
   ) => repositoryCall(
-    () => engine.moveToNative(
+    () => engine.moveBottle(
       _home.path,
       name,
+      to: engine.RuntimeKind.values.byName(to.name),
       onStep: (step) => onStep(NativeMoveStep.values.byName(step.name)),
     ),
   );

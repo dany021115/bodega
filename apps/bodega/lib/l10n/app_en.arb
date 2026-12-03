@@ -195,7 +195,7 @@
   },
   "libraryCount": "{apps, plural, =1{1 app} other{{apps} apps}} in {bottles, plural, =1{1 bottle} other{{bottles} bottles}}",
   "@libraryCount": {
-    "description": "Under the library title: how many apps it shows, and in how many bottles they are.",
+    "description": "Under the library title: how many apps it shows, and in how many bottles they are; when a search matches none, how many the library holds (F-23).",
     "placeholders": {
       "apps": {
         "type": "int",
@@ -667,6 +667,28 @@
       }
     }
   },
+  "gamesPlayTitle": "Play",
+  "@gamesPlayTitle": {
+    "description": "Title of the section of a game's page that leads to playing it: the user's bottles that have it, and a new bottle (F-12)."
+  },
+  "gamesPlayHint": "Install it in a bottle, with Steam or its own installer: Bodega makes the changes on this page each time it starts the game.",
+  "@gamesPlayHint": {
+    "description": "Under gamesPlayTitle on a game's page: how a game gets played. The changes are the page's own section, gamesChangesTitle."
+  },
+  "gamesPlayOpen": "Open {bottle}",
+  "@gamesPlayOpen": {
+    "description": "Button on a game's page: opens one of the user's bottles that has the game.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "steam"
+      }
+    }
+  },
+  "gamesNewBottle": "New bottle…",
+  "@gamesNewBottle": {
+    "description": "Button on a game's page: opens the new bottle dialog, to install the game in it."
+  },
   "catalogNewBottle": "New bottle",
   "@catalogNewBottle": {
     "description": "Option of the bottle dropdown on a catalog app's page: a new bottle of its own, named after the app."
@@ -725,9 +747,9 @@
   "@addAppTabFile": {
     "description": "Tab of the add-app dialog that adds a program from an .exe file."
   },
-  "addAppTabOthers": "Others",
+  "addAppTabOthers": "Popular",
   "@addAppTabOthers": {
-    "description": "Tab of the add-app dialog that lists the catalog's apps, to install one of them."
+    "description": "Tab of the add-app dialog that lists the catalog's apps, to install one of them: the popular apps bottleEmptyMessage speaks of (F-13)."
   },
   "addAppCatalogEmpty": "The catalog is empty.",
   "@addAppCatalogEmpty": {
@@ -1189,13 +1211,27 @@
   "@bottleLogRunning": {
     "description": "Under a log's name in the bottle's panel: the program that writes the log is still running."
   },
-  "bottleLogExited": "Exited with code {code}",
+  "bottleLogExited": "{code, plural, =0{Ended normally} other{Ended with error code {code}}}",
   "@bottleLogExited": {
-    "description": "Under a log's name in the bottle's panel: the exit code of the program that wrote the log.",
+    "description": "Under a log's name in the bottle's panel: how the program that wrote the log ended, from its exit code; 0 is a normal end (F-27).",
     "placeholders": {
       "code": {
         "type": "int",
         "example": "1"
+      }
+    }
+  },
+  "bottleLogTitle": "{program} · {when}",
+  "@bottleLogTitle": {
+    "description": "A log in the bottle's panel, and the title of its window: the program that wrote it and when, in local time (F-27).",
+    "placeholders": {
+      "program": {
+        "type": "String",
+        "example": "wineboot"
+      },
+      "when": {
+        "type": "String",
+        "example": "Dec 2, 15:47"
       }
     }
   },
@@ -1245,10 +1281,6 @@
   "@newBottleTitle": {
     "description": "Title of the dialog that creates a bottle. navNewBottle is the button that opens it."
   },
-  "newBottleSubtitle": "It's where your apps and games are installed.",
-  "@newBottleSubtitle": {
-    "description": "Under the title of the new-bottle dialog: what a bottle is."
-  },
   "newBottleCreating": "Creating the bottle…",
   "@newBottleCreating": {
     "description": "Shown in the new-bottle dialog, with a spinner, while the bottle is made."
@@ -1272,6 +1304,10 @@
   "runOptionsTitle": "Run with options",
   "@runOptionsTitle": {
     "description": "Title of the dialog that runs a program of a bottle with arguments, variables and a graphics backend of its own. bottleRunWithOptions is what opens it."
+  },
+  "editAppArgsHint": "e.g. -windowed",
+  "@editAppArgsHint": {
+    "description": "Hint of the empty arguments field of the edit-app dialog: an example of an argument, not a value (F-26). -windowed stays as it is."
   },
   "runOptionsArgs": "Arguments",
   "@runOptionsArgs": {
@@ -1822,6 +1858,30 @@
         "example": "Bodega-1.5.0-macos-arm64.dmg"
       }
     }
+  },
+  "errUpdateNoSignature": "The release has no signature for {file}, so Bodega can't tell who built it and won't install it. Download it from its release page.",
+  "@errUpdateNoSignature": {
+    "description": "Error, in the update dialog: the release has no signature of its checksums, so Bodega does not install it (SU2). file is the checksums file's name.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "SHA256SUMS-macos.sig"
+      }
+    }
+  },
+  "errUpdateBadSignature": "{file} isn't signed with Bodega's release key, so Bodega won't install it. Download it from its release page.",
+  "@errUpdateBadSignature": {
+    "description": "Error, in the update dialog: the checksums of the release are not signed with Bodega's own release key, so Bodega does not install it (SU2). file is the checksums file's name.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "SHA256SUMS-macos"
+      }
+    }
+  },
+  "errUpdateNoOpenssl": "Bodega needs openssl to check the update's signature. Install openssl, or download the update from its release page.",
+  "@errUpdateNoOpenssl": {
+    "description": "Error, in the update dialog on Linux: openssl, which checks the release's signature, is not installed (SU2). openssl is a program's name, kept as it is."
   },
   "errUpdateNotWritable": "Bodega can't write to {folder}. Update by hand from the release page.",
   "@errUpdateNotWritable": {
@@ -2502,14 +2562,10 @@
       }
     }
   },
-  "switchAfterDownload": "After you download {name}, put {app} in Applications, then click Check again.",
+  "switchAfterDownload": "Open the file you downloaded and put {app} in Applications: Bodega sees it by itself.",
   "@switchAfterDownload": {
-    "description": "Line under the buttons of the status panel on the Switch page, shown with switchDownloadEmulator while the emulator is not found: what to do once it is downloaded. name is the emulator, a brand kept as it is; app is the file name of its app, kept as it is; Applications is the Mac's folder, named as the Finder names it; Check again is the button beside it (commonCheckAgain): use its translation.",
+    "description": "Line under the buttons of the status panel on the Switch page, shown with switchDownloadEmulator while the emulator is not found: what to do once it is downloaded, which Bodega then sees by itself. app is the file name of its app, kept as it is; Applications is the Mac's folder, named as the Finder names it.",
     "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Ryubing"
-      },
       "app": {
         "type": "String",
         "example": "Ryujinx.app"
@@ -2548,15 +2604,87 @@
   "@switchAddKeys": {
     "description": "Button in the status panel on the Switch page, shown while the emulator has no keys: it opens a file picker for the user's own keys files (.keys), which Bodega copies where the emulator reads them. 'keys' is the word Switch users use; keep it as it is if the language has no better one. Never say where or how to get them."
   },
-  "switchKeysHelp": "{name} needs the keys of your own Switch (prod.keys). Click Add keys… and pick them: Bodega puts them where {name} reads them.",
+  "switchKeysHelp": "{name} needs the keys of your own Switch (prod.keys). Put them in Downloads and Bodega finds them, or click Add keys… and pick them: Bodega puts them where {name} reads them.",
   "@switchKeysHelp": {
-    "description": "Line under the buttons of the status panel on the Switch page, shown while the emulator has no keys. name is the emulator, a brand kept as it is; prod.keys is the file's name, kept as it is; Add keys… is the button beside it (switchAddKeys): use its translation. Say only that they come from the user's own console and what Bodega does, never where or how to get them.",
+    "description": "Line under the buttons of the status panel on the Switch page, shown while the emulator has no keys and Bodega found none. name is the emulator, a brand kept as it is; prod.keys is the file's name, kept as it is; Downloads is the Mac's folder, named as the Finder names it; Add keys… is the button beside it (switchAddKeys): use its translation. Say only that they come from the user's own console and what Bodega does, never where or how to get them.",
     "placeholders": {
       "name": {
         "type": "String",
         "example": "Ryubing"
       }
     }
+  },
+  "switchSetupTitle": "Set up Switch",
+  "@switchSetupTitle": {
+    "description": "Title of the setup checklist in the status panel of the Switch page, shown while something is missing. Switch is the console's name, kept as it is."
+  },
+  "switchStepEmulator": "Install {name}",
+  "@switchStepEmulator": {
+    "description": "First step of the setup checklist on the Switch page. name is the emulator, a brand kept as it is.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Ryubing"
+      }
+    }
+  },
+  "switchStepKeys": "Add the keys",
+  "@switchStepKeys": {
+    "description": "Second step of the setup checklist on the Switch page: the keys of the user's own console. Say only that, never where or how to get them."
+  },
+  "switchStepFirmware": "Install the firmware",
+  "@switchStepFirmware": {
+    "description": "Third step of the setup checklist on the Switch page: the firmware of the user's own console. Say only that, never where or how to get it."
+  },
+  "switchStepGames": "Add your games",
+  "@switchStepGames": {
+    "description": "Last step of the setup checklist on the Switch page."
+  },
+  "switchStepState": "{step}: {state, select, done{done} current{to do now} other{waiting}}",
+  "@switchStepState": {
+    "description": "What a screen reader says of a step of the setup checklist on the Switch page. step is the step's title (switchStepEmulator, switchStepKeys and the others); state is done, current (the step to do now) or other (a later one). Keep the select's keys as they are.",
+    "placeholders": {
+      "step": {
+        "type": "String",
+        "example": "Add the keys"
+      },
+      "state": {
+        "type": "String",
+        "example": "current"
+      }
+    }
+  },
+  "switchKeysFound": "Bodega found prod.keys in {folder}.",
+  "@switchKeysFound": {
+    "description": "Line of the keys step on the Switch page, when Bodega found a file named prod.keys in Downloads or in a folder inside it. prod.keys is the file's name, kept as it is; folder is the folder's path.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "/Users/you/Downloads/Switch"
+      }
+    }
+  },
+  "switchUseFoundKeys": "Use these keys",
+  "@switchUseFoundKeys": {
+    "description": "Button under switchKeysFound on the Switch page: Bodega copies the keys of that folder where the emulator reads them."
+  },
+  "switchGamesHelp": "Add your game files, or a folder that has them.",
+  "@switchGamesHelp": {
+    "description": "Line of the last step of the setup checklist on the Switch page, beside Add games. Say only that, never where or how to get games."
+  },
+  "switchReady": "Ready: {name} has its keys and firmware.",
+  "@switchReady": {
+    "description": "Line that takes the setup checklist's place on the Switch page once the emulator, its keys and its firmware are found and a game is listed. name is the emulator, a brand kept as it is.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Ryubing"
+      }
+    }
+  },
+  "switchNativeNoSteps": "Native games play without these steps.",
+  "@switchNativeNoSteps": {
+    "description": "Line under the setup checklist on the Switch page, while the list holds a native game (an nxnative app): those open without the emulator, the keys or the firmware."
   },
   "switchInstallFirmware": "Install firmware…",
   "@switchInstallFirmware": {
@@ -2591,6 +2719,20 @@
       "count": {
         "type": "int",
         "example": "1"
+      }
+    }
+  },
+  "switchKeysKept": "{count, plural, =1{The keys file that was there is kept as {files}.} other{The keys files that were there are kept as {files}.}}",
+  "@switchKeysKept": {
+    "description": "Second line of the toast after keys were copied, when a file of the same name was already where the emulator reads them: Bodega renamed the old one, as it was, beside it before copying (the user's decision of 2026-12-03). count is how many; files are the new names, comma separated, kept as they are.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "files": {
+        "type": "String",
+        "example": "prod.keys.20261203-090507.bak"
       }
     }
   },
@@ -2754,9 +2896,9 @@
   "@depsFixBlur": {
     "description": "Why Bodega recommends Microsoft's Visual C++ 2008 for the game Blur."
   },
-  "depsFixNfsMostWanted2012": "Stops the stuttering sound: the game's reverb is too heavy under Rosetta.",
+  "depsFixNfsMostWanted2012": "Stops the stuttering sound: the game's reverb is too heavy for its x86 code translated on the Mac.",
   "@depsFixNfsMostWanted2012": {
-    "description": "Why Bodega recommends turning reverb off in Need for Speed: Most Wanted (2012)'s own settings. Rosetta is Apple's translation layer for Intel programs."
+    "description": "Why Bodega recommends turning reverb off in Need for Speed: Most Wanted (2012)'s own settings. True on both engines of the Mac, which both translate the game's x86 code: it names neither (F-28)."
   },
   "depsFixOther": "A known fix for this game.",
   "@depsFixOther": {
@@ -3344,47 +3486,63 @@
   "@engineNativeDescription": {
     "description": "On the native engine's card, under its title: what the engine is for."
   },
-  "engineNativeIncludes": "Includes mtld3d for DirectX 9, DXMT for DirectX 10 and 11, vkd3d-proton for DirectX 12, and wined3d for older games.",
+  "engineNativeIncludes": "It brings its own graphics for DirectX 9 to 12 games, and for older ones.",
   "@engineNativeIncludes": {
-    "description": "On the native engine's card, under its description: the graphics it brings. The names are those of the projects and stay as they are."
+    "description": "On the native engine's card, under its description: that it brings its own graphics layers for every DirectX version, said without their project names (F-15)."
   },
   "engineNativeDock": "Games on this engine show as Mach9 in the Dock.",
   "@engineNativeDock": {
     "description": "Note on the native engine's card: a game in a native bottle shows Mach9's name and icon in the Dock, not Bodega's."
   },
-  "engineSizeDownload": "{download} MB download, {disk} MB on disk",
+  "engineSizeDownload": "{download} download, {disk} on disk",
   "@engineSizeDownload": {
-    "description": "On the native engine's card before it is installed: the size of its download and of its copy on disk, in MB of 10^6 bytes.",
+    "description": "On the native engine's card before it is installed: the size of its download and of its copy on disk, each a sizeMegabytes or sizeGigabytes.",
     "placeholders": {
       "download": {
-        "type": "double",
-        "format": "decimalPatternDigits",
-        "optionalParameters": {
-          "decimalDigits": 0
-        },
-        "example": "200.5"
+        "type": "String",
+        "example": "201 MB"
       },
       "disk": {
-        "type": "double",
-        "format": "decimalPatternDigits",
-        "optionalParameters": {
-          "decimalDigits": 0
-        },
-        "example": "1015"
+        "type": "String",
+        "example": "1.1 GB"
       }
     }
   },
-  "engineSizeFromApp": "No download: Bodega copies the Mach9 app you have. {disk} MB on disk",
+  "engineSizeFromApp": "No download: Bodega copies the Mach9 app you have. {disk} on disk",
   "@engineSizeFromApp": {
-    "description": "On the native engine's card when Mach9.app, at the version Bodega was checked with, is in Applications: installing copies it instead of downloading. disk is the size of the copy, in MB of 10^6 bytes.",
+    "description": "On the native engine's card when Mach9.app, at the version Bodega was checked with, is in Applications: installing copies it instead of downloading. disk is the size of the copy, a sizeMegabytes or sizeGigabytes.",
     "placeholders": {
       "disk": {
+        "type": "String",
+        "example": "1.1 GB"
+      }
+    }
+  },
+  "sizeMegabytes": "{size} MB",
+  "@sizeMegabytes": {
+    "description": "A size under a gigabyte, in MB of 10^6 bytes, as Finder counts.",
+    "placeholders": {
+      "size": {
         "type": "double",
         "format": "decimalPatternDigits",
         "optionalParameters": {
           "decimalDigits": 0
         },
-        "example": "1015"
+        "example": "201"
+      }
+    }
+  },
+  "sizeGigabytes": "{size} GB",
+  "@sizeGigabytes": {
+    "description": "A size of a gigabyte or more, in GB of 10^9 bytes, as Finder counts, with one decimal (F-15).",
+    "placeholders": {
+      "size": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        },
+        "example": "1.1"
       }
     }
   },
@@ -3524,10 +3682,6 @@
   "@newBottleNoteNative": {
     "description": "Note at the bottom of the new-bottle dialog when the native engine is chosen, instead of newBottleNote."
   },
-  "newBottleNativeHint": "A bottle keeps its engine. dxvk and D3DMetal work only with Rosetta.",
-  "@newBottleNativeHint": {
-    "description": "In the new-bottle dialog, under the dropdowns when the engine dropdown shows: the engine cannot be changed later, and which backends need the Rosetta engine."
-  },
   "newBottleInstallingMono": "Installing Wine Mono…",
   "@newBottleInstallingMono": {
     "description": "Shown in the new-bottle dialog, with a spinner, while Wine Mono goes into a new native bottle, after newBottleCreating."
@@ -3542,13 +3696,13 @@
       }
     }
   },
-  "engineNativeChip": "Native",
+  "engineNativeChip": "Native engine",
   "@engineNativeChip": {
-    "description": "The value of a bottle's engine fact in its panel: the native engine, Mach9. Goes with engine (masculine in Spanish)."
+    "description": "A bottle's engine fact in its panel, whole: the native engine, Mach9, with the word engine in the language's own order (F-09)."
   },
-  "engineRosettaChip": "Rosetta",
+  "engineRosettaChip": "Rosetta engine",
   "@engineRosettaChip": {
-    "description": "The value of a bottle's engine fact in its panel: Bodega's own engine, under Rosetta 2. A name, the same in every language."
+    "description": "A bottle's engine fact in its panel, whole: Bodega's own engine, under Rosetta 2, with the word engine in the language's own order (F-09). Rosetta is a name, the same in every language."
   },
   "bottleMonoMissing": "Wine Mono isn't installed in this bottle, so .NET programs, like some game launchers, won't open.",
   "@bottleMonoMissing": {
@@ -3674,9 +3828,9 @@
   "@bottleRetina": {
     "description": "Label of the dropdown in a Native engine bottle's Settings that chooses Wine's retina mode: whether games draw at the display's full pixel density."
   },
-  "bottleRetinaNote": "Follow the display turns it on when the main display is a Retina one, as Mach9 does. It applies from the next launch.",
+  "bottleRetinaNote": "Follow the display turns it on when the main display is a Retina one. It applies from the next launch.",
   "@bottleRetinaNote": {
-    "description": "Line under the retina dropdown of a Native engine bottle. 'Follow the display' is the dropdown's first option (retinaAuto), quoted as the user sees it. Mach9 is the engine's name."
+    "description": "Line under the retina dropdown of a bottle of either engine on the Mac. 'Follow the display' is the dropdown's first option (retinaAuto), quoted as the user sees it."
   },
   "retinaAuto": "Follow the display",
   "@retinaAuto": {
@@ -3829,6 +3983,80 @@
   "bottleMovedReinstall": "{bottle} runs on the Native engine now. Install again in Dependencies: {runtimes}.",
   "@bottleMovedReinstall": {
     "description": "Toast once a bottle has moved to the Native engine and it had runtimes installed, which don't move. runtimes lists them as Bodega names them, joined by commas.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      },
+      "runtimes": {
+        "type": "String",
+        "example": "vcrun2008 x86, dotnet48 all"
+      }
+    }
+  },
+  "bottleMoveToRosetta": "Move to the Rosetta engine…",
+  "@bottleMoveToRosetta": {
+    "description": "Button in a Native engine bottle's panel: moves the bottle back to the Rosetta engine (EM3)."
+  },
+  "bottleMoveToRosettaNote": "Its games run through Rosetta, with more graphics options.",
+  "@bottleMoveToRosettaNote": {
+    "description": "Line above the button that moves a Native engine bottle to the Rosetta engine: why one would."
+  },
+  "bottleMoveTitleRosetta": "Move {bottle} to the Rosetta engine?",
+  "@bottleMoveTitleRosetta": {
+    "description": "Title of the confirmation before a bottle moves to the Rosetta engine.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleMoveMessageRosetta": "Its programs, files and settings go to a new Rosetta engine bottle named {bottle}, and the Native engine one is deleted at the end. Its installed runtimes and its programs' registry don't move: install the runtimes again in Dependencies. If anything fails, the Native engine bottle stays as it is.",
+  "@bottleMoveMessageRosetta": {
+    "description": "Body of the confirmation before a bottle moves to the Rosetta engine: what moves, what is deleted and what is lost.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleMoveArm64": "{count, plural, =1{{apps} needs the Native engine and won't run after the move.} other{{apps} need the Native engine and won't run after the move.}}",
+  "@bottleMoveArm64": {
+    "description": "Last paragraph of the confirmation before a bottle moves to the Rosetta engine, when some of its apps are ARM64 programs. count is how many; apps are their names, joined by commas.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "apps": {
+        "type": "String",
+        "example": "Game Launcher"
+      }
+    }
+  },
+  "moveStepCreatingRosetta": "Making the Rosetta engine bottle…",
+  "@moveStepCreatingRosetta": {
+    "description": "Step of moving a bottle to the Rosetta engine: its new bottle is being made."
+  },
+  "moveStepFinishingRosetta": "Deleting the Native engine bottle…",
+  "@moveStepFinishingRosetta": {
+    "description": "Step of moving a bottle to the Rosetta engine: the old Native engine bottle is being deleted and the new one takes its name."
+  },
+  "bottleMovedRosetta": "{bottle} runs on the Rosetta engine now.",
+  "@bottleMovedRosetta": {
+    "description": "Toast once a bottle has moved to the Rosetta engine.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleMovedReinstallRosetta": "{bottle} runs on the Rosetta engine now. Install again in Dependencies: {runtimes}.",
+  "@bottleMovedReinstallRosetta": {
+    "description": "Toast once a bottle has moved to the Rosetta engine and it had runtimes installed, which don't move. runtimes lists them as Bodega names them, joined by commas.",
     "placeholders": {
       "bottle": {
         "type": "String",
@@ -4025,5 +4253,81 @@
         "example": "autoexec.cfg"
       }
     }
+  },
+  "bottleEmptyAddFirst": "Add the first app",
+  "@bottleEmptyAddFirst": {
+    "description": "The button of an empty bottle's page, which opens Add app. Distinct from the header's Add app, so a screen reader can tell them apart."
+  },
+  "setupChooseEngine": "Choose the engine file…",
+  "@setupChooseEngine": {
+    "description": "Screen-reader name of the setup's button that picks the engine archive; the button itself shows 'Choose file…'."
+  },
+  "setupChooseLibraries": "Choose the libraries file…",
+  "@setupChooseLibraries": {
+    "description": "Screen-reader name of the setup's button that picks the libraries archive; the button itself shows 'Choose file…'."
+  },
+  "discardTitle": "Discard changes?",
+  "@discardTitle": {
+    "description": "Title of the question before a dialog with typed text closes without saving."
+  },
+  "discardBody": "What you typed here is not saved.",
+  "@discardBody": {
+    "description": "Body of the question before a dialog with typed text closes without saving."
+  },
+  "discardConfirm": "Discard",
+  "@discardConfirm": {
+    "description": "Button that closes the dialog and drops what was typed."
+  },
+  "discardKeep": "Keep editing",
+  "@discardKeep": {
+    "description": "Button that goes back to the dialog, with what was typed intact."
+  },
+  "gamesSectionName": "Games in this bottle",
+  "@gamesSectionName": {
+    "description": "What VoiceOver reads for the bottle's Games section header, which shows gamesSectionTitle: the sidebar has a Games control too."
+  },
+  "bottleExplained": "A bottle is a mini Windows for your games: each has its own settings, and you can have several.",
+  "@bottleExplained": {
+    "description": "One plain line on what a bottle is: under the empty library's message, and under the title of the new-bottle dialog (PW1)."
+  },
+  "engineExplained": "The engine runs Windows games on your Mac: Rosetta is Bodega's own, and Native uses less of the processor. You can move a bottle to the other engine later. dxvk and D3DMetal work only with Rosetta.",
+  "@engineExplained": {
+    "description": "In the new-bottle dialog, under the dropdowns when the engine dropdown shows: what the engine is, that a bottle can move to the other one later, and which backends need the Rosetta engine (PW2). dxvk and D3DMetal are names, kept as they are."
+  },
+  "graphicsExplained": "Graphics turns a game's DirectX into what your computer draws with.",
+  "@graphicsExplained": {
+    "description": "One plain line under each graphics picker: the new-bottle dialog, the bottle's settings, the edit-app dialog and the run-with-options dialog (PW3)."
+  },
+  "catalogSyncExplained": "Sync is how Windows programs wait for each other.",
+  "@catalogSyncExplained": {
+    "description": "Under the catalog page's sync line: what sync is (PW3). Sync is the name the line shows, kept as it is."
+  },
+  "bottleSectionAdvanced": "Advanced",
+  "@bottleSectionAdvanced": {
+    "description": "Title of the folded section of a bottle's column that holds its expert settings: AVX, DLSS, Metal 4, async shaders and msync (PW5)."
+  },
+  "backendPlainWine": "Wine's own",
+  "@backendPlainWine": {
+    "description": "Plain name after the backend code wine in pickers and chips, as `wine · Wine's own` (PW4): Wine draws by itself."
+  },
+  "backendPlainDxmt": "DirectX 10–11 on Metal",
+  "@backendPlainDxmt": {
+    "description": "Plain name after the backend code dxmt in pickers and chips (PW4). DirectX and Metal are names."
+  },
+  "backendPlainDxvk": "DirectX on Vulkan",
+  "@backendPlainDxvk": {
+    "description": "Plain name after the backend code dxvk in pickers and chips (PW4): on the Mac DirectX 10 and 11, on Linux 8 to 12. DirectX and Vulkan are names."
+  },
+  "backendPlainDxvk9": "DirectX 9 on Vulkan",
+  "@backendPlainDxvk9": {
+    "description": "Plain name after the backend code dxvk9 in pickers and chips (PW4). DirectX and Vulkan are names."
+  },
+  "backendPlainD3dmetal": "Apple's, DirectX 11–12",
+  "@backendPlainD3dmetal": {
+    "description": "Plain name after the backend code d3dmetal in pickers and chips (PW4): Apple's own translation. DirectX is a name."
+  },
+  "backendPlainMtld3d": "DirectX 9 on Metal",
+  "@backendPlainMtld3d": {
+    "description": "Plain name after the backend code mtld3d in pickers and chips (PW4). DirectX and Metal are names."
   }
 }

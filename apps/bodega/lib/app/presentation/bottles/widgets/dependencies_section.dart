@@ -301,8 +301,9 @@ class _Item extends StatelessWidget {
                 children: [
                   StatusChip(
                     label: l10n.needOf(need),
+                    // F-29: advice in the accent colour; green is for what is done.
                     color: need == Need.recommended
-                        ? AppColor.statusTested
+                        ? Theme.of(context).colorScheme.primary
                         : AppColor.statusUntested,
                   ),
                   Text(reason, style: styles.caption),

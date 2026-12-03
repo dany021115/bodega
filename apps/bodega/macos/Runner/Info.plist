@@ -30,7 +30,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Bodega looks in Downloads for the Game Porting Toolkit you downloaded from Apple, to install D3DMetal.</string>
+	<string>Bodega looks in Downloads for the Game Porting Toolkit you downloaded from Apple, to install D3DMetal, and for your Switch keys (prod.keys), to put them where the emulator reads them.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Games use the local network for LAN matches with other computers in your home.</string>
 	<key>NSMicrophoneUsageDescription</key>

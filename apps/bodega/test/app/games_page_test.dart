@@ -1,6 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bodega/app/bloc/game_detail/game_detail_bloc.dart';
 import 'package:bodega/app/bloc/games/games_bloc.dart';
+import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/presentation/games/game_detail_page.dart';
 import 'package:bodega/app/presentation/games/games_page.dart';
 import 'package:bodega/app/presentation/games/widgets/game_card.dart';
@@ -10,6 +11,7 @@ import 'package:bodega/app/shared/widgets/settings_group.dart';
 import 'package:bodega/device/router/manager.dart';
 import 'package:bodega/device/theme/theme.dart';
 import 'package:bodega/domain/entities/game.dart';
+import 'package:bodega/domain/entities/library_app.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,6 +23,9 @@ import '../support/pump.dart';
 
 class _MockGames extends MockBloc<GamesEvent, GamesState>
     implements GamesBloc {}
+
+class _MockLibrary extends MockBloc<LibraryEvent, LibraryState>
+    implements LibraryBloc {}
 
 class _MockDetail extends MockBloc<GameDetailEvent, GameDetailState>
     implements GameDetailBloc {}
@@ -192,7 +197,11 @@ void main() {
   });
 
   group("a game's page (A3)", () {
-    Future<void> pump(WidgetTester tester, GameConfig game) async {
+    Future<void> pump(
+      WidgetTester tester,
+      GameConfig game, {
+      List<LibraryApp> apps = const [],
+    }) async {
       // Tall enough that the list builds every section.
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(800, 2400);
@@ -203,10 +212,19 @@ void main() {
         const Stream<GameDetailState>.empty(),
         initialState: GameDetailState(isLoading: false, game: game),
       );
+      final library = _MockLibrary();
+      whenListen(
+        library,
+        const Stream<LibraryState>.empty(),
+        initialState: LibraryState(isLoading: false, apps: apps),
+      );
       await tester.pumpWidget(
         wrapApp(
-          BlocProvider<GameDetailBloc>.value(
-            value: bloc,
+          MultiBlocProvider(
+            providers: [
+              BlocProvider<GameDetailBloc>.value(value: bloc),
+              BlocProvider<LibraryBloc>.value(value: library),
+            ],
             child: GameDetailView(id: game.id),
           ),
         ),
@@ -240,6 +258,48 @@ void main() {
       expect(find.text('It stutters.'), findsOneWidget);
       expect(find.text(en.gamesSourceHighball), findsOneWidget);
       expect(find.text(en.gamesSourceOpen), findsOneWidget);
+    });
+
+    // F-12: the page was information only, with no way to play the game.
+    testWidgets('Play leads to the bottles that have it, or to a new one', (
+      tester,
+    ) async {
+      const game = GameConfig(
+        id: 'portal-2',
+        title: 'Portal 2',
+        steam: 620,
+        status: GameStatus.verified,
+      );
+      await pump(
+        tester,
+        game,
+        apps: const [
+          LibraryApp(
+            bottle: 'steam',
+            key: 'steam:620',
+            id: 'steam-game',
+            title: 'Portal 2',
+          ),
+          LibraryApp(
+            bottle: 'other',
+            key: 'steam:400',
+            id: 'steam-game',
+            title: 'Portal',
+          ),
+        ],
+      );
+      expect(find.text(en.gamesPlayTitle), findsOneWidget);
+      expect(find.text(en.gamesPlayOpen('steam')), findsOneWidget);
+      expect(find.text(en.gamesPlayOpen('other')), findsNothing);
+      expect(find.text(en.gamesNewBottle), findsOneWidget);
+
+      await pump(tester, game);
+      expect(find.textContaining('Open '), findsNothing);
+      expect(find.text(en.gamesNewBottle), findsOneWidget);
+
+      // A game its anti-cheat blocks has nowhere to go.
+      await pump(tester, _alpha);
+      expect(find.text(en.gamesPlayTitle), findsNothing);
     });
 
     testWidgets("Bodega's own: a warning, nothing to change, no link", (

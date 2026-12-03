@@ -4,8 +4,10 @@ import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/new_bottle/new_bottle_bloc.dart';
 import 'package:bodega/app/presentation/bottles/widgets/bottle_column.dart';
 import 'package:bodega/app/router.dart';
+import 'package:bodega/app/shared/text/backend_text.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/text/runtime_text.dart';
+import 'package:bodega/app/shared/widgets/bottle_name_field.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
 import 'package:bodega/app/shared/widgets/gradient_button.dart';
@@ -122,16 +124,17 @@ class NewBottleDialog extends StatelessWidget {
                                 style: styles.sectionTitle,
                               ),
                               const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                l10n.newBottleSubtitle,
-                                style: styles.caption,
-                              ),
+                              Text(l10n.bottleExplained, style: styles.caption),
                             ],
                           ),
                         ),
                         IconButton(
                           tooltip: l10n.commonClose,
-                          icon: const Icon(Icons.close_rounded),
+                          // KA2: the tooltip is not the name on macOS.
+                          icon: Icon(
+                            Icons.close_rounded,
+                            semanticLabel: l10n.commonClose,
+                          ),
                           onPressed: busy
                               ? null
                               : () => Navigator.of(context).pop(),
@@ -213,12 +216,8 @@ class NewBottleDialog extends StatelessWidget {
           children: [
             // Room above the label of a focused field, inside the scroll.
             const SizedBox(height: AppSpacing.xs),
-            TextField(
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: l10n.commonName,
-                errorText: _nameError(l10n, state),
-              ),
+            BottleNameField(
+              error: _nameError(l10n, state),
               onChanged: (name) => bloc.add(NewBottleEvent.nameChanged(name)),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -293,9 +292,11 @@ class NewBottleDialog extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(l10n.graphicsExplained, style: styles.caption),
             if (engines) ...[
               const SizedBox(height: AppSpacing.xs),
-              Text(l10n.newBottleNativeHint, style: styles.caption),
+              Text(l10n.engineExplained, style: styles.caption),
             ],
             const SizedBox(height: AppSpacing.lg),
             Container(
@@ -348,6 +349,13 @@ class NewBottleDialog extends StatelessWidget {
   List<DropdownMenuItem<String>> _names(AppL10n l10n, List<String> names) => [
     DropdownMenuItem(value: 'auto', child: Text(l10n.bottleGraphicsAuto)),
     for (final name in names)
-      if (name != 'auto') DropdownMenuItem(value: name, child: Text(name)),
+      if (name != 'auto')
+        DropdownMenuItem(
+          value: name,
+          child: Text(
+            backendLabelText(l10n, name),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
   ];
 }

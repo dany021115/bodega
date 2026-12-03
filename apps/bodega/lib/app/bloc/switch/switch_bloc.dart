@@ -39,6 +39,17 @@ class SwitchBloc extends Bloc<SwitchEvent, SwitchState> {
   /// Games a Stop from Bodega is ending: the code it causes says nothing.
   final Set<String> _stopping = {};
 
+  /// While a poll runs: another one is dropped.
+  bool _polling = false;
+
+  /// SS6: where the keys were found, while [status] says they are missing.
+  /// A failed look gives [kept]: nothing on a load, and what was found
+  /// before on a poll (SS7).
+  Future<String?> _keysFolder(SwitchStatus? status, {String? kept}) async =>
+      status == null || status.keys
+      ? null
+      : (await _repository.findKeys()).getOrElse((_) => kept);
+
   SwitchBloc(this._repository) : super(const SwitchState()) {
     on<SwitchLoadEvent>((event, emit) async {
       _clearError(emit);
@@ -47,10 +58,13 @@ class SwitchBloc extends Bloc<SwitchEvent, SwitchState> {
         _repository.games(),
         _repository.running(),
       ).wait;
+      final next = status.toNullable() ?? state.status;
+      final keysFolder = await _keysFolder(next);
       emit(
         state.copyWith(
           isLoading: false,
-          status: status.toNullable() ?? state.status,
+          status: next,
+          keysFolder: keysFolder,
           games: games.getOrElse((_) => state.games),
           running: {
             ...state.running,
@@ -136,20 +150,44 @@ class SwitchBloc extends Bloc<SwitchEvent, SwitchState> {
       switch (await _repository.installKeys(event.paths)) {
         case Left(value: final error):
           emit(state.copyWith(error: error));
-        case Right(value: final copied):
+        case Right(value: (:final copied, :final kept)):
           final status = await _repository.status();
           final next = status.toNullable() ?? state.status;
           emit(
             state.copyWith(
               status: next,
+              keysFolder: null,
               notice: SwitchNotice.keysAdded(
                 next?.emulator ?? '',
                 copied.length,
+                kept,
               ),
               noticeId: state.noticeId + 1,
               error: status.getLeft().toNullable() ?? state.error,
             ),
           );
+      }
+    });
+
+    // SS7: the emulator, while it is missing, costs no tool to look for;
+    // once it is found, only the keys are looked for, in Downloads. The
+    // firmware is read when Bodega comes back from the emulator's window.
+    on<SwitchPollEvent>((event, emit) async {
+      final status = state.status;
+      if (_polling || status == null) return;
+      _polling = true;
+      try {
+        if (status.install == null) {
+          final next = (await _repository.status()).toNullable();
+          if (next == null) return;
+          final keysFolder = await _keysFolder(next);
+          emit(state.copyWith(status: next, keysFolder: keysFolder));
+        } else {
+          final keysFolder = await _keysFolder(status, kept: state.keysFolder);
+          emit(state.copyWith(keysFolder: keysFolder));
+        }
+      } finally {
+        _polling = false;
       }
     });
 

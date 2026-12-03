@@ -46,6 +46,9 @@ class _AppSearchFieldState extends State<AppSearchField> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _focus.requestFocus,
+      // Only the mouse's way into the field; to assistive tech the field and
+      // its clear button are the controls (KA2).
+      excludeFromSemantics: true,
       child: Container(
         height: 28,
         padding: const EdgeInsets.only(left: 9, right: 4),
@@ -102,9 +105,12 @@ class _AppSearchFieldState extends State<AppSearchField> {
                   height: 20,
                 ),
                 iconSize: 14,
+                // KA2: the tooltip is not the name on macOS.
                 icon: Icon(
                   Icons.cancel_rounded,
                   color: colors.onSurfaceVariant,
+                  semanticLabel: MaterialLocalizations.of(context)
+                      .deleteButtonTooltip,
                 ),
                 onPressed: () {
                   _text.clear();

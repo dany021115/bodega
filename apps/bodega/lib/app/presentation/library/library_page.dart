@@ -186,7 +186,10 @@ class _LibraryPageState extends State<LibraryPage> {
     final bottles = apps.map((app) => app.bottle).toSet().toList()..sort();
     final styles = AppTextStyle(context);
     final l10n = context.l10n;
-    final shownBottles = visible.map((app) => app.bottle).toSet().length;
+    // F-23: with nothing matching, the library's own totals, not "0 apps in
+    // 0 bottles": the empty state below already says nothing matched.
+    final counted = visible.isEmpty ? apps : visible;
+    final shownBottles = counted.map((app) => app.bottle).toSet().length;
 
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -200,7 +203,7 @@ class _LibraryPageState extends State<LibraryPage> {
           children: [
             Text(l10n.navLibrary, style: styles.screenTitle),
             Text(
-              l10n.libraryCount(visible.length, shownBottles),
+              l10n.libraryCount(counted.length, shownBottles),
               style: styles.bodySecondary,
             ),
           ],
@@ -252,7 +255,8 @@ class _LibraryPageState extends State<LibraryPage> {
             return EmptyState(
               icon: Icons.apps_rounded,
               title: l10n.libraryEmptyTitle,
-              message: l10n.libraryEmptyMessage,
+              // PW1: what a bottle is, where the user first meets one.
+              message: '${l10n.libraryEmptyMessage} ${l10n.bottleExplained}',
               actionLabel: l10n.navNewBottle,
               actionIcon: Icons.add_rounded,
               onAction: () => showNewBottleDialog(context),
@@ -296,6 +300,8 @@ class _LibraryPageState extends State<LibraryPage> {
                         )
                       : isGrid
                       ? GridView.builder(
+                          // KA7: what the page keys scroll.
+                          primary: true,
                           gridDelegate:
                               SliverGridDelegateWithMaxCrossAxisExtent(
                                 maxCrossAxisExtent: 220,
@@ -324,6 +330,8 @@ class _LibraryPageState extends State<LibraryPage> {
                             ],
                             Expanded(
                               child: ListView.separated(
+                                // KA7: what the page keys scroll.
+                                primary: true,
                                 itemCount: visible.length,
                                 separatorBuilder: (context, index) =>
                                     const SizedBox(height: AppSpacing.xs),

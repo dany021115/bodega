@@ -180,7 +180,7 @@ BottleDetail _detail({String backend = 'd3dmetal', bool ready = true}) =>
 // The other bottle screens.
 
 /// Names the engine refuses for a bottle's folder (`engine.dart:55-60`).
-final _badNames = ['-steam', '_steam', 'my games', 'x' * 65];
+final _badNames = ['-steam', '_steam', 'my/games', 'x' * 65];
 
 /// A text without its digits: what is left to change when only a count does.
 String _words(String text) => text.replaceAll(RegExp(r'\d'), '');
@@ -272,9 +272,10 @@ const _switchErrorKeys = [
   'errNoSwitchKeys',
 ];
 
-/// SA19's 36 keys and EA3's 2, in its table's order: the sidebar item, which
-/// also titles the page, the switch… keys, with those that put the user's own
-/// keys and firmware in place, and the six errors.
+/// SA19's 36 keys, EA3's 2 and switch-setup's 11 (SS10), in its table's
+/// order: the sidebar item, which also titles the page, the switch… keys,
+/// with those that put the user's own keys and firmware in place, and the six
+/// errors.
 const _switchKeys = [
   'navSwitch',
   'switchAddGames',
@@ -292,11 +293,25 @@ const _switchKeys = [
   'switchFirmware',
   'switchAddKeys',
   'switchKeysHelp',
+  // switch-setup SS10: the setup checklist.
+  'switchSetupTitle',
+  'switchStepEmulator',
+  'switchStepKeys',
+  'switchStepFirmware',
+  'switchStepGames',
+  'switchStepState',
+  'switchKeysFound',
+  'switchUseFoundKeys',
+  'switchGamesHelp',
+  'switchReady',
+  'switchNativeNoSteps',
   'switchInstallFirmware',
   'switchFirmwareFile',
   'switchFirmwareFolder',
   'switchFirmwareHelp',
   'switchKeysAdded',
+  // KB2: the keys that were there are kept.
+  'switchKeysKept',
   'switchFirmwareOpened',
   'switchQuarantineNote',
   'switchFullScreen',
@@ -325,8 +340,12 @@ final _linkOrCommand = RegExp(r'://|www\.|bodega switch', caseSensitive: false);
 
 /// The words of a guide to getting keys, firmware, games or an emulator,
 /// which no English text of the section holds (SA20, SN7), but for
-/// [_emulatorDownloadKeys].
-final _howTo = RegExp('download|dump|decrypt|obtain', caseSensitive: false);
+/// [_emulatorDownloadKeys]. Downloads, the Mac's folder, is a place and not
+/// a guide: Bodega finds the user's keys there (switch-setup SS10).
+final _howTo = RegExp(
+  r'download(?!s\b)|dump|decrypt|obtain',
+  caseSensitive: false,
+);
 
 /// The keys of the emulator's official download page, the one download the
 /// section names (SA14): its button, and the line on what to do after. They
@@ -559,6 +578,58 @@ void main() {
 
   // T8: lib/app/shared/text/catalog_text.dart, and the catalog and add-app
   // messages with placeholders (L11, L12, L15).
+  group('plain words (PW)', () {
+    const codes = ['wine', 'dxmt', 'dxvk', 'dxvk9', 'd3dmetal', 'mtld3d'];
+
+    test('PW4 every backend code has a plain name, its own in each language, '
+        'and an unknown code shows alone', () {
+      for (final l10n in [en, es]) {
+        final names = [for (final code in codes) backendPlainText(l10n, code)];
+        expect(names, everyElement(isNotNull), reason: l10n.localeName);
+        expect(names.toSet(), hasLength(codes.length), reason: l10n.localeName);
+        for (final code in codes) {
+          expect(
+            backendLabelText(l10n, code),
+            '$code · ${backendPlainText(l10n, code)}',
+          );
+        }
+        expect(backendPlainText(l10n, 'vkd3d'), isNull);
+        expect(backendLabelText(l10n, 'vkd3d'), 'vkd3d');
+        expect(backendLabelText(l10n, 'auto'), l10n.bottleGraphicsAuto);
+      }
+      for (final code in codes) {
+        expect(
+          backendPlainText(es, code),
+          isNot(backendPlainText(en, code)),
+          reason: code,
+        );
+      }
+    });
+
+    test("PW2 the half-wrong 'keeps its engine' is in neither ARB", () {
+      for (final file in ['app_en.arb', 'app_es.arb']) {
+        final text = File('lib/l10n/$file').readAsStringSync();
+        expect(text, isNot(contains('keeps its engine')), reason: file);
+        expect(text, isNot(contains('conserva su motor')), reason: file);
+        expect(text, isNot(contains('"newBottleNativeHint"')), reason: file);
+      }
+    });
+
+    test('PW1–PW3 each explanation is one line of its own in each '
+        'language', () {
+      for (final (english, spanish) in [
+        (en.bottleExplained, es.bottleExplained),
+        (en.engineExplained, es.engineExplained),
+        (en.graphicsExplained, es.graphicsExplained),
+        (en.catalogSyncExplained, es.catalogSyncExplained),
+      ]) {
+        expect(english, isNot(contains('\n')));
+        expect(spanish, isNot(english));
+      }
+      expect(en.bottleExplained, contains('mini Windows'));
+    });
+  });
+
   group('the catalog and the add-app dialog', () {
     group('catalogStatusText', () {
       test('words each status in English', () {
@@ -1383,9 +1454,12 @@ void main() {
       expect(es.bottleFactApps(0), es.bottleFactApps(2));
     });
 
-    test('a log says its program still runs, or the code it exited with', () {
+    test('a log says its program still runs, or how it ended', () {
       expect(en.bottleLogRunning, 'Running');
-      expect(en.bottleLogExited(42), 'Exited with code 42');
+      expect(en.bottleLogExited(42), 'Ended with error code 42');
+      // F-27: 0 is a normal end, in plain words.
+      expect(en.bottleLogExited(0), 'Ended normally');
+      expect(es.bottleLogExited(0), isNot(contains('0')));
       expect(es.bottleLogRunning, isNot(en.bottleLogRunning));
       for (final l10n in [en, es]) {
         // A code is no amount: no digit grouping, and its sign stays.
@@ -1440,6 +1514,9 @@ void main() {
           tester,
         ) async {
           final l10n = lookupAppL10n(locale);
+          // PW5: msync is in Advanced, opened here.
+          when(() => sections.state)
+              .thenReturn(const SectionsState(collapsed: {'advanced'}));
           await pumpColumn(tester, locale);
           expect(find.text(l10n.bottleChangeCloses), findsOneWidget);
 
@@ -1649,6 +1726,22 @@ void main() {
           isNot(en.bottleDetailSummary(en.bottleAppCount(3), _bottle, 2)),
         );
       });
+    });
+
+    // F-28: it said "under Rosetta" in a Native engine bottle too.
+    test("NFS's fix names no engine, as it applies to both", () {
+      for (final l10n in [en, es]) {
+        expect(l10n.depsFixNfsMostWanted2012, isNot(contains('Rosetta')));
+        expect(l10n.depsFixNfsMostWanted2012, contains('x86'));
+      }
+    });
+
+    test('a size is in MB, and in GB from a thousand MB on (F-15)', () {
+      expect(sizeText(en, 201000000), '201 MB');
+      expect(sizeText(en, 999000000), '999 MB');
+      expect(sizeText(en, 1061000000), '1.1 GB');
+      expect(sizeText(es, 1061000000), isNot(contains('1.061')));
+      expect(sizeText(es, 1061000000), endsWith('GB'));
     });
 
     group('bottleNameRule (L15)', () {
@@ -2045,6 +2138,18 @@ void main() {
         const AppError.updateNotWritable('/Applications', detail: detail),
         ['/Applications'],
       ),
+      (
+        const AppError.updateNoSignature(
+          'SHA256SUMS-macos.sig',
+          detail: detail,
+        ),
+        ['SHA256SUMS-macos.sig'],
+      ),
+      (
+        const AppError.updateBadSignature('SHA256SUMS-macos', detail: detail),
+        ['SHA256SUMS-macos'],
+      ),
+      (const AppError.updateNoOpenssl(detail: detail), ['openssl']),
       (const AppError.network(detail: detail), []),
       (const AppError.unknown(detail: detail), []),
     ];
@@ -2052,7 +2157,7 @@ void main() {
     test('the cases hold every code', () {
       expect({
         for (final (error, _) in codes) error.runtimeType,
-      }, hasLength(46));
+      }, hasLength(49));
     });
 
     for (final (language, l10n) in [('en', en), ('es', es)]) {
@@ -2756,7 +2861,10 @@ void main() {
             for (final kind in RuntimeKind.values)
               kind: runtimeChipText(en, kind),
           },
-          {RuntimeKind.bodega: 'Rosetta', RuntimeKind.mach9: 'Native'},
+          {
+            RuntimeKind.bodega: 'Rosetta engine',
+            RuntimeKind.mach9: 'Native engine',
+          },
         );
         expect(
           {
@@ -2820,16 +2928,20 @@ void main() {
             reason: '$option',
           );
         }
-        for (final step in NativeMoveStep.values) {
-          expect(
-            nativeMoveStepText(es, step),
-            isNot(nativeMoveStepText(en, step)),
-          );
+        for (final to in RuntimeKind.values) {
+          for (final step in NativeMoveStep.values) {
+            expect(
+              nativeMoveStepText(es, step, to),
+              isNot(nativeMoveStepText(en, step, to)),
+            );
+          }
         }
+        // EM3: each direction words its own first and last steps.
         expect({
-          for (final step in NativeMoveStep.values)
-            nativeMoveStepText(en, step),
-        }, hasLength(NativeMoveStep.values.length));
+          for (final to in RuntimeKind.values)
+            for (final step in NativeMoveStep.values)
+              nativeMoveStepText(en, step, to),
+        }, hasLength(2 * NativeMoveStep.values.length - 1));
         expect(retinaModeText(en, RetinaMode.auto), 'Follow the display');
         expect(
           nativeOptionText(en, NativeOption.largeAddressAware),
@@ -2844,6 +2956,10 @@ void main() {
           isNot(en.engineNativeChip),
         );
         expect(es.engineRosetta, 'Rosetta');
+        // F-09: Spanish says the engine first, as it does in a sentence.
+        for (final kind in RuntimeKind.values) {
+          expect(runtimeChipText(es, kind), startsWith(es.bottleEngine));
+        }
         expect(es.bottleMonoMissing, isNot(en.bottleMonoMissing));
         expect(es.bottleInstallMono, isNot(en.bottleInstallMono));
       });
@@ -3553,6 +3669,12 @@ void main() {
     const notices = <(SwitchNotice, List<String>)>[
       (SwitchNotice.added(3, 2), ['3', '2']),
       (SwitchNotice.exited('Bodega Test', 134), ['Bodega Test', '134']),
+      (SwitchNotice.keysAdded('Ryubing', 2, []), ['Ryubing', '2']),
+      (
+        SwitchNotice.keysAdded('Ryubing', 1, ['prod.keys.20261203-090507.bak']),
+        ['Ryubing', 'prod.keys.20261203-090507.bak'],
+      ),
+      (SwitchNotice.firmwareOpened('Ryubing'), ['Ryubing']),
     ];
 
     String added(AppL10n l10n, int added, int known) =>
@@ -3561,7 +3683,12 @@ void main() {
     test('the cases hold every notice', () {
       expect(
         {for (final (notice, _) in notices) notice.runtimeType},
-        {SwitchAddedNotice, SwitchExitedNotice},
+        {
+          SwitchAddedNotice,
+          SwitchExitedNotice,
+          SwitchKeysAddedNotice,
+          SwitchFirmwareOpenedNotice,
+        },
       );
     });
 
@@ -3660,19 +3787,47 @@ void main() {
       _ => '',
     };
 
-    test(
-      "both files hold SA19's 36 keys and EA3's 2, and no other Switch key",
-      () {
-        expect(_switchKeys.toSet(), hasLength(38));
-        for (final (file, arb) in arbs) {
-          expect(
-            arb.keys.where(_isSwitchKey).toSet(),
-            _switchKeys.toSet(),
-            reason: file,
-          );
-        }
-      },
-    );
+    test("both files hold SA19's 36 keys, EA3's 2, switch-setup's 11 and "
+        "panel-followups' 1, and no other Switch key", () {
+      expect(_switchKeys.toSet(), hasLength(50));
+      for (final (file, arb) in arbs) {
+        expect(
+          arb.keys.where(_isSwitchKey).toSet(),
+          _switchKeys.toSet(),
+          reason: file,
+        );
+      }
+    });
+
+    // F-21: Spanish said "keys" in some messages and "claves" in others.
+    test('in Spanish, the keys have one name, and Help quotes the button', () {
+      final esArb = arbs.firstWhere((entry) => entry.$1 == 'app_es.arb').$2;
+      for (final key in [..._switchKeys, 'errNoSwitchKeys']) {
+        final message = esArb[key] as String;
+        expect(
+          message.replaceAll(RegExp(r'(prod)?\.keys'), ''),
+          isNot(contains('keys')),
+          reason: key,
+        );
+      }
+      expect(es.switchKeysHelp('Ryujinx'), contains(es.switchAddKeys));
+    });
+
+    // switch-setup SS10: the emulator and the keys are seen by themselves.
+    test('no text asks to check again once the emulator is in Applications, '
+        'and the keys help names Add keys… and Downloads', () {
+      for (final l10n in [en, es]) {
+        expect(
+          l10n.switchAfterDownload('Ryujinx.app'),
+          isNot(contains(l10n.commonCheckAgain)),
+        );
+        expect(l10n.switchKeysHelp('Ryubing'), contains(l10n.switchAddKeys));
+      }
+      expect(en.switchKeysHelp('Ryubing'), contains('Downloads'));
+      expect(es.switchKeysHelp('Ryubing'), contains('Descargas'));
+      expect(_howTo.hasMatch('Put them in Downloads'), isFalse);
+      expect(_howTo.hasMatch('Download the keys'), isTrue);
+    });
 
     test("in English, each text reads as SA19's table has it", () {
       // navSwitch is checked below, in both languages; the notices' English
@@ -3703,9 +3858,9 @@ void main() {
       expect(en.switchChooseEmulator('Ryubing'), 'Choose Ryubing…');
       expect(en.switchDownloadEmulator('Ryubing'), 'Download Ryubing');
       expect(
-        en.switchAfterDownload('Ryubing', 'Ryujinx.app'),
-        'After you download Ryubing, put Ryujinx.app in Applications, then '
-        'click Check again.',
+        en.switchAfterDownload('Ryujinx.app'),
+        'Open the file you downloaded and put Ryujinx.app in Applications: '
+        'Bodega sees it by itself.',
       );
       expect(en.switchKeys('Ryubing', 'found'), 'Ryubing has keys (prod.keys)');
       expect(

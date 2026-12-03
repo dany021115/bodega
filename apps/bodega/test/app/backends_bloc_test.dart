@@ -485,6 +485,45 @@ void main() {
     );
 
     blocTest<BackendsBloc, BackendsState>(
+      'from a file beside a found Mach9.app: the card shows no box, so the '
+      'file is kept (F-15)',
+      build: () {
+        installs(
+          const [Mach9Step.mounting, Mach9Step.copying],
+          right(true),
+          file: '/d/Mach9.dmg',
+        );
+        return BackendsBloc(repository);
+      },
+      seed: () => const BackendsState(
+        runtimes: [
+          RuntimeInfo(
+            kind: RuntimeKind.mach9,
+            installed: false,
+            latestVersion: '0.4.0',
+            appPath: '/Applications/Mach9.app',
+            appVersion: '0.4.0',
+          ),
+        ],
+      ),
+      act: (bloc) => bloc.add(
+        const BackendsEvent.installRuntime(
+          RuntimeKind.mach9,
+          file: '/d/Mach9.dmg',
+        ),
+      ),
+      verify: (_) => verify(
+        () => repository.installRuntime(
+          RuntimeKind.mach9,
+          file: '/d/Mach9.dmg',
+          deleteFile: false,
+          onProgress: any(named: 'onProgress'),
+          onStep: any(named: 'onStep'),
+        ),
+      ).called(1),
+    );
+
+    blocTest<BackendsBloc, BackendsState>(
       'cancel stops the download, and nothing is installed',
       build: () {
         when(() => repository.runtimes())

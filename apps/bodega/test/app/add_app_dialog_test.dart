@@ -101,7 +101,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Others'));
+    await tester.tap(find.text('Popular'));
     await tester.pump();
 
     expect(find.textContaining('Steam'), findsOneWidget);

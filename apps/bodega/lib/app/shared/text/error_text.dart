@@ -113,6 +113,9 @@ extension AppErrorText on AppError {
     UpdateNotInstallableError() => l10n.errUpdateNotInstallable,
     UpdateNoChecksumError(:final file) => l10n.errUpdateNoChecksum(file),
     UpdateNotWritableError(:final folder) => l10n.errUpdateNotWritable(folder),
+    UpdateNoSignatureError(:final file) => l10n.errUpdateNoSignature(file),
+    UpdateBadSignatureError(:final file) => l10n.errUpdateBadSignature(file),
+    UpdateNoOpensslError() => l10n.errUpdateNoOpenssl,
     NetworkError() => l10n.errNetwork,
     UnknownError() => l10n.errUnknown,
   };

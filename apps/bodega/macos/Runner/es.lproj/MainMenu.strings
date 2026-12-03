@@ -54,6 +54,18 @@
 /* Class = "NSMenuItem"; title = "Spelling and Grammar"; ObjectID = "Dv1-io-Yv7"; */
 "Dv1-io-Yv7.title" = "Ortografía y gramática";
 
+/* Class = "NSMenuItem"; title = "File"; ObjectID = "bD1-nB-fL1"; */
+"bD1-nB-fL1.title" = "Archivo";
+
+/* Class = "NSMenu"; title = "File"; ObjectID = "bD1-nB-fL2"; */
+"bD1-nB-fL2.title" = "Archivo";
+
+/* Class = "NSMenuItem"; title = "New Bottle…"; ObjectID = "bD1-nB-fL3"; */
+"bD1-nB-fL3.title" = "Nueva botella…";
+
+/* Class = "NSMenuItem"; title = "Bodega Help"; ObjectID = "bD1-hP-hL1"; */
+"bD1-hP-hL1.title" = "Ayuda de Bodega";
+
 /* Class = "NSMenuItem"; title = "Help"; ObjectID = "EPT-qC-fAb"; */
 "EPT-qC-fAb.title" = "Ayuda";
 

@@ -89,11 +89,18 @@ class AppRow extends StatelessWidget {
               onSecondaryTapUp: menu == null
                   ? null
                   : (_) => menu(anchor ?? context),
+              // Double-click and right-click are the mouse's ways in; to
+              // assistive tech the node below is the control (KA2).
+              excludeFromSemantics: true,
+              // KA3: the title once, not again from the text inside.
               child: Semantics(
                 button: true,
+                // Read as dimmed while it runs: it cannot be opened again.
+                enabled: !running,
                 label: app.title,
                 hint: l10n.appOpenHint,
                 onTap: running ? null : onPlay,
+                excludeSemantics: true,
                 child: Row(
                   children: [
                     AppIcon(
@@ -170,7 +177,11 @@ class AppRow extends StatelessWidget {
                 anchor = button;
                 return IconButton(
                   tooltip: l10n.appOptions(app.title),
-                  icon: const Icon(Icons.more_horiz_rounded),
+                  // KA2: the tooltip is not the name on macOS.
+                  icon: Icon(
+                    Icons.more_horiz_rounded,
+                    semanticLabel: l10n.appOptions(app.title),
+                  ),
                   onPressed: () => menu(button),
                 );
               },

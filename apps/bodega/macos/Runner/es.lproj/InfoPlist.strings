@@ -2,7 +2,7 @@
    English. CFBundleName stays out: the app is "Bodega" in every
    language. */
 
-"NSDownloadsFolderUsageDescription" = "Bodega busca en Descargas el Game Porting Toolkit que bajaste de Apple, para instalar D3DMetal.";
+"NSDownloadsFolderUsageDescription" = "Bodega busca en Descargas el Game Porting Toolkit que bajaste de Apple, para instalar D3DMetal, y tus claves de Switch (prod.keys), para ponerlas donde el emulador las lee.";
 "NSLocalNetworkUsageDescription" = "Los juegos usan la red local para las partidas en LAN con otros equipos de tu casa.";
 "NSMicrophoneUsageDescription" = "Los juegos de Windows usan el micrófono para el chat de voz.";
 "NSCameraUsageDescription" = "Un programa de Windows quiere usar la cámara.";

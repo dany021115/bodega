@@ -37,7 +37,10 @@ class _BackendsPageState extends State<BackendsPage> {
         builder: (context, state) {
           if (state.isLoading) return const CustomLoading();
 
+          // KA7: the route's primary list, which Page Up/Down, Home and End
+          // scroll when nothing has focus.
           return ListView(
+            primary: true,
             padding: const EdgeInsets.all(AppSpacing.xxl),
             children: [
               // As wide as System Settings' panes, whatever the window is.
@@ -75,7 +78,11 @@ class _BackendsPageState extends State<BackendsPage> {
                             : context.l10n.backendsRosettaGraphics,
                         children: [
                           for (final backend in state.backends)
-                            if (backend.name != 'd3dmetal' || caps.d3dmetal)
+                            if (backend.name == 'd3dmetal'
+                                ? caps.d3dmetal
+                                // F-16: one Bodega cannot install (dxvk9 has
+                                // no pin) shows only once it is there.
+                                : backend.installed || backend.downloadable)
                               BackendCard(backend: backend, state: state),
                         ],
                       ),
