@@ -135,6 +135,10 @@ class MacPlatform extends HostPlatform {
   @override
   (String, List<String>) get sha256Tool => ('/usr/bin/shasum', ['-a', '256']);
 
+  // LibreSSL, part of macOS: it checks ECDSA P-256 but has no Ed25519.
+  @override
+  String? get opensslTool => '/usr/bin/openssl';
+
   @override
   Future<void> afterExtract(String dir) async {
     await Process.run('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', dir]);

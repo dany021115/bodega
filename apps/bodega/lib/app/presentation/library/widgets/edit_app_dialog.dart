@@ -1,5 +1,6 @@
 import 'package:bodega/app/bloc/edit_app/edit_app_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
+import 'package:bodega/app/shared/text/backend_text.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/widgets/app_icon.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
@@ -225,17 +226,26 @@ class _EditAppDialogState extends State<EditAppDialog> {
                                     ...app.backendChoices,
                                     state.backend,
                                   })
-                                    (
-                                      backend,
-                                      backend == 'auto'
-                                          ? l10n.bottleGraphicsAuto
-                                          : backend,
-                                    ),
+                                    (backend, backendLabelText(l10n, backend)),
                                 ],
                                 onChanged: (backend) => _change(
                                   (s) => s.copyWith(backend: backend),
                                 ),
                               ),
+                            ),
+                          ),
+                        // PW3: what Graphics is, under its picker.
+                        if (app != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.md,
+                              0,
+                              AppSpacing.md,
+                              AppSpacing.sm,
+                            ),
+                            child: Text(
+                              l10n.graphicsExplained,
+                              style: styles.caption,
                             ),
                           ),
                         if (app != null && app.key.startsWith('steam:'))

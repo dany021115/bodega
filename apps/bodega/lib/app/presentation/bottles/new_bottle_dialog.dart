@@ -4,6 +4,7 @@ import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/new_bottle/new_bottle_bloc.dart';
 import 'package:bodega/app/presentation/bottles/widgets/bottle_column.dart';
 import 'package:bodega/app/router.dart';
+import 'package:bodega/app/shared/text/backend_text.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/text/runtime_text.dart';
 import 'package:bodega/app/shared/widgets/bottle_name_field.dart';
@@ -123,10 +124,7 @@ class NewBottleDialog extends StatelessWidget {
                                 style: styles.sectionTitle,
                               ),
                               const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                l10n.newBottleSubtitle,
-                                style: styles.caption,
-                              ),
+                              Text(l10n.bottleExplained, style: styles.caption),
                             ],
                           ),
                         ),
@@ -294,9 +292,11 @@ class NewBottleDialog extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(l10n.graphicsExplained, style: styles.caption),
             if (engines) ...[
               const SizedBox(height: AppSpacing.xs),
-              Text(l10n.newBottleNativeHint, style: styles.caption),
+              Text(l10n.engineExplained, style: styles.caption),
             ],
             const SizedBox(height: AppSpacing.lg),
             Container(
@@ -349,6 +349,13 @@ class NewBottleDialog extends StatelessWidget {
   List<DropdownMenuItem<String>> _names(AppL10n l10n, List<String> names) => [
     DropdownMenuItem(value: 'auto', child: Text(l10n.bottleGraphicsAuto)),
     for (final name in names)
-      if (name != 'auto') DropdownMenuItem(value: name, child: Text(name)),
+      if (name != 'auto')
+        DropdownMenuItem(
+          value: name,
+          child: Text(
+            backendLabelText(l10n, name),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
   ];
 }

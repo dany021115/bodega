@@ -39,11 +39,11 @@ report form, highball-db's entries).
 | Folder | What Bodega does there |
 |---|---|
 | `~/Library/Application Support/Bodega` on a Mac; `~/.local/share/bodega`, or `$XDG_DATA_HOME/bodega`, on Linux | Its own data: bottles, engines, backends, downloads and cache |
-| The system's temporary folder | A downloaded update, until it is installed |
+| The system's temporary folder | A downloaded update, until it is installed; its sums file and signature, until they are checked |
 | The folder `Bodega.app`, or the AppImage, is in | An update replaces it there, after Bodega closes |
 | `/Applications` and `~/Applications` | Looks for `Mach9.app` and for the Switch emulator's app, and reads their `Info.plist` |
 | `~/Downloads` and its direct subfolders, on a Mac | Lists file names to find one called `prod.keys`, and never opens it. Only while the Switch page is open and the keys are missing, every 3 seconds. macOS asks you once to allow it. |
-| The Switch emulator's data folder: its `portable` folder if it has one, otherwise `~/Library/Application Support/Ryujinx` | Checks that the keys and the firmware are there. Copies the keys you choose, as they are, into its `system` folder, replacing a file of the same name, with no backup. |
+| The Switch emulator's data folder: its `portable` folder if it has one, otherwise `~/Library/Application Support/Ryujinx` | Checks that the keys and the firmware are there. Copies the keys you choose, as they are, into its `system` folder. A file of the same name already there is first renamed, as it is, to `<name>.<yyyyMMdd-HHmmss>.bak` beside it. |
 | `~/.switch/prod.keys` | Checks that it exists |
 | Whatever you pick | Installers, programs, game folders, D3DMetal, Mach9, keys and firmware: read when you pick them. Of a Mac app made with nxnative, Bodega reads only its title id, the name of its executable, and its quarantine attribute. |
 
@@ -62,9 +62,15 @@ Window size, language and similar preferences go where the system keeps each app
 - The files Bodega downloads get no quarantine attribute, so Gatekeeper does not check them. The
   checks are their SHA-256 or GitHub's digest and, for Mach9, Apple's signature for Mach9's
   developer.
-- An update's SHA-256 comes from the `SHA256SUMS-macos` file of the same GitHub release, so it
-  proves the download is intact, not who built it. The DMG is mounted read-only, its app is copied
-  next to the running one, and a small script swaps them once Bodega has closed.
+- An update's SHA-256 comes from the `SHA256SUMS-macos` file of the same GitHub release, and that
+  file must be signed with Bodega's release key: `SHA256SUMS-macos.sig`, an ECDSA P-256 signature
+  that the release workflow makes and the app checks with the public key it carries
+  (`packaging/release-key.pub`), using `/usr/bin/openssl`, part of macOS. On Linux the AppImage uses
+  `openssl` from the `PATH`; without it, the app does not install the update and shows its release
+  page. A release with no signature, or one that does not check, is not installed from the app.
+  Both files are downloaded to a temporary folder that is deleted after the check. The DMG is
+  mounted read-only, its app is copied next to the running one, and a small script swaps them once
+  Bodega has closed.
 
 ## Versions inside a release
 

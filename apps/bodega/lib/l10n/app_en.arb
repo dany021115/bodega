@@ -1267,10 +1267,6 @@
   "@newBottleTitle": {
     "description": "Title of the dialog that creates a bottle. navNewBottle is the button that opens it."
   },
-  "newBottleSubtitle": "It's where your apps and games are installed.",
-  "@newBottleSubtitle": {
-    "description": "Under the title of the new-bottle dialog: what a bottle is."
-  },
   "newBottleCreating": "Creating the bottle…",
   "@newBottleCreating": {
     "description": "Shown in the new-bottle dialog, with a spinner, while the bottle is made."
@@ -1848,6 +1844,30 @@
         "example": "Bodega-1.5.0-macos-arm64.dmg"
       }
     }
+  },
+  "errUpdateNoSignature": "The release has no signature for {file}, so Bodega can't tell who built it and won't install it. Download it from its release page.",
+  "@errUpdateNoSignature": {
+    "description": "Error, in the update dialog: the release has no signature of its checksums, so Bodega does not install it (SU2). file is the checksums file's name.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "SHA256SUMS-macos.sig"
+      }
+    }
+  },
+  "errUpdateBadSignature": "{file} isn't signed with Bodega's release key, so Bodega won't install it. Download it from its release page.",
+  "@errUpdateBadSignature": {
+    "description": "Error, in the update dialog: the checksums of the release are not signed with Bodega's own release key, so Bodega does not install it (SU2). file is the checksums file's name.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "SHA256SUMS-macos"
+      }
+    }
+  },
+  "errUpdateNoOpenssl": "Bodega needs openssl to check the update's signature. Install openssl, or download the update from its release page.",
+  "@errUpdateNoOpenssl": {
+    "description": "Error, in the update dialog on Linux: openssl, which checks the release's signature, is not installed (SU2). openssl is a program's name, kept as it is."
   },
   "errUpdateNotWritable": "Bodega can't write to {folder}. Update by hand from the release page.",
   "@errUpdateNotWritable": {
@@ -2685,6 +2705,20 @@
       "count": {
         "type": "int",
         "example": "1"
+      }
+    }
+  },
+  "switchKeysKept": "{count, plural, =1{The keys file that was there is kept as {files}.} other{The keys files that were there are kept as {files}.}}",
+  "@switchKeysKept": {
+    "description": "Second line of the toast after keys were copied, when a file of the same name was already where the emulator reads them: Bodega renamed the old one, as it was, beside it before copying (the user's decision of 2026-12-03). count is how many; files are the new names, comma separated, kept as they are.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "files": {
+        "type": "String",
+        "example": "prod.keys.20261203-090507.bak"
       }
     }
   },
@@ -3634,10 +3668,6 @@
   "@newBottleNoteNative": {
     "description": "Note at the bottom of the new-bottle dialog when the native engine is chosen, instead of newBottleNote."
   },
-  "newBottleNativeHint": "A bottle keeps its engine. dxvk and D3DMetal work only with Rosetta.",
-  "@newBottleNativeHint": {
-    "description": "In the new-bottle dialog, under the dropdowns when the engine dropdown shows: the engine cannot be changed later, and which backends need the Rosetta engine."
-  },
   "newBottleInstallingMono": "Installing Wine Mono…",
   "@newBottleInstallingMono": {
     "description": "Shown in the new-bottle dialog, with a spinner, while Wine Mono goes into a new native bottle, after newBottleCreating."
@@ -3950,6 +3980,80 @@
       }
     }
   },
+  "bottleMoveToRosetta": "Move to the Rosetta engine…",
+  "@bottleMoveToRosetta": {
+    "description": "Button in a Native engine bottle's panel: moves the bottle back to the Rosetta engine (EM3)."
+  },
+  "bottleMoveToRosettaNote": "Its games run through Rosetta, with more graphics options.",
+  "@bottleMoveToRosettaNote": {
+    "description": "Line above the button that moves a Native engine bottle to the Rosetta engine: why one would."
+  },
+  "bottleMoveTitleRosetta": "Move {bottle} to the Rosetta engine?",
+  "@bottleMoveTitleRosetta": {
+    "description": "Title of the confirmation before a bottle moves to the Rosetta engine.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleMoveMessageRosetta": "Its programs, files and settings go to a new Rosetta engine bottle named {bottle}, and the Native engine one is deleted at the end. Its installed runtimes and its programs' registry don't move: install the runtimes again in Dependencies. If anything fails, the Native engine bottle stays as it is.",
+  "@bottleMoveMessageRosetta": {
+    "description": "Body of the confirmation before a bottle moves to the Rosetta engine: what moves, what is deleted and what is lost.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleMoveArm64": "{count, plural, =1{{apps} needs the Native engine and won't run after the move.} other{{apps} need the Native engine and won't run after the move.}}",
+  "@bottleMoveArm64": {
+    "description": "Last paragraph of the confirmation before a bottle moves to the Rosetta engine, when some of its apps are ARM64 programs. count is how many; apps are their names, joined by commas.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "apps": {
+        "type": "String",
+        "example": "Game Launcher"
+      }
+    }
+  },
+  "moveStepCreatingRosetta": "Making the Rosetta engine bottle…",
+  "@moveStepCreatingRosetta": {
+    "description": "Step of moving a bottle to the Rosetta engine: its new bottle is being made."
+  },
+  "moveStepFinishingRosetta": "Deleting the Native engine bottle…",
+  "@moveStepFinishingRosetta": {
+    "description": "Step of moving a bottle to the Rosetta engine: the old Native engine bottle is being deleted and the new one takes its name."
+  },
+  "bottleMovedRosetta": "{bottle} runs on the Rosetta engine now.",
+  "@bottleMovedRosetta": {
+    "description": "Toast once a bottle has moved to the Rosetta engine.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleMovedReinstallRosetta": "{bottle} runs on the Rosetta engine now. Install again in Dependencies: {runtimes}.",
+  "@bottleMovedReinstallRosetta": {
+    "description": "Toast once a bottle has moved to the Rosetta engine and it had runtimes installed, which don't move. runtimes lists them as Bodega names them, joined by commas.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      },
+      "runtimes": {
+        "type": "String",
+        "example": "vcrun2008 x86, dotnet48 all"
+      }
+    }
+  },
   "bottleEnv": "Variables",
   "@bottleEnv": {
     "description": "Bottle settings, Performance group: the row of the bottle's own environment variables, which every program in it gets."
@@ -4167,5 +4271,49 @@
   "gamesSectionName": "Games in this bottle",
   "@gamesSectionName": {
     "description": "What VoiceOver reads for the bottle's Games section header, which shows gamesSectionTitle: the sidebar has a Games control too."
+  },
+  "bottleExplained": "A bottle is a mini Windows for your games: each has its own settings, and you can have several.",
+  "@bottleExplained": {
+    "description": "One plain line on what a bottle is: under the empty library's message, and under the title of the new-bottle dialog (PW1)."
+  },
+  "engineExplained": "The engine runs Windows games on your Mac: Rosetta is Bodega's own, and Native uses less of the processor. You can move a bottle to the other engine later. dxvk and D3DMetal work only with Rosetta.",
+  "@engineExplained": {
+    "description": "In the new-bottle dialog, under the dropdowns when the engine dropdown shows: what the engine is, that a bottle can move to the other one later, and which backends need the Rosetta engine (PW2). dxvk and D3DMetal are names, kept as they are."
+  },
+  "graphicsExplained": "Graphics turns a game's DirectX into what your computer draws with.",
+  "@graphicsExplained": {
+    "description": "One plain line under each graphics picker: the new-bottle dialog, the bottle's settings, the edit-app dialog and the run-with-options dialog (PW3)."
+  },
+  "catalogSyncExplained": "Sync is how Windows programs wait for each other.",
+  "@catalogSyncExplained": {
+    "description": "Under the catalog page's sync line: what sync is (PW3). Sync is the name the line shows, kept as it is."
+  },
+  "bottleSectionAdvanced": "Advanced",
+  "@bottleSectionAdvanced": {
+    "description": "Title of the folded section of a bottle's column that holds its expert settings: AVX, DLSS, Metal 4, async shaders and msync (PW5)."
+  },
+  "backendPlainWine": "Wine's own",
+  "@backendPlainWine": {
+    "description": "Plain name after the backend code wine in pickers and chips, as `wine · Wine's own` (PW4): Wine draws by itself."
+  },
+  "backendPlainDxmt": "DirectX 10–11 on Metal",
+  "@backendPlainDxmt": {
+    "description": "Plain name after the backend code dxmt in pickers and chips (PW4). DirectX and Metal are names."
+  },
+  "backendPlainDxvk": "DirectX on Vulkan",
+  "@backendPlainDxvk": {
+    "description": "Plain name after the backend code dxvk in pickers and chips (PW4): on the Mac DirectX 10 and 11, on Linux 8 to 12. DirectX and Vulkan are names."
+  },
+  "backendPlainDxvk9": "DirectX 9 on Vulkan",
+  "@backendPlainDxvk9": {
+    "description": "Plain name after the backend code dxvk9 in pickers and chips (PW4). DirectX and Vulkan are names."
+  },
+  "backendPlainD3dmetal": "Apple's, DirectX 11–12",
+  "@backendPlainD3dmetal": {
+    "description": "Plain name after the backend code d3dmetal in pickers and chips (PW4): Apple's own translation. DirectX is a name."
+  },
+  "backendPlainMtld3d": "DirectX 9 on Metal",
+  "@backendPlainMtld3d": {
+    "description": "Plain name after the backend code mtld3d in pickers and chips (PW4). DirectX and Metal are names."
   }
 }

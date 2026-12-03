@@ -150,8 +150,9 @@ void main() {
     blocTest<SwitchBloc, SwitchState>(
       'copying the folder found clears it',
       build: () {
-        when(() => repository.installKeys(['/d/keys']))
-            .thenAnswer((_) async => right(['prod.keys']));
+        when(() => repository.installKeys(['/d/keys'])).thenAnswer(
+          (_) async => right((copied: ['prod.keys'], kept: <String>[])),
+        );
         return SwitchBloc(repository);
       },
       seed: () => const SwitchState(
@@ -164,7 +165,7 @@ void main() {
         const SwitchState(
           isLoading: false,
           status: _status,
-          notice: SwitchNotice.keysAdded('Ryubing', 1),
+          notice: SwitchNotice.keysAdded('Ryubing', 1, []),
           noticeId: 1,
         ),
       ],
@@ -792,10 +793,15 @@ void main() {
 
     blocTest<SwitchBloc, SwitchState>(
       'keys the user picked are copied, the status is read again, and a '
-      'notice counts them',
+      'notice counts them and names the backups (KB2)',
       build: () {
         when(() => repository.installKeys(['/k/prod.keys', '/k/title.keys']))
-            .thenAnswer((_) async => right(['prod.keys', 'title.keys']));
+            .thenAnswer(
+              (_) async => right((
+                copied: ['prod.keys', 'title.keys'],
+                kept: ['prod.keys.20261203-090507.bak'],
+              )),
+            );
         when(() => repository.status()).thenAnswer((_) async => right(_status));
         return SwitchBloc(repository);
       },
@@ -807,7 +813,9 @@ void main() {
         const SwitchState(
           isLoading: false,
           status: _status,
-          notice: SwitchNotice.keysAdded('Ryubing', 2),
+          notice: SwitchNotice.keysAdded('Ryubing', 2, [
+            'prod.keys.20261203-090507.bak',
+          ]),
           noticeId: 1,
         ),
       ],

@@ -41,8 +41,9 @@ abstract class SwitchRepository {
 
   /// Copies the user's own keys where the emulator reads them: each of
   /// [sources] is a `.keys` file or a folder that holds some. It gives the
-  /// names copied.
-  Future<Either<AppError, List<String>>> installKeys(List<String> sources);
+  /// names copied, and the backups of the files they replaced (KB1).
+  Future<Either<AppError, ({List<String> copied, List<String> kept})>>
+  installKeys(List<String> sources);
 
   /// The folder of the newest `prod.keys` in Downloads or one of its direct
   /// subfolders, found by name, or null (switch-setup SS5). Nothing is

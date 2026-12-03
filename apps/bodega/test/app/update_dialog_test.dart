@@ -4,6 +4,7 @@ import 'package:bodega/app/bloc/install/install_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/switch/switch_bloc.dart';
 import 'package:bodega/app/bloc/update/update_bloc.dart';
+import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/widgets/shell_body.dart';
 import 'package:bodega/app/shared/widgets/update_dialog.dart';
 import 'package:bodega/domain/entities/app_error.dart';
@@ -295,6 +296,20 @@ void main() {
     );
     expect(find.text('Update'), findsOneWidget);
   });
+
+  for (final refusal in const [
+    AppError.updateNoSignature('SHA256SUMS-macos.sig'),
+    AppError.updateBadSignature('SHA256SUMS-macos'),
+    AppError.updateNoOpenssl(),
+  ]) {
+    testWidgets('SU2 after ${refusal.runtimeType} the way is the release '
+        'page, not Update', (tester) async {
+      await show(tester, UpdateState(update: mac, error: refusal));
+      expect(find.text(refusal.localized(en)), findsOneWidget);
+      expect(find.text(en.updateInstall), findsNothing);
+      expect(find.text(en.updateViewRelease), findsOneWidget);
+    });
+  }
 
   // The detail is copied, never shown (L9): here hdiutil's stderr, which
   // data/ sets when the dmg does not mount (E13).

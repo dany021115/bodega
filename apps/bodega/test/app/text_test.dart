@@ -310,6 +310,8 @@ const _switchKeys = [
   'switchFirmwareFolder',
   'switchFirmwareHelp',
   'switchKeysAdded',
+  // KB2: the keys that were there are kept.
+  'switchKeysKept',
   'switchFirmwareOpened',
   'switchQuarantineNote',
   'switchFullScreen',
@@ -576,6 +578,58 @@ void main() {
 
   // T8: lib/app/shared/text/catalog_text.dart, and the catalog and add-app
   // messages with placeholders (L11, L12, L15).
+  group('plain words (PW)', () {
+    const codes = ['wine', 'dxmt', 'dxvk', 'dxvk9', 'd3dmetal', 'mtld3d'];
+
+    test('PW4 every backend code has a plain name, its own in each language, '
+        'and an unknown code shows alone', () {
+      for (final l10n in [en, es]) {
+        final names = [for (final code in codes) backendPlainText(l10n, code)];
+        expect(names, everyElement(isNotNull), reason: l10n.localeName);
+        expect(names.toSet(), hasLength(codes.length), reason: l10n.localeName);
+        for (final code in codes) {
+          expect(
+            backendLabelText(l10n, code),
+            '$code · ${backendPlainText(l10n, code)}',
+          );
+        }
+        expect(backendPlainText(l10n, 'vkd3d'), isNull);
+        expect(backendLabelText(l10n, 'vkd3d'), 'vkd3d');
+        expect(backendLabelText(l10n, 'auto'), l10n.bottleGraphicsAuto);
+      }
+      for (final code in codes) {
+        expect(
+          backendPlainText(es, code),
+          isNot(backendPlainText(en, code)),
+          reason: code,
+        );
+      }
+    });
+
+    test("PW2 the half-wrong 'keeps its engine' is in neither ARB", () {
+      for (final file in ['app_en.arb', 'app_es.arb']) {
+        final text = File('lib/l10n/$file').readAsStringSync();
+        expect(text, isNot(contains('keeps its engine')), reason: file);
+        expect(text, isNot(contains('conserva su motor')), reason: file);
+        expect(text, isNot(contains('"newBottleNativeHint"')), reason: file);
+      }
+    });
+
+    test('PW1–PW3 each explanation is one line of its own in each '
+        'language', () {
+      for (final (english, spanish) in [
+        (en.bottleExplained, es.bottleExplained),
+        (en.engineExplained, es.engineExplained),
+        (en.graphicsExplained, es.graphicsExplained),
+        (en.catalogSyncExplained, es.catalogSyncExplained),
+      ]) {
+        expect(english, isNot(contains('\n')));
+        expect(spanish, isNot(english));
+      }
+      expect(en.bottleExplained, contains('mini Windows'));
+    });
+  });
+
   group('the catalog and the add-app dialog', () {
     group('catalogStatusText', () {
       test('words each status in English', () {
@@ -1460,6 +1514,9 @@ void main() {
           tester,
         ) async {
           final l10n = lookupAppL10n(locale);
+          // PW5: msync is in Advanced, opened here.
+          when(() => sections.state)
+              .thenReturn(const SectionsState(collapsed: {'advanced'}));
           await pumpColumn(tester, locale);
           expect(find.text(l10n.bottleChangeCloses), findsOneWidget);
 
@@ -2081,6 +2138,18 @@ void main() {
         const AppError.updateNotWritable('/Applications', detail: detail),
         ['/Applications'],
       ),
+      (
+        const AppError.updateNoSignature(
+          'SHA256SUMS-macos.sig',
+          detail: detail,
+        ),
+        ['SHA256SUMS-macos.sig'],
+      ),
+      (
+        const AppError.updateBadSignature('SHA256SUMS-macos', detail: detail),
+        ['SHA256SUMS-macos'],
+      ),
+      (const AppError.updateNoOpenssl(detail: detail), ['openssl']),
       (const AppError.network(detail: detail), []),
       (const AppError.unknown(detail: detail), []),
     ];
@@ -2088,7 +2157,7 @@ void main() {
     test('the cases hold every code', () {
       expect({
         for (final (error, _) in codes) error.runtimeType,
-      }, hasLength(46));
+      }, hasLength(49));
     });
 
     for (final (language, l10n) in [('en', en), ('es', es)]) {
@@ -2859,16 +2928,20 @@ void main() {
             reason: '$option',
           );
         }
-        for (final step in NativeMoveStep.values) {
-          expect(
-            nativeMoveStepText(es, step),
-            isNot(nativeMoveStepText(en, step)),
-          );
+        for (final to in RuntimeKind.values) {
+          for (final step in NativeMoveStep.values) {
+            expect(
+              nativeMoveStepText(es, step, to),
+              isNot(nativeMoveStepText(en, step, to)),
+            );
+          }
         }
+        // EM3: each direction words its own first and last steps.
         expect({
-          for (final step in NativeMoveStep.values)
-            nativeMoveStepText(en, step),
-        }, hasLength(NativeMoveStep.values.length));
+          for (final to in RuntimeKind.values)
+            for (final step in NativeMoveStep.values)
+              nativeMoveStepText(en, step, to),
+        }, hasLength(2 * NativeMoveStep.values.length - 1));
         expect(retinaModeText(en, RetinaMode.auto), 'Follow the display');
         expect(
           nativeOptionText(en, NativeOption.largeAddressAware),
@@ -3596,6 +3669,12 @@ void main() {
     const notices = <(SwitchNotice, List<String>)>[
       (SwitchNotice.added(3, 2), ['3', '2']),
       (SwitchNotice.exited('Bodega Test', 134), ['Bodega Test', '134']),
+      (SwitchNotice.keysAdded('Ryubing', 2, []), ['Ryubing', '2']),
+      (
+        SwitchNotice.keysAdded('Ryubing', 1, ['prod.keys.20261203-090507.bak']),
+        ['Ryubing', 'prod.keys.20261203-090507.bak'],
+      ),
+      (SwitchNotice.firmwareOpened('Ryubing'), ['Ryubing']),
     ];
 
     String added(AppL10n l10n, int added, int known) =>
@@ -3604,7 +3683,12 @@ void main() {
     test('the cases hold every notice', () {
       expect(
         {for (final (notice, _) in notices) notice.runtimeType},
-        {SwitchAddedNotice, SwitchExitedNotice},
+        {
+          SwitchAddedNotice,
+          SwitchExitedNotice,
+          SwitchKeysAddedNotice,
+          SwitchFirmwareOpenedNotice,
+        },
       );
     });
 
@@ -3703,20 +3787,17 @@ void main() {
       _ => '',
     };
 
-    test(
-      "both files hold SA19's 36 keys, EA3's 2 and switch-setup's 11, and no "
-      'other Switch key',
-      () {
-        expect(_switchKeys.toSet(), hasLength(49));
-        for (final (file, arb) in arbs) {
-          expect(
-            arb.keys.where(_isSwitchKey).toSet(),
-            _switchKeys.toSet(),
-            reason: file,
-          );
-        }
-      },
-    );
+    test("both files hold SA19's 36 keys, EA3's 2, switch-setup's 11 and "
+        "panel-followups' 1, and no other Switch key", () {
+      expect(_switchKeys.toSet(), hasLength(50));
+      for (final (file, arb) in arbs) {
+        expect(
+          arb.keys.where(_isSwitchKey).toSet(),
+          _switchKeys.toSet(),
+          reason: file,
+        );
+      }
+    });
 
     // F-21: Spanish said "keys" in some messages and "claves" in others.
     test('in Spanish, the keys have one name, and Help quotes the button', () {

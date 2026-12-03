@@ -103,6 +103,9 @@ class LinuxPlatform extends HostPlatform {
   (String, List<String>) get sha256Tool => ('sha256sum', const []);
 
   @override
+  String? get opensslTool => _onPath('openssl') ? 'openssl' : null;
+
+  @override
   Future<void> afterExtract(String dir) async {}
 
   @override

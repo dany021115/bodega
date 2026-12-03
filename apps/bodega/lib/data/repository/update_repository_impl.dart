@@ -20,6 +20,17 @@ import 'package:package_info_plus/package_info_plus.dart';
 const _releases =
     'https://api.github.com/repos/dany021115/bodega/releases?per_page=30';
 
+/// Bodega's release key, the public half (SU3): the release workflows sign
+/// each `SHA256SUMS-<os>` with its private half, and an update is installed
+/// only when this checks that signature. The same text as
+/// `packaging/release-key.pub`, which a test holds.
+const releasePublicKey = '''
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEElG3GL/rfiDFiPxaNpjm0xq+kipJ
+Qs70sdqM3IraTp/h+LmyhedQmqurQUtCpvVk+nCW5BG8mvHpO1udpbA65Q==
+-----END PUBLIC KEY-----
+''';
+
 /// An app release's tag: `vX.Y.Z`, nothing else.
 final _appTag = RegExp(r'^v\d+\.\d+\.\d+$');
 
@@ -52,6 +63,10 @@ class UpdateRepositoryImpl implements UpdateRepository {
 
   @visibleForTesting
   Map<String, String> environment = Platform.environment;
+
+  /// What checks the sums' signature (SU2).
+  @visibleForTesting
+  String publicKey = releasePublicKey;
 
   /// The running `.app` on macOS.
   @visibleForTesting
@@ -102,6 +117,7 @@ class UpdateRepositoryImpl implements UpdateRepository {
       page: '${release['html_url']}',
       installer: assets[installer],
       sums: assets[sums],
+      signature: assets['$sums.sig'],
       command: installer != null
           ? ''
           : File('/usr/bin/pacman').existsSync()
@@ -140,13 +156,10 @@ class UpdateRepositoryImpl implements UpdateRepository {
       throw const AppError.updateNotInstallable();
     }
     final name = Uri.parse(installer).pathSegments.last;
-    final listing = (await _dio.get<String>(
-      sums,
-      options: Options(responseType: ResponseType.plain),
-    )).data;
+    final listing = await _signed(sums, update.signature);
     // `sha256sum` lines: `<hash>  <name>`, with `*` before binary names.
     final want = [
-      for (final line in LineSplitter.split(listing ?? ''))
+      for (final line in LineSplitter.split(listing))
         if (line.trim().split(RegExp(r'\s+')) case [final hash, final file]
             when file.replaceFirst('*', '') == name)
           hash.toLowerCase(),
@@ -165,6 +178,36 @@ class UpdateRepositoryImpl implements UpdateRepository {
     }
     return file;
   });
+
+  /// SU2: the checksums at [sums], as text, once their [signature] proves
+  /// them Bodega's; before that, nothing is downloaded but the two.
+  Future<String> _signed(String sums, String? signature) async {
+    final file = Uri.parse(sums).pathSegments.last;
+    if (signature == null) throw AppError.updateNoSignature('$file.sig');
+    final dir = Directory.systemTemp.createTempSync('bodega-sums');
+    try {
+      Future<String> fetch(String url, String to) async {
+        final bytes = (await _dio.get<List<int>>(
+          url,
+          options: Options(responseType: ResponseType.bytes),
+        )).data!;
+        return (File('${dir.path}/$to')..writeAsBytesSync(bytes)).path;
+      }
+
+      final listing = await fetch(sums, file);
+      final sig = await fetch(signature, '$file.sig');
+      final bool good;
+      try {
+        good = await engine.verifySignature(listing, sig, publicKey);
+      } on engine.NotAvailable {
+        throw const AppError.updateNoOpenssl();
+      }
+      if (!good) throw AppError.updateBadSignature(file);
+      return utf8.decode(File(listing).readAsBytesSync());
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  }
 
   @override
   void cancel() => _cancel?.cancel();

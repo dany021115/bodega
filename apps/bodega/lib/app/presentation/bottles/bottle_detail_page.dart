@@ -414,15 +414,22 @@ class BottleDetailView extends StatelessWidget {
               final l10n = context.l10n;
               context.read<BottlesBloc>().add(const BottlesEvent.load());
               context.read<LibraryBloc>().add(const LibraryEvent.load());
-              AppToast.success(
-                context,
-                state.reinstall.isEmpty
-                    ? l10n.bottleMoved(name)
-                    : l10n.bottleMovedReinstall(
-                        name,
-                        state.reinstall.join(', '),
-                      ),
-              );
+              final runtimes = state.reinstall.join(', ');
+              AppToast.success(context, switch ((
+                state.moveTarget,
+                state.reinstall.isEmpty,
+              )) {
+                (RuntimeKind.mach9, true) => l10n.bottleMoved(name),
+                (RuntimeKind.mach9, false) => l10n.bottleMovedReinstall(
+                  name,
+                  runtimes,
+                ),
+                (RuntimeKind.bodega, true) => l10n.bottleMovedRosetta(name),
+                (RuntimeKind.bodega, false) => l10n.bottleMovedReinstallRosetta(
+                  name,
+                  runtimes,
+                ),
+              });
             },
           ),
         ],

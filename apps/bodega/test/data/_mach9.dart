@@ -101,6 +101,20 @@ String fakeMach9Runtime(String home) {
   return dir;
 }
 
+/// A Rosetta runtime as `runtimes/current`, with the same fake Wine (EM3).
+String fakeRosettaRuntime(String home) {
+  final dir = '$home/runtimes/engine-test';
+  Directory('$dir/engine/lib/wine/x86_64-unix').createSync(recursive: true);
+  final wine = File('$dir/engine/bin/wine')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(_fakeWine);
+  final server = File('$dir/engine/bin/wineserver')
+    ..writeAsStringSync(_fakeWineserver);
+  Process.runSync('/bin/chmod', ['+x', wine.path, server.path]);
+  Link('$home/runtimes/current').createSync('engine-test');
+  return dir;
+}
+
 /// A bottle whose prefix counts as ready; Mach9 when [mach9] (by its
 /// settings), Rosetta otherwise.
 String readyBottle(String home, String name, {bool mach9 = false}) {

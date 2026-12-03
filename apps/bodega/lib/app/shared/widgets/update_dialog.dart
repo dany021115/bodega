@@ -5,6 +5,7 @@ import 'package:bodega/app/shared/text/update_text.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
+import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -115,7 +116,11 @@ class UpdateDialog extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pop(),
                   child: Text(l10n.updateNotNow),
                 ),
-                if (update.installable)
+                // SU2: a release whose signature fails is installed by hand.
+                if (update.installable &&
+                    state.error is! UpdateNoSignatureError &&
+                    state.error is! UpdateBadSignatureError &&
+                    state.error is! UpdateNoOpensslError)
                   FilledButton(
                     onPressed: () => bloc.add(const UpdateEvent.install()),
                     child: Text(l10n.updateInstall),

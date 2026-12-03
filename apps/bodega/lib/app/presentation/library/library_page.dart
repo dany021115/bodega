@@ -255,7 +255,8 @@ class _LibraryPageState extends State<LibraryPage> {
             return EmptyState(
               icon: Icons.apps_rounded,
               title: l10n.libraryEmptyTitle,
-              message: l10n.libraryEmptyMessage,
+              // PW1: what a bottle is, where the user first meets one.
+              message: '${l10n.libraryEmptyMessage} ${l10n.bottleExplained}',
               actionLabel: l10n.navNewBottle,
               actionIcon: Icons.add_rounded,
               onAction: () => showNewBottleDialog(context),

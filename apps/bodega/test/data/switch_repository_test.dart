@@ -429,7 +429,11 @@ void main() {
         'the status then finds them', () async {
       final keys = File('$tmp/dump/prod.keys')..createSync(recursive: true);
       expect((await status()).keys, isFalse);
-      expect(await _right(repository.installKeys([keys.path])), ['prod.keys']);
+      final (:copied, :kept) = await _right(
+        repository.installKeys([keys.path]),
+      );
+      expect(copied, ['prod.keys']);
+      expect(kept, isEmpty);
       expect(
         File('$tmp/home/Library/Application Support/Ryujinx/system/prod.keys')
             .existsSync(),

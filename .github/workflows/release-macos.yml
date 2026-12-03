@@ -155,6 +155,24 @@ jobs:
           (cd dist && sha256sum -- * > ../SHA256SUMS-macos)
           mv SHA256SUMS-macos dist/
           cat dist/SHA256SUMS-macos
+      # The app installs an update only when this signature checks against the
+      # public key it carries (packaging/release-key.pub). The private key lives
+      # only in the secret and, for this step, in a file deleted before upload.
+      - name: Sign the checksums
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::error::The RELEASE_SIGNING_KEY secret is empty: the app would refuse this release."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/key.pem"
+          (umask 077 && printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key")
+          openssl dgst -sha256 -sign "$key" -out dist/SHA256SUMS-macos.sig dist/SHA256SUMS-macos
+          rm -f "$key"
+          openssl dgst -sha256 -verify packaging/release-key.pub \
+            -signature dist/SHA256SUMS-macos.sig dist/SHA256SUMS-macos
       # Provenance is on top of the checksums: if the plan or the repository does not allow it, the release goes out with the checksums only.
       - name: Attest the installer
         continue-on-error: true

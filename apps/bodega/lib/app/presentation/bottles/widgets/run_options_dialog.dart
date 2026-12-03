@@ -212,11 +212,21 @@ class _RunOptionsDialogState extends State<RunOptionsDialog> {
                         for (final backend in widget.backends)
                           DropdownMenuItem(
                             value: backend,
-                            child: Text(backend),
+                            child: Text(
+                              backendLabelText(l10n, backend),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                       ],
                       onChanged: (value) =>
                           _change((s) => s.copyWith(backend: value)),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      child: Text(
+                        l10n.graphicsExplained,
+                        style: AppTextStyle(context).caption,
+                      ),
                     ),
                     if (_misfit(context, state) case final warning?)
                       Padding(

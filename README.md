@@ -52,24 +52,27 @@ On Linux, see [Install](#install), then follow the same steps from step 5.
 - **Graphics backends.** Bodega reads each `.exe` to tell 32 from 64 bits and which DirectX it uses,
   picks a backend that fits, and warns you when the one you chose doesn't.
 - **Catalog and fixes.** Known games and launchers come with tested settings, and per-game fixes come
-  from [highball-db](https://github.com/gauthierpiarrette/highball-db) (CC0).
+  from [highball-db](https://github.com/gauthierpiarrette/highball-db) (CC0). The
+  [list of games](docs/games.md) shows each one's rating and status, as the app does.
 - **Anti-cheat status.** Each catalog entry shows its anti-cheat status from
   [AreWeAntiCheatYet](https://areweanticheatyet.com) before you install. Bodega never tries to get
   around anti-cheat.
 - **Nintendo Switch games on the Mac.** Bodega works with Ryubing, an emulator you install yourself;
   if it is missing, Bodega links to Ryubing's official download page. You bring your own keys,
   firmware and games, from your own console. Bodega copies the keys as they are into the `system`
-  folder of Ryubing's data folder, replacing a file of the same name, and hands the firmware to
-  Ryubing's own installer. While the Switch page is open and the keys are missing, Bodega looks in
+  folder of Ryubing's data folder, first renaming a file of the same name there to a dated `.bak`
+  beside it, and hands the firmware to Ryubing's own installer. While the Switch page is open and the keys are missing, Bodega looks in
   Downloads, and in the folders right inside it, for a file named `prod.keys`, without opening it,
   and offers its folder: nothing is copied until you click. Bodega launches the games with Ryubing, and also opens
   Switch games you made into Mac apps with nxnative.
 - **Gamepads** through SDL2.
 - **Updates.** A release build looks for a new release once per start, or when you click **Check
   now** in Settings, and asks before installing it. On macOS, and with the Linux AppImage, it then
-  downloads the release and checks its SHA-256 against the sums file of the same GitHub release:
-  that proves the download is intact, not who built it. The `.deb` and Arch packages show the
-  command to run instead. Your bottles and settings stay.
+  checks that the release's sums file is signed with Bodega's own release key, downloads the
+  release, and checks its SHA-256 against that file: so the update proves both that it is intact
+  and that it was built by Bodega's release workflow. A release without that signature is not
+  installed from the app. On Linux the check needs `openssl`. The `.deb` and Arch packages show
+  the command to run instead. Your bottles and settings stay.
 - **A command-line tool**, `bodega`, built on the same engine as the app.
 
 ## Which engine for which game
@@ -85,9 +88,10 @@ Bodega warns you when your choice doesn't fit.
 | Direct3D 12 | D3DMetal, once you import it, for 64-bit games; otherwise Wine's own | vkd3d-proton |
 | Older DirectX, or none found | wined3d | Mach9's own choice |
 
-A bottle on the Rosetta engine can move to the Native engine with its games: open the bottle and
-click **Move to the Native engine…**. Its registry and the runtimes it installed don't move:
-Bodega lists the runtimes to install again.
+A bottle can move to the other engine with its games, either way: open the bottle and click
+**Move to the Native engine…** or **Move to the Rosetta engine…**. Its registry and the runtimes
+it installed don't move: Bodega lists the runtimes to install again. Moving back to Rosetta, the
+confirmation names any ARM64 app that needs the Native engine and won't run after the move.
 
 ## What Bodega touches
 

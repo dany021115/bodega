@@ -12,9 +12,13 @@ sealed class SwitchNotice with _$SwitchNotice {
   const factory SwitchNotice.exited(String title, int code) =
       SwitchExitedNotice;
 
-  /// [count] keys files were copied where [emulator] reads them.
-  const factory SwitchNotice.keysAdded(String emulator, int count) =
-      SwitchKeysAddedNotice;
+  /// [count] keys files were copied where [emulator] reads them, and the
+  /// files they replaced were kept under the names in [kept] (KB2).
+  const factory SwitchNotice.keysAdded(
+    String emulator,
+    int count,
+    List<String> kept,
+  ) = SwitchKeysAddedNotice;
 
   /// [emulator] opened its own firmware installer: the user confirms there.
   const factory SwitchNotice.firmwareOpened(String emulator) =

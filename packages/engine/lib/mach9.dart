@@ -855,28 +855,44 @@ bool monoMissing(String home, String name) {
       FileSystemEntityType.directory;
 }
 
-/// What [moveToNative] is doing, for a UI (PE12).
+/// What [moveBottle] is doing, for a UI (PE12). Its name is the first
+/// move's: it serves both (ponytail: a rename touches a dozen places for no
+/// behaviour).
 enum NativeMoveStep { creating, copying, finishing }
 
-/// Turns the Rosetta bottle [name] into a Native engine one under the same
-/// name (PE12, P17–P19). A new Mach9 bottle is made under a free temporary
-/// name and filled with what the old one's user and programs wrote; only
-/// then is the old one deleted and the new one renamed, so a failure leaves
-/// the old one as it was. Returns the runtimes (`<id> <arch>`) the old bottle
-/// had installed, which do not move.
+/// Turns the Rosetta bottle [name] into a Native engine one (PE12).
 Future<List<String>> moveToNative(
   String home,
   String name, {
   void Function(NativeMoveStep step)? onStep,
+}) => moveBottle(home, name, to: RuntimeKind.mach9, onStep: onStep);
+
+/// Moves the bottle [name] to the engine [to] under the same name (PE12,
+/// P17–P19, EM1). A new bottle of [to] is made under a free temporary name
+/// and filled with what the old one's user and programs wrote; only then is
+/// the old one deleted and the new one renamed, so a failure leaves the old
+/// one as it was. Settings that fit [to] come along (EM2). Returns the
+/// runtimes (`<id> <arch>`) the old bottle had installed, which do not move.
+Future<List<String>> moveBottle(
+  String home,
+  String name, {
+  required RuntimeKind to,
+  void Function(NativeMoveStep step)? onStep,
 }) async {
   final dir = _existing(home, name);
-  if (_bottleRuntimeIn(dir) == RuntimeKind.mach9) {
-    throw const BadChoice(ChoiceKind.runtime, 'mach9', ['bodega']);
+  final from = _bottleRuntimeIn(dir);
+  if (from == to) {
+    throw BadChoice(ChoiceKind.runtime, to.name, [
+      for (final kind in RuntimeKind.values)
+        if (kind != to) kind.name,
+    ]);
   }
-  if (hostPlatform.mach9Block case final block?) {
-    throw RuntimeUnavailable(RuntimeKind.mach9, block);
+  if (to == RuntimeKind.mach9) {
+    if (hostPlatform.mach9Block case final block?) {
+      throw RuntimeUnavailable(RuntimeKind.mach9, block);
+    }
+    runtimeDir(home, RuntimeKind.mach9);
   }
-  runtimeDir(home, RuntimeKind.mach9);
   if (_installedRuntime(home, dir) case final rt?
       when await _serverRunning(rt, dir)) {
     throw BottleOpen(name);
@@ -889,14 +905,15 @@ Future<List<String>> moveToNative(
           '${row.id} $arch',
   ];
   final base = name.length > 56 ? name.substring(0, 56) : name;
-  var temp = '$base-native';
+  final suffix = to == RuntimeKind.mach9 ? 'native' : 'rosetta';
+  var temp = '$base-$suffix';
   for (var n = 2; Directory(bottleDir(home, temp)).existsSync(); n++) {
-    temp = '$base-native$n';
+    temp = '$base-$suffix$n';
   }
 
   try {
     onStep?.call(NativeMoveStep.creating);
-    await createBottle(home, temp, runtime: RuntimeKind.mach9);
+    await createBottle(home, temp, runtime: to);
     if (settings.user.isNotEmpty) {
       await setBottleUser(home, temp, settings.user);
     }
@@ -904,29 +921,45 @@ Future<List<String>> moveToNative(
       await setWindowsVersion(home, temp, settings.windows);
     }
     onStep?.call(NativeMoveStep.copying);
-    final to = bottleDir(home, temp);
+    final target = bottleDir(home, temp);
     await stopBottle(home, temp);
     await _mergeInto(
       '$dir/prefix/drive_c',
-      '$to/prefix/drive_c',
+      '$target/prefix/drive_c',
       skip: const {'windows'},
     );
+    // apps.json holds the apps, and what the user hid, took off the library
+    // or edited (EM2); icons/ the pictures those edits name.
     for (final entry in const ['apps.json', 'icons']) {
       if (FileSystemEntity.typeSync('$dir/$entry', followLinks: false) !=
           FileSystemEntityType.notFound) {
-        await hostPlatform.copyTree('$dir/$entry', '$to/$entry');
+        await hostPlatform.copyTree('$dir/$entry', '$target/$entry');
       }
     }
+    // EM2: a name [to] knows, and on Rosetta a layer that is installed.
     String? kept(String? backend) =>
-        backend != null && backendNamesFor(RuntimeKind.mach9).contains(backend)
+        backend != null &&
+            backendNamesFor(to).contains(backend) &&
+            (to == RuntimeKind.mach9 || _installed(home, backend))
         ? backend
         : null;
-    final now = _settings(to);
+    // EM2: the bottle's first catalog app gives its bottle-level sync, as a
+    // fresh install on Rosetta would (Steam's `none`); Mach9 keeps msync
+    // (PE1).
+    final sync = to == RuntimeKind.mach9
+        ? null
+        : [
+            for (final app in _readStore(dir).apps)
+              for (final entry in catalogEntries())
+                if (entry.id == app['id']) entry.sync,
+          ].firstOrNull;
+    final now = _settings(target);
     _saveSettings(
-      to,
+      target,
       _with(
         now,
         backend: kept(settings.backend) ?? 'auto',
+        sync: sync,
         programs: {
           for (final MapEntry(:key, :value) in settings.programs.entries)
             key: (backend: kept(value.backend), env: value.env, hud: value.hud),
@@ -937,9 +970,12 @@ Future<List<String>> moveToNative(
         configOff: settings.configOff,
         optIn: settings.optIn,
         verdicts: settings.verdicts,
-        // ER7: a Rosetta bottle's migrated retina; its old default, off,
-        // takes the new bottle's.
-        retina: settings.retina == 'off' ? now.retina : settings.retina,
+        // ER7: the old engine's default retina takes the new bottle's.
+        retina: settings.retina == (from == RuntimeKind.mach9 ? 'auto' : 'off')
+            ? now.retina
+            : settings.retina,
+        // EM2: kept on Rosetta too, unused, so a move back finds them.
+        native: settings.native,
       ),
     );
   } on Object {
