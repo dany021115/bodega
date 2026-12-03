@@ -52,7 +52,8 @@ On Linux, see [Install](#install), then follow the same steps from step 5.
 - **Graphics backends.** Bodega reads each `.exe` to tell 32 from 64 bits and which DirectX it uses,
   picks a backend that fits, and warns you when the one you chose doesn't.
 - **Catalog and fixes.** Known games and launchers come with tested settings, and per-game fixes come
-  from [highball-db](https://github.com/gauthierpiarrette/highball-db) (CC0).
+  from [highball-db](https://github.com/gauthierpiarrette/highball-db) (CC0). The
+  [list of games](docs/games.md) shows each one's rating and status, as the app does.
 - **Anti-cheat status.** Each catalog entry shows its anti-cheat status from
   [AreWeAntiCheatYet](https://areweanticheatyet.com) before you install. Bodega never tries to get
   around anti-cheat.

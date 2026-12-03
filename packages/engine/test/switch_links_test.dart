@@ -70,7 +70,10 @@ List<String> checked() => [
   'AGENTS.md',
   '.claude/CLAUDE.md',
   ...files('.claude/rules').where((path) => path.endsWith('.md')),
-  ...files('docs').where((path) => path.endsWith('.md')),
+  // docs/games.md is generated, and games_list_test holds its links to
+  // Steam's store and highball-db: a game's title may name an emulator.
+  ...files('docs')
+      .where((path) => path.endsWith('.md') && path != 'docs/games.md'),
 ];
 
 /// The files in [dir], repo-relative and sorted, following no link; none when

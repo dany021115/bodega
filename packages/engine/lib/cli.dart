@@ -36,6 +36,7 @@ usage: bodega install <engine.tar.gz> <hostlibs.tar.gz>
        bodega catalog install <id> [bottle] [--runtime mach9]
        bodega fix list [text]
        bodega fix show <id|steam-appid>
+       bodega fix markdown
        bodega fix apply <bottle> <id>
        bodega game show <bottle> <key>
        bodega game use <bottle> <key> on|off
