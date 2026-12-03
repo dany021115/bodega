@@ -167,11 +167,12 @@ void main() {
 
   test('probe cases for wine and dxvk', () {
     expect(hostPlatform.probeCases(home, 'wine'), [(64, '11')]);
-    expect(hostPlatform.probeCases(home, 'dxvk'), [
-      (64, '11'),
-      (64, '12'),
-      (32, '11'),
-    ]);
+    // Old games are mostly 32-bit Direct3D 9: DXVK's d3d9 is tried at both
+    // sizes, next to the D3D11 and D3D12 it always tried.
+    expect(
+      hostPlatform.probeCases(home, 'dxvk'),
+      containsAll([(64, '11'), (64, '12'), (32, '11'), (32, '9'), (64, '9')]),
+    );
   });
 
   test('autoBackend picks dxvk only when it is installed', () async {

@@ -71,9 +71,21 @@ class CatalogDetailPage extends StatelessWidget {
                   ),
                 ],
               ),
-              if (prose != null) ...[
+              if (!app.verifiedHere) ...[
                 const SizedBox(height: AppSpacing.lg),
-                Text(prose.statusNote, style: styles.body),
+                Text(
+                  l10n.catalogNotTestedHere(app.system, app.seenOn),
+                  style: styles.body,
+                ),
+              ],
+              if (prose != null) ...[
+                SizedBox(
+                  height: app.verifiedHere ? AppSpacing.lg : AppSpacing.sm,
+                ),
+                Text(
+                  prose.statusNote,
+                  style: app.verifiedHere ? styles.body : styles.bodySecondary,
+                ),
                 if (prose.flaky case final flaky?) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Text(flaky, style: styles.bodySecondary),

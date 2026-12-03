@@ -112,6 +112,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('an app only tested on another system says so, in place of its '
+      'note', (tester) async {
+    final steam = _app('steam', 'Steam', CatalogStatus.untested).copyWith(
+      verifiedHere: false,
+      system: 'Linux',
+      seenOn: 'Mac',
+    );
+    await _pump(
+      tester,
+      add: const AddAppState(bottle: 'games'),
+      catalog: CatalogState(isLoading: false, apps: [steam]),
+    );
+
+    await tester.tap(find.text('Popular'));
+    await tester.pump();
+
+    expect(find.text('Untested'), findsOneWidget);
+    expect(find.text(en.catalogNotTestedHere('Linux', 'Mac')), findsOneWidget);
+    expect(find.text(en.catalogSteamStatusNote), findsNothing);
+    expect(find.text('Install'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the .exe tab fits at 720 px with long names', (tester) async {
     await _pump(
       tester,

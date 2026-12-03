@@ -321,7 +321,8 @@ Future<int> _follow(
 void _list(List<CatalogEntry> entries) {
   for (final entry in entries) {
     stdout.writeln(
-      '${entry.id.padRight(16)}  ${entry.title.padRight(24)}  ${entry.status}',
+      '${entry.id.padRight(16)}  ${entry.title.padRight(24)}  '
+      '${entry.statusHere}',
     );
   }
 }
@@ -331,7 +332,13 @@ void _show(CatalogEntry entry) {
   String source(String field) => entry.source[field] ?? 'no data';
   stdout
     ..writeln('${entry.title} (${entry.id})')
-    ..writeln('status: ${entry.status}: ${entry.statusNote}')
+    ..writeln(
+      entry.verifiedHere
+          ? 'status: ${entry.status}: ${entry.statusNote}'
+          : 'status: untested: nobody has tested it on ${hostPlatform.displayName}. '
+                'What follows was seen on ${entry.seenOn}: '
+                '${entry.status}: ${entry.statusNote}',
+    )
     ..writeln('backend: ${entry.backend}, sync: ${entry.sync}');
   if (entry.flaky case final flaky?) stdout.writeln('flaky: $flaky');
   for (final note in entry.notes) {

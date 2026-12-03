@@ -2,11 +2,18 @@ import 'dart:io';
 
 import 'package:bodega/data/repository/catalog_repository_impl.dart';
 import 'package:bodega/domain/entities/catalog_app.dart';
+import 'package:engine/engine.dart' as engine;
 import 'package:flutter_test/flutter_test.dart';
 
 import '_home.dart';
 
 void main() {
+  // The catalog's verdicts were seen on the Mac: the Mac tests run as it, and
+  // the Linux one says so.
+  final saved = engine.hostPlatform;
+  setUp(() => engine.hostPlatform = const engine.MacPlatform());
+  tearDown(() => engine.hostPlatform = saved);
+
   test('with several applications in the bottle, it still marks it', () async {
     final home = Directory.systemTemp.createTempSync('bodega-catalog');
     addTearDown(() => home.deleteSync(recursive: true));
@@ -72,5 +79,30 @@ void main() {
     final gog = apps.firstWhere((app) => app.id == 'gog-galaxy');
     expect(gog.source, containsPair('verified', null));
     expect(gog.source, containsPair('license', 'CC0-1.0'));
+  });
+
+  test('on Linux nothing is tested or blocked, and each app says so', () async {
+    final home = Directory.systemTemp.createTempSync('bodega-catalog');
+    addTearDown(() => home.deleteSync(recursive: true));
+    Directory('${home.path}/bottles').createSync();
+
+    final mac = (await CatalogRepositoryImpl(
+      TestHome(home.path),
+    ).apps()).getOrElse((error) => fail('$error'));
+    expect(mac.every((app) => app.verifiedHere), isTrue);
+    expect(mac.first.status, CatalogStatus.tested);
+
+    engine.hostPlatform = const engine.LinuxPlatform(mangoHud: false);
+    final linux = (await CatalogRepositoryImpl(
+      TestHome(home.path),
+    ).apps()).getOrElse((error) => fail('$error'));
+
+    expect(linux, hasLength(7));
+    for (final app in linux) {
+      expect(app.status, CatalogStatus.untested, reason: app.id);
+      expect(app.verifiedHere, isFalse, reason: app.id);
+      expect(app.system, 'Linux', reason: app.id);
+      expect(app.seenOn, 'Mac', reason: app.id);
+    }
   });
 }

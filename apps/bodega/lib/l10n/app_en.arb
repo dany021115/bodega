@@ -527,6 +527,20 @@
   "@catalogStatusBlocked": {
     "description": "Status chip of a catalog app that does not work in Bodega and cannot be installed: the same text in the catalog, on the app's page and in the add-app dialog."
   },
+  "catalogNotTestedHere": "Nobody has tested this app on {system}. What this page says was seen on {seenOn}.",
+  "@catalogNotTestedHere": {
+    "description": "On a catalog app's page, above the notes, and on its card in the add-app dialog in place of the note on its status: the app was only tested on another system, so its status is Untested here and its notes may not apply. system is the system the user is on and seenOn the one where it was tested, both brands such as Linux or Mac, kept as they are.",
+    "placeholders": {
+      "system": {
+        "type": "String",
+        "example": "Linux"
+      },
+      "seenOn": {
+        "type": "String",
+        "example": "Mac"
+      }
+    }
+  },
   "catalogFlaky": "Unstable",
   "@catalogFlaky": {
     "description": "Chip on a catalog app that is known to fail at times under Wine: the app is unstable."

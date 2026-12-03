@@ -28,6 +28,7 @@ void catalog() {
     bool msi = false,
     Map<String, String> env = const {},
     List<Map<String, String>> registry = const [],
+    List<String>? platforms,
   }) {
     final source = File('$tmp/src-$id')..writeAsStringSync(script);
     return CatalogEntry.fromJson({
@@ -50,6 +51,7 @@ void catalog() {
       'notes': <String>[],
       'knownIssues': <Map<String, String>>[],
       'source': {'repo': 'test'},
+      'platforms': ?platforms,
     });
   }
 
@@ -127,6 +129,47 @@ void catalog() {
     expect(catalogEntries('STEAM').map((e) => e.id), ['steam']);
     expect(catalogEntries('rockstar games').map((e) => e.id), ['rockstar']);
     expect(catalogEntries('zzz'), isEmpty);
+  });
+
+  group('on a host the entry was not seen on', () {
+    test('the status there is untested, and says where the verdict is', () {
+      final blocked = fake(makeExe, status: 'blocked');
+      expect(blocked.statusHere, 'blocked');
+      hostPlatform = const LinuxPlatform();
+      expect(blocked.verifiedHere, isFalse);
+      expect(blocked.statusHere, 'untested');
+      expect(blocked.status, 'blocked');
+      expect(blocked.seenOn, 'Mac');
+      final seenHere = fake(
+        makeExe,
+        status: 'tested',
+        platforms: ['mac', 'linux'],
+      );
+      expect(seenHere.statusHere, 'tested');
+      expect(seenHere.seenOn, 'Mac, Linux');
+    });
+
+    test('a blocked entry is only refused where it was seen blocked', () async {
+      hostPlatform = const LinuxPlatform();
+      // The Mac's verdict does not refuse it here: the install goes on to
+      // ask for DXVK, which this home does not have.
+      await expectLater(
+        installEntry(home, fake(makeExe, status: 'blocked', backend: 'dxmt')),
+        throwsA(isA<BackendNotInstalled>()),
+      );
+      await expectLater(
+        installEntry(
+          home,
+          fake(
+            makeExe,
+            status: 'blocked',
+            backend: 'dxmt',
+            platforms: ['mac', 'linux'],
+          ),
+        ),
+        throwsA(isA<CatalogBlocked>()),
+      );
+    });
   });
 
   group('installEntry', () {

@@ -52,7 +52,15 @@ class PopularAppCard extends StatelessWidget {
                       label: catalogStatusText(l10n, app.status),
                       color: color,
                     ),
-                    if (catalogProse(app.id, l10n) case final prose?) ...[
+                    if (!app.verifiedHere) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        l10n.catalogNotTestedHere(app.system, app.seenOn),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: styles.caption,
+                      ),
+                    ] else if (catalogProse(app.id, l10n) case final prose?) ...[
                       const SizedBox(height: AppSpacing.xs),
                       // F-13: whole, as nothing else shows the rest.
                       Text(prose.statusNote, style: styles.caption),
