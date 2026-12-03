@@ -906,6 +906,8 @@ The ${games.length} games Bodega has a configuration for, as the app shows them.
 
 They come from [highball-db](https://github.com/gauthierpiarrette/highball-db) (CC0) at commit `$commit`, thanks to Highball's players, and from Bodega's own tests.
 
+All of it was seen on the Mac: the players' reports and Bodega's tests alike. On Linux nobody has tested these games with Bodega yet, and the configurations' steps, made on the Mac, are not applied there.
+
 - **Rating**: what the players' reports say, by their median: ${word('gamesRatingWorks')}, ${word('gamesRatingPlayable')} or ${word('gamesRatingBroken')}; ${word('gamesRatingBlocked')} when anti-cheat or the publisher keeps the game from running; ${word('gamesRatingNone')}. ${word('gamesReportsSource')}
 - **Status**: ${word('gamesStatusVerified')}, ${word('gamesStatusCommunity')} (from highball-db's players, not tested on Bodega) or ${word('gamesStatusBlocked')}.
 - **Anti-cheat**: its names, and what that means for online play.

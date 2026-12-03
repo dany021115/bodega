@@ -6,6 +6,8 @@ The 893 games Bodega has a configuration for, as the app shows them. Use your br
 
 They come from [highball-db](https://github.com/gauthierpiarrette/highball-db) (CC0) at commit `bc72f85`, thanks to Highball's players, and from Bodega's own tests.
 
+All of it was seen on the Mac: the players' reports and Bodega's tests alike. On Linux nobody has tested these games with Bodega yet, and the configurations' steps, made on the Mac, are not applied there.
+
 - **Rating**: what the players' reports say, by their median: Works, Playable or Broken; Blocked when anti-cheat or the publisher keeps the game from running; No reports. From Highball's players, on other Wine builds than Bodega's.
 - **Status**: Tested on Bodega, Community (from highball-db's players, not tested on Bodega) or Won't run.
 - **Anti-cheat**: its names, and what that means for online play.
