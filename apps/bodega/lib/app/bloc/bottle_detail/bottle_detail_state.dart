@@ -10,8 +10,11 @@ abstract class BottleDetailState with _$BottleDetailState {
     /// Wine Mono is being installed (MB7).
     @Default(false) bool installingMono,
 
-    /// What moving to the Native engine is doing; null when it is not (PA8).
+    /// What moving to the other engine is doing; null when it is not (PA8).
     NativeMoveStep? moveStep,
+
+    /// The engine the running or last move goes to (EM3).
+    @Default(RuntimeKind.mach9) RuntimeKind moveTarget,
 
     /// How many moves have ended well, so a page tells each once, and the
     /// runtimes the last one says to install again.

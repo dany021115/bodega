@@ -1348,8 +1348,10 @@ void main() {
         // PA1: the retina dropdown stands for the high-res switch.
         expect(find.text(l10n.bottleRetina), findsOneWidget);
         expect(find.text(l10n.bottleHighRes), findsNothing);
-        // PA8: a Native bottle has nothing to move.
+        // EM3: a Native bottle moves back to Rosetta.
         expect(find.text(l10n.bottleMoveToNative), findsNothing);
+        expect(find.text(l10n.bottleMoveToRosetta), findsOneWidget);
+        expect(find.text(l10n.bottleMoveToRosettaNote), findsOneWidget);
         if (locale.languageCode == 'es') _expectNoEnglishLiterals(tester);
       });
 
@@ -1380,6 +1382,21 @@ void main() {
         await pump(tester, width, bottleView(), height: _tall, locale: locale);
         expect(find.text(l10n.moveStepCopying), findsOneWidget);
         expect(find.text(l10n.bottleMoveToNative), findsNothing);
+      });
+
+      testWidgets('a bottle moving to Rosetta fits at $width px $lang', (
+        tester,
+      ) async {
+        final l10n = lookupAppL10n(locale);
+        showBottle(
+          _nativeBottle().copyWith(
+            moveStep: NativeMoveStep.finishing,
+            moveTarget: RuntimeKind.bodega,
+          ),
+        );
+        await pump(tester, width, bottleView(), height: _tall, locale: locale);
+        expect(find.text(l10n.moveStepFinishingRosetta), findsOneWidget);
+        expect(find.text(l10n.bottleMoveToRosetta), findsNothing);
       });
 
       testWidgets('the Native engine options fit at $width px $lang', (
@@ -2032,8 +2049,46 @@ void main() {
       expect(find.text(en.bottleMoveTitle(_longName)), findsOneWidget);
       await tester.tap(find.text(en.bottleMoveAction));
       await tester.pumpAndSettle();
-      verify(() => bottle.add(const BottleDetailEvent.moveToNative()))
-          .called(1);
+      verify(
+        () => bottle.add(const BottleDetailEvent.moveTo(RuntimeKind.mach9)),
+      ).called(1);
+    });
+
+    testWidgets('EM3 a Native bottle moves back to Rosetta, and the confirm '
+        'names its ARM64 apps', (tester) async {
+      final state = _nativeBottle();
+      showBottle(
+        state.copyWith(
+          detail: state.detail!.copyWith(
+            apps: [
+              LibraryApp(
+                bottle: _longName,
+                key: 'arm/tool.exe',
+                id: 'custom',
+                title: 'Arm Tool',
+                ownTitle: 'Arm Tool',
+                // No exe: the card would read its graphics.
+                arm64: true,
+              ),
+            ],
+          ),
+        ),
+      );
+      await pump(tester, 1150, bottleView(), height: _tall);
+      expect(find.text(en.bottleMoveToNative), findsNothing);
+      await tester.ensureVisible(find.text(en.bottleMoveToRosetta));
+      await tester.tap(find.text(en.bottleMoveToRosetta));
+      await tester.pumpAndSettle();
+      expect(find.text(en.bottleMoveTitleRosetta(_longName)), findsOneWidget);
+      expect(
+        find.textContaining(en.bottleMoveArm64(1, 'Arm Tool')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(en.bottleMoveAction));
+      await tester.pumpAndSettle();
+      verify(
+        () => bottle.add(const BottleDetailEvent.moveTo(RuntimeKind.bodega)),
+      ).called(1);
     });
 
     testWidgets('AE7 every app can be edited from its menu', (tester) async {

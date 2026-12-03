@@ -85,9 +85,10 @@ Bodega warns you when your choice doesn't fit.
 | Direct3D 12 | D3DMetal, once you import it, for 64-bit games; otherwise Wine's own | vkd3d-proton |
 | Older DirectX, or none found | wined3d | Mach9's own choice |
 
-A bottle on the Rosetta engine can move to the Native engine with its games: open the bottle and
-click **Move to the Native engine…**. Its registry and the runtimes it installed don't move:
-Bodega lists the runtimes to install again.
+A bottle can move to the other engine with its games, either way: open the bottle and click
+**Move to the Native engine…** or **Move to the Rosetta engine…**. Its registry and the runtimes
+it installed don't move: Bodega lists the runtimes to install again. Moving back to Rosetta, the
+confirmation names any ARM64 app that needs the Native engine and won't run after the move.
 
 ## What Bodega touches
 

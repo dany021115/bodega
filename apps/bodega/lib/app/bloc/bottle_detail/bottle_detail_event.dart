@@ -8,9 +8,9 @@ sealed class BottleDetailEvent with _$BottleDetailEvent {
   const factory BottleDetailEvent.setSync(String sync) =
       BottleDetailSetSyncEvent;
 
-  /// Moves the bottle to the Native engine (PA8).
-  const factory BottleDetailEvent.moveToNative() =
-      BottleDetailMoveToNativeEvent;
+  /// Moves the bottle to the engine [to] (PA8, EM3).
+  const factory BottleDetailEvent.moveTo(RuntimeKind to) =
+      BottleDetailMoveToEvent;
 
   /// A Native engine bottle's retina mode (PA1).
   const factory BottleDetailEvent.setRetina(RetinaMode mode) =
@@ -43,8 +43,7 @@ sealed class BottleDetailEvent with _$BottleDetailEvent {
       BottleDetailShowAppEvent;
 
   /// The bottle's own variables, as `NAME=value` lines (EA1).
-  const factory BottleDetailEvent.setEnv(String text) =
-      BottleDetailSetEnvEvent;
+  const factory BottleDetailEvent.setEnv(String text) = BottleDetailSetEnvEvent;
   const factory BottleDetailEvent.delete() = BottleDetailDeleteEvent;
   const factory BottleDetailEvent.rename(String newName) =
       BottleDetailRenameEvent;

@@ -1,6 +1,7 @@
 import 'package:bodega/domain/entities/native_move_step.dart';
 import 'package:bodega/domain/entities/native_option.dart';
 import 'package:bodega/domain/entities/retina_mode.dart';
+import 'package:bodega/domain/entities/runtime_kind.dart';
 import 'package:bodega/l10n/l10n.dart';
 
 // The Native engine's retina modes and app options in the user's language
@@ -37,9 +38,16 @@ String nativeOptionHintText(AppL10n l10n, NativeOption option) =>
       NativeOption.fullX87Precision => l10n.nativeFullX87PrecisionHint,
     };
 
-/// What moving a bottle to the Native engine is doing (PA8).
-String nativeMoveStepText(AppL10n l10n, NativeMoveStep step) => switch (step) {
-  NativeMoveStep.creating => l10n.moveStepCreating,
-  NativeMoveStep.copying => l10n.moveStepCopying,
-  NativeMoveStep.finishing => l10n.moveStepFinishing,
+/// What moving a bottle to the engine [to] is doing (PA8, EM3).
+String nativeMoveStepText(
+  AppL10n l10n,
+  NativeMoveStep step, [
+  RuntimeKind to = RuntimeKind.mach9,
+]) => switch ((step, to)) {
+  (NativeMoveStep.creating, RuntimeKind.mach9) => l10n.moveStepCreating,
+  (NativeMoveStep.creating, RuntimeKind.bodega) => l10n.moveStepCreatingRosetta,
+  (NativeMoveStep.copying, _) => l10n.moveStepCopying,
+  (NativeMoveStep.finishing, RuntimeKind.mach9) => l10n.moveStepFinishing,
+  (NativeMoveStep.finishing, RuntimeKind.bodega) =>
+    l10n.moveStepFinishingRosetta,
 };

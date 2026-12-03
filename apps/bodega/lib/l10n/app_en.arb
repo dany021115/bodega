@@ -3964,6 +3964,80 @@
       }
     }
   },
+  "bottleMoveToRosetta": "Move to the Rosetta engine…",
+  "@bottleMoveToRosetta": {
+    "description": "Button in a Native engine bottle's panel: moves the bottle back to the Rosetta engine (EM3)."
+  },
+  "bottleMoveToRosettaNote": "Its games run through Rosetta, with more graphics options.",
+  "@bottleMoveToRosettaNote": {
+    "description": "Line above the button that moves a Native engine bottle to the Rosetta engine: why one would."
+  },
+  "bottleMoveTitleRosetta": "Move {bottle} to the Rosetta engine?",
+  "@bottleMoveTitleRosetta": {
+    "description": "Title of the confirmation before a bottle moves to the Rosetta engine.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleMoveMessageRosetta": "Its programs, files and settings go to a new Rosetta engine bottle named {bottle}, and the Native engine one is deleted at the end. Its installed runtimes and its programs' registry don't move: install the runtimes again in Dependencies. If anything fails, the Native engine bottle stays as it is.",
+  "@bottleMoveMessageRosetta": {
+    "description": "Body of the confirmation before a bottle moves to the Rosetta engine: what moves, what is deleted and what is lost.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleMoveArm64": "{count, plural, =1{{apps} needs the Native engine and won't run after the move.} other{{apps} need the Native engine and won't run after the move.}}",
+  "@bottleMoveArm64": {
+    "description": "Last paragraph of the confirmation before a bottle moves to the Rosetta engine, when some of its apps are ARM64 programs. count is how many; apps are their names, joined by commas.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "apps": {
+        "type": "String",
+        "example": "Game Launcher"
+      }
+    }
+  },
+  "moveStepCreatingRosetta": "Making the Rosetta engine bottle…",
+  "@moveStepCreatingRosetta": {
+    "description": "Step of moving a bottle to the Rosetta engine: its new bottle is being made."
+  },
+  "moveStepFinishingRosetta": "Deleting the Native engine bottle…",
+  "@moveStepFinishingRosetta": {
+    "description": "Step of moving a bottle to the Rosetta engine: the old Native engine bottle is being deleted and the new one takes its name."
+  },
+  "bottleMovedRosetta": "{bottle} runs on the Rosetta engine now.",
+  "@bottleMovedRosetta": {
+    "description": "Toast once a bottle has moved to the Rosetta engine.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleMovedReinstallRosetta": "{bottle} runs on the Rosetta engine now. Install again in Dependencies: {runtimes}.",
+  "@bottleMovedReinstallRosetta": {
+    "description": "Toast once a bottle has moved to the Rosetta engine and it had runtimes installed, which don't move. runtimes lists them as Bodega names them, joined by commas.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      },
+      "runtimes": {
+        "type": "String",
+        "example": "vcrun2008 x86, dotnet48 all"
+      }
+    }
+  },
   "bottleEnv": "Variables",
   "@bottleEnv": {
     "description": "Bottle settings, Performance group: the row of the bottle's own environment variables, which every program in it gets."

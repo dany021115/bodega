@@ -83,11 +83,12 @@ abstract class BottleRepository {
   /// Shows or hides the performance HUD on every launch of an application.
   Future<Either<AppError, Unit>> setHud(String name, String key, bool value);
 
-  /// Moves the Rosetta bottle [name] to the Native engine under the same
-  /// name, and deletes the Rosetta one once that is done (PA8). Gives the
-  /// runtimes (`<id> <arch>`) to install again.
-  Future<Either<AppError, List<String>>> moveToNative(
+  /// Moves the bottle [name] to the engine [to] under the same name, and
+  /// deletes the old one once that is done (PA8, EM3). Gives the runtimes
+  /// (`<id> <arch>`) to install again.
+  Future<Either<AppError, List<String>>> moveTo(
     String name,
+    RuntimeKind to,
     void Function(NativeMoveStep step) onStep,
   );
 

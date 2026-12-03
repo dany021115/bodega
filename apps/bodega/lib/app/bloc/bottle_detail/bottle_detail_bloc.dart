@@ -4,6 +4,7 @@ import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/bottle_detail.dart';
 import 'package:bodega/domain/entities/native_move_step.dart';
 import 'package:bodega/domain/entities/retina_mode.dart';
+import 'package:bodega/domain/entities/runtime_kind.dart';
 import 'package:bodega/domain/entities/user_name_problem.dart';
 import 'package:bodega/domain/repository/bottle_repository.dart';
 import 'package:fpdart/fpdart.dart';
@@ -143,12 +144,19 @@ class BottleDetailBloc extends Bloc<BottleDetailEvent, BottleDetailState> {
       await _change(emit, _repository.installMono);
       emit(state.copyWith(installingMono: false));
     });
-    on<BottleDetailMoveToNativeEvent>((event, emit) async {
+    on<BottleDetailMoveToEvent>((event, emit) async {
       final name = state.detail?.name;
       if (name == null || state.moveStep != null) return;
-      emit(state.copyWith(moveStep: NativeMoveStep.creating, error: null));
-      final result = await _repository.moveToNative(
+      emit(
+        state.copyWith(
+          moveStep: NativeMoveStep.creating,
+          moveTarget: event.to,
+          error: null,
+        ),
+      );
+      final result = await _repository.moveTo(
         name,
+        event.to,
         (step) => emit(state.copyWith(moveStep: step)),
       );
       emit(state.copyWith(moveStep: null));

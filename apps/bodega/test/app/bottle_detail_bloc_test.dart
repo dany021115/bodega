@@ -4,6 +4,7 @@ import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/bottle_detail.dart';
 import 'package:bodega/domain/entities/native_move_step.dart';
 import 'package:bodega/domain/entities/retina_mode.dart';
+import 'package:bodega/domain/entities/runtime_kind.dart';
 import 'package:bodega/domain/entities/wine_tool.dart';
 import 'package:bodega/domain/repository/bottle_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,50 +102,54 @@ void main() {
     },
   );
 
-  blocTest<BottleDetailBloc, BottleDetailState>(
-    'PA8 a move shows its steps, counts once and reloads',
-    build: () {
-      when(() => repository.moveToNative('steam', any()))
-          .thenAnswer((call) async {
-            final onStep =
-                call.positionalArguments[1] as void Function(NativeMoveStep);
-            NativeMoveStep.values.forEach(onStep);
-            return right(const ['vcrun2008 x86']);
-          });
-      return build();
-    },
-    act: (bloc) async {
-      bloc.add(load);
-      await bloc.stream.first;
-      bloc.add(const BottleDetailEvent.moveToNative());
-    },
-    wait: const Duration(milliseconds: 20),
-    verify: (bloc) {
-      expect(bloc.state.moveStep, isNull);
-      expect(bloc.state.moves, 1);
-      expect(bloc.state.reinstall, ['vcrun2008 x86']);
-      verify(() => repository.detail('steam')).called(2);
-    },
-  );
+  for (final to in RuntimeKind.values) {
+    blocTest<BottleDetailBloc, BottleDetailState>(
+      'PA8, EM3 a move to ${to.name} shows its steps, counts once and '
+      'reloads',
+      build: () {
+        when(() => repository.moveTo('steam', to, any()))
+            .thenAnswer((call) async {
+              final onStep =
+                  call.positionalArguments[2] as void Function(NativeMoveStep);
+              NativeMoveStep.values.forEach(onStep);
+              return right(const ['vcrun2008 x86']);
+            });
+        return build();
+      },
+      act: (bloc) async {
+        bloc.add(load);
+        await bloc.stream.first;
+        bloc.add(BottleDetailEvent.moveTo(to));
+      },
+      wait: const Duration(milliseconds: 20),
+      verify: (bloc) {
+        expect(bloc.state.moveStep, isNull);
+        expect(bloc.state.moveTarget, to);
+        expect(bloc.state.moves, 1);
+        expect(bloc.state.reinstall, ['vcrun2008 x86']);
+        verify(() => repository.detail('steam')).called(2);
+      },
+    );
 
-  blocTest<BottleDetailBloc, BottleDetailState>(
-    'PA8 a failed move says why and counts nothing',
-    build: () {
-      when(() => repository.moveToNative('steam', any()))
-          .thenAnswer((_) async => left(const AppError.bottleOpen('steam')));
-      return build();
-    },
-    act: (bloc) async {
-      bloc.add(load);
-      await bloc.stream.first;
-      bloc.add(const BottleDetailEvent.moveToNative());
-    },
-    wait: const Duration(milliseconds: 20),
-    verify: (bloc) {
-      expect(bloc.state.moves, 0);
-      expect(bloc.state.error, const AppError.bottleOpen('steam'));
-    },
-  );
+    blocTest<BottleDetailBloc, BottleDetailState>(
+      'PA8, EM3 a failed move to ${to.name} says why and counts nothing',
+      build: () {
+        when(() => repository.moveTo('steam', to, any()))
+            .thenAnswer((_) async => left(const AppError.bottleOpen('steam')));
+        return build();
+      },
+      act: (bloc) async {
+        bloc.add(load);
+        await bloc.stream.first;
+        bloc.add(BottleDetailEvent.moveTo(to));
+      },
+      wait: const Duration(milliseconds: 20),
+      verify: (bloc) {
+        expect(bloc.state.moves, 0);
+        expect(bloc.state.error, const AppError.bottleOpen('steam'));
+      },
+    );
+  }
 
   blocTest<BottleDetailBloc, BottleDetailState>(
     'each setting goes to the repository and reloads',

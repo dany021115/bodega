@@ -291,15 +291,16 @@ class BottleColumn extends StatelessWidget {
     );
   }
 
-  /// PA8: a Rosetta bottle can move to the installed Native engine; while it
-  /// moves, the step.
-  Widget _moveToNative(BuildContext context) {
+  /// PA8, EM3: a Rosetta bottle can move to the installed Native engine, and
+  /// a Native one back to Rosetta; while it moves, the step.
+  Widget _moveEngine(BuildContext context) {
     final l10n = context.l10n;
     final styles = AppTextStyle(context);
     final bloc = context.read<BottleDetailBloc>();
     final step = context.select<BottleDetailBloc, NativeMoveStep?>(
       (bloc) => bloc.state.moveStep,
     );
+    final to = _native ? RuntimeKind.bodega : RuntimeKind.mach9;
     if (step != null) {
       return Row(
         children: [
@@ -308,16 +309,28 @@ class BottleColumn extends StatelessWidget {
           Expanded(
             child: Semantics(
               liveRegion: true,
-              child: Text(nativeMoveStepText(l10n, step), style: styles.body),
+              child: Text(
+                nativeMoveStepText(l10n, step, to),
+                style: styles.body,
+              ),
             ),
           ),
         ],
       );
     }
+    final rosetta = to == RuntimeKind.bodega;
+    // EM3: the apps that need the Native engine won't run after a move back.
+    final arm64 = [
+      for (final app in detail.apps)
+        if (app.arm64) app.title,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.bottleMoveToNativeNote, style: styles.caption),
+        Text(
+          rosetta ? l10n.bottleMoveToRosettaNote : l10n.bottleMoveToNativeNote,
+          style: styles.caption,
+        ),
         const SizedBox(height: AppSpacing.sm),
         OutlinedButton(
           onPressed: isBusy || !detail.ready
@@ -325,14 +338,25 @@ class BottleColumn extends StatelessWidget {
               : () async {
                   if (await confirm(
                     context,
-                    title: l10n.bottleMoveTitle(detail.name),
-                    message: l10n.bottleMoveMessage(detail.name),
+                    title: rosetta
+                        ? l10n.bottleMoveTitleRosetta(detail.name)
+                        : l10n.bottleMoveTitle(detail.name),
+                    message: [
+                      if (rosetta)
+                        l10n.bottleMoveMessageRosetta(detail.name)
+                      else
+                        l10n.bottleMoveMessage(detail.name),
+                      if (rosetta && arm64.isNotEmpty)
+                        l10n.bottleMoveArm64(arm64.length, arm64.join(', ')),
+                    ].join('\n\n'),
                     action: l10n.bottleMoveAction,
                   )) {
-                    bloc.add(const BottleDetailEvent.moveToNative());
+                    bloc.add(BottleDetailEvent.moveTo(to));
                   }
                 },
-          child: Text(l10n.bottleMoveToNative),
+          child: Text(
+            rosetta ? l10n.bottleMoveToRosetta : l10n.bottleMoveToNative,
+          ),
         ),
       ],
     );
@@ -850,10 +874,10 @@ class BottleColumn extends StatelessWidget {
                 ),
                 onTap: () => showHiddenAppsDialog(context, bloc),
               ),
-            if (!_native && detail.nativeInstalled)
+            if (_native || detail.nativeInstalled)
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
-                child: _moveToNative(context),
+                child: _moveEngine(context),
               ),
             Padding(
               padding: const EdgeInsets.all(AppSpacing.md),

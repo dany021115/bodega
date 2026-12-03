@@ -27,6 +27,7 @@ usage: bodega install <engine.tar.gz> <hostlibs.tar.gz>
        bodega option <bottle> metal4 on|off
        bodega native <bottle> <key> [<option> on|off]
        bodega native-move <bottle>
+       bodega rosetta-move <bottle>
        bodega measure <bottle> [seconds]
        bodega sdl install [file.dmg]
        bodega pads
@@ -260,22 +261,29 @@ Future<int> Function(String home)? runtimeVerb(
       out.writeln('$name: $state');
       return 0;
     },
-  ['native-move', final bottle] => (home) async {
-    final runtimes = await moveToNative(
-      home,
-      bottle,
-      onStep: (step) => out.writeln(switch (step) {
-        NativeMoveStep.creating => 'Making the Native engine bottle',
-        NativeMoveStep.copying => 'Copying programs, files and settings',
-        NativeMoveStep.finishing => 'Deleting the Rosetta bottle',
-      }),
-    );
-    out.writeln('$bottle runs on the Native engine now');
-    if (runtimes.isNotEmpty) {
-      out.writeln('install again: ${runtimes.join(', ')}');
-    }
-    return 0;
-  },
+  [final verb, final bottle]
+      when verb == 'native-move' || verb == 'rosetta-move' =>
+    (home) async {
+      final to = verb == 'native-move' ? RuntimeKind.mach9 : RuntimeKind.bodega;
+      final (engine, old) = to == RuntimeKind.mach9
+          ? ('Native', 'Rosetta')
+          : ('Rosetta', 'Native');
+      final runtimes = await moveBottle(
+        home,
+        bottle,
+        to: to,
+        onStep: (step) => out.writeln(switch (step) {
+          NativeMoveStep.creating => 'Making the $engine engine bottle',
+          NativeMoveStep.copying => 'Copying programs, files and settings',
+          NativeMoveStep.finishing => 'Deleting the $old bottle',
+        }),
+      );
+      out.writeln('$bottle runs on the $engine engine now');
+      if (runtimes.isNotEmpty) {
+        out.writeln('install again: ${runtimes.join(', ')}');
+      }
+      return 0;
+    },
   ['measure', final bottle, ...final rest] when _measureSeconds(rest) != null =>
     (home) async {
       final seconds = _measureSeconds(rest)!;

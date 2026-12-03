@@ -315,14 +315,19 @@ void main() {
       expect(app.nativeOptions, options);
     });
 
-    test('PA8 a Rosetta bottle moves to the Native engine', () async {
+    test('PA8, EM3 a Rosetta bottle moves to the Native engine, and '
+        'back', () async {
       readyBottle(home.path, 'Games');
       final before = (await repository.detail('Games'))
           .getOrElse((error) => fail('$error'));
       expect(before.nativeInstalled, isFalse);
       fakeMach9Runtime(home.path);
       final steps = <NativeMoveStep>[];
-      final again = await repository.moveToNative('Games', steps.add);
+      final again = await repository.moveTo(
+        'Games',
+        RuntimeKind.mach9,
+        steps.add,
+      );
       expect(again.isRight(), isTrue, reason: '$again');
       expect(steps, NativeMoveStep.values);
       final after = (await repository.detail('Games'))
@@ -330,6 +335,12 @@ void main() {
       expect(after.runtime, RuntimeKind.mach9);
       expect(after.nativeInstalled, isTrue);
       expect(after.monoMissing, isFalse);
+      fakeRosettaRuntime(home.path);
+      final back = await repository.moveTo('Games', RuntimeKind.bodega, (_) {});
+      expect(back.isRight(), isTrue, reason: '$back');
+      final rosetta = (await repository.detail('Games'))
+          .getOrElse((error) => fail('$error'));
+      expect(rosetta.runtime, RuntimeKind.bodega);
     });
 
     test('installMono puts Mono back in a Mach9 bottle', () async {

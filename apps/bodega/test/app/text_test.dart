@@ -2861,16 +2861,20 @@ void main() {
             reason: '$option',
           );
         }
-        for (final step in NativeMoveStep.values) {
-          expect(
-            nativeMoveStepText(es, step),
-            isNot(nativeMoveStepText(en, step)),
-          );
+        for (final to in RuntimeKind.values) {
+          for (final step in NativeMoveStep.values) {
+            expect(
+              nativeMoveStepText(es, step, to),
+              isNot(nativeMoveStepText(en, step, to)),
+            );
+          }
         }
+        // EM3: each direction words its own first and last steps.
         expect({
-          for (final step in NativeMoveStep.values)
-            nativeMoveStepText(en, step),
-        }, hasLength(NativeMoveStep.values.length));
+          for (final to in RuntimeKind.values)
+            for (final step in NativeMoveStep.values)
+              nativeMoveStepText(en, step, to),
+        }, hasLength(2 * NativeMoveStep.values.length - 1));
         expect(retinaModeText(en, RetinaMode.auto), 'Follow the display');
         expect(
           nativeOptionText(en, NativeOption.largeAddressAware),
