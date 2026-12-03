@@ -493,6 +493,46 @@ Future<List<String>> installSwitchKeys(
 /// Whether [path] names a keys file: it ends in `.keys`, without case.
 bool _isKeys(String path) => path.toLowerCase().endsWith('.keys');
 
+/// The folder of the newest `prod.keys`, by name and without case, in [dir]
+/// or in one of its direct subfolders, or null (switch-setup SS1). The app
+/// offers it, and the user's click hands it to [installSwitchKeys], which
+/// copies its `.keys` files. It lists names and stats, never opens a file,
+/// and follows no link; a folder it may not list, as Downloads before macOS
+/// lets Bodega read it, holds nothing. Where the host has no emulators it
+/// throws [NotAvailable], before it reads anything.
+Future<String?> findSwitchKeys(String dir) async {
+  _switchHost();
+  Future<List<FileSystemEntity>> list(String folder) async {
+    try {
+      return await Directory(folder).list(followLinks: false).toList();
+    } on FileSystemException {
+      return const [];
+    }
+  }
+
+  bool isProdKeys(FileSystemEntity entry) =>
+      entry is File && entry.path.split('/').last.toLowerCase() == 'prod.keys';
+  final top = await list(dir);
+  final found = [
+    ...top.where(isProdKeys),
+    for (final folder in top.whereType<Directory>())
+      ...(await list(folder.path)).where(isProdKeys),
+  ];
+  DateTime? modified(FileSystemEntity file) {
+    try {
+      return (file as File).lastModifiedSync();
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  final dated = [
+    for (final file in found)
+      if (modified(file) case final at?) (file: file, at: at),
+  ]..sort((a, b) => b.at.compareTo(a.at));
+  return dated.firstOrNull?.file.parent.path;
+}
+
 /// Opens the emulator's own firmware installer on [source], the file or the
 /// folder of firmware the user picked: the emulator reads it, asks in its
 /// window and installs it, and Bodega never opens it. The emulator starts

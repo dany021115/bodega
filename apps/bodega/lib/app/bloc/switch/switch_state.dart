@@ -35,6 +35,11 @@ abstract class SwitchState with _$SwitchState {
     SwitchStatus? status,
     @Default([]) List<SwitchGame> games,
 
+    /// A folder Bodega found that holds a `prod.keys`, while the keys are
+    /// missing: the page offers it, and the user's click copies it
+    /// (switch-setup SS6). Null otherwise.
+    String? keysFolder,
+
     /// The games that run: each one's path, and the log of its run.
     @Default({}) Map<String, String> running,
 

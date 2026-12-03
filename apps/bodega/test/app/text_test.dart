@@ -272,9 +272,10 @@ const _switchErrorKeys = [
   'errNoSwitchKeys',
 ];
 
-/// SA19's 36 keys and EA3's 2, in its table's order: the sidebar item, which
-/// also titles the page, the switch… keys, with those that put the user's own
-/// keys and firmware in place, and the six errors.
+/// SA19's 36 keys, EA3's 2 and switch-setup's 11 (SS10), in its table's
+/// order: the sidebar item, which also titles the page, the switch… keys,
+/// with those that put the user's own keys and firmware in place, and the six
+/// errors.
 const _switchKeys = [
   'navSwitch',
   'switchAddGames',
@@ -292,6 +293,18 @@ const _switchKeys = [
   'switchFirmware',
   'switchAddKeys',
   'switchKeysHelp',
+  // switch-setup SS10: the setup checklist.
+  'switchSetupTitle',
+  'switchStepEmulator',
+  'switchStepKeys',
+  'switchStepFirmware',
+  'switchStepGames',
+  'switchStepState',
+  'switchKeysFound',
+  'switchUseFoundKeys',
+  'switchGamesHelp',
+  'switchReady',
+  'switchNativeNoSteps',
   'switchInstallFirmware',
   'switchFirmwareFile',
   'switchFirmwareFolder',
@@ -325,8 +338,12 @@ final _linkOrCommand = RegExp(r'://|www\.|bodega switch', caseSensitive: false);
 
 /// The words of a guide to getting keys, firmware, games or an emulator,
 /// which no English text of the section holds (SA20, SN7), but for
-/// [_emulatorDownloadKeys].
-final _howTo = RegExp('download|dump|decrypt|obtain', caseSensitive: false);
+/// [_emulatorDownloadKeys]. Downloads, the Mac's folder, is a place and not
+/// a guide: Bodega finds the user's keys there (switch-setup SS10).
+final _howTo = RegExp(
+  r'download(?!s\b)|dump|decrypt|obtain',
+  caseSensitive: false,
+);
 
 /// The keys of the emulator's official download page, the one download the
 /// section names (SA14): its button, and the line on what to do after. They
@@ -3687,9 +3704,10 @@ void main() {
     };
 
     test(
-      "both files hold SA19's 36 keys and EA3's 2, and no other Switch key",
+      "both files hold SA19's 36 keys, EA3's 2 and switch-setup's 11, and no "
+      'other Switch key',
       () {
-        expect(_switchKeys.toSet(), hasLength(38));
+        expect(_switchKeys.toSet(), hasLength(49));
         for (final (file, arb) in arbs) {
           expect(
             arb.keys.where(_isSwitchKey).toSet(),
@@ -3712,6 +3730,22 @@ void main() {
         );
       }
       expect(es.switchKeysHelp('Ryujinx'), contains(es.switchAddKeys));
+    });
+
+    // switch-setup SS10: the emulator and the keys are seen by themselves.
+    test('no text asks to check again once the emulator is in Applications, '
+        'and the keys help names Add keys… and Downloads', () {
+      for (final l10n in [en, es]) {
+        expect(
+          l10n.switchAfterDownload('Ryujinx.app'),
+          isNot(contains(l10n.commonCheckAgain)),
+        );
+        expect(l10n.switchKeysHelp('Ryubing'), contains(l10n.switchAddKeys));
+      }
+      expect(en.switchKeysHelp('Ryubing'), contains('Downloads'));
+      expect(es.switchKeysHelp('Ryubing'), contains('Descargas'));
+      expect(_howTo.hasMatch('Put them in Downloads'), isFalse);
+      expect(_howTo.hasMatch('Download the keys'), isTrue);
     });
 
     test("in English, each text reads as SA19's table has it", () {
@@ -3743,9 +3777,9 @@ void main() {
       expect(en.switchChooseEmulator('Ryubing'), 'Choose Ryubing…');
       expect(en.switchDownloadEmulator('Ryubing'), 'Download Ryubing');
       expect(
-        en.switchAfterDownload('Ryubing', 'Ryujinx.app'),
-        'After you download Ryubing, put Ryujinx.app in Applications, then '
-        'click Check again.',
+        en.switchAfterDownload('Ryujinx.app'),
+        'Open the file you downloaded and put Ryujinx.app in Applications: '
+        'Bodega sees it by itself.',
       );
       expect(en.switchKeys('Ryubing', 'found'), 'Ryubing has keys (prod.keys)');
       expect(

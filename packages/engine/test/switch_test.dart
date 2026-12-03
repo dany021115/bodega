@@ -1856,6 +1856,75 @@ void main() {
       );
     });
 
+    group('found by name in Downloads (switch-setup SS1)', () {
+      late String dl;
+      setUp(() => dl = '$tmp/home/Downloads');
+
+      test('at the top, or one folder down, but not deeper', () async {
+        touch('$dl/prod.keys');
+        expect(await findSwitchKeys(dl), dl);
+        File('$dl/prod.keys').deleteSync();
+        touch('$dl/keys/prod.keys');
+        expect(await findSwitchKeys(dl), '$dl/keys');
+        Directory('$dl/keys').deleteSync(recursive: true);
+        touch('$dl/a/b/prod.keys');
+        expect(await findSwitchKeys(dl), isNull);
+      });
+
+      test('the newest one wins, whatever its case', () async {
+        touch('$dl/old/prod.keys').setLastModifiedSync(DateTime(2026, 12));
+        touch('$dl/new/PROD.KEYS').setLastModifiedSync(DateTime(2026, 12, 3));
+        expect(await findSwitchKeys(dl), '$dl/new');
+      });
+
+      test(
+        'title.keys alone is not enough, and a link is not followed',
+        () async {
+          touch('$dl/title.keys');
+          touch('$tmp/elsewhere/prod.keys');
+          Link('$dl/link').createSync('$tmp/elsewhere');
+          Link('$dl/prod.keys').createSync('$tmp/elsewhere/prod.keys');
+          expect(await findSwitchKeys(dl), isNull);
+        },
+      );
+
+      test('it never opens a file, and a folder it may not list holds '
+          'nothing', () async {
+        chmod('000', touch('$dl/prod.keys').path);
+        expect(await findSwitchKeys(dl), dl);
+        chmod('755', '$dl/prod.keys');
+        touch('$dl/locked/prod.keys');
+        File('$dl/prod.keys').deleteSync();
+        chmod('000', '$dl/locked');
+        expect(await findSwitchKeys(dl), isNull);
+        chmod('755', '$dl/locked');
+        chmod('000', dl);
+        expect(await findSwitchKeys(dl), isNull);
+        chmod('755', dl);
+        expect(await findSwitchKeys('$tmp/nowhere'), isNull);
+      }, skip: asRoot ? rootSkip : false);
+
+      test('the folder found is copied as a pick: its .keys files, and no '
+          'other (SS2)', () async {
+        touch('$dl/keys/prod.keys');
+        touch('$dl/keys/title.keys');
+        touch('$dl/other.keys');
+        final folder = await findSwitchKeys(dl);
+        expect(await installSwitchKeys(home, [folder!], env), [
+          'prod.keys',
+          'title.keys',
+        ]);
+        expect(names('$data/system')..sort(), ['prod.keys', 'title.keys']);
+        expect((await checkSwitch(home, env)).keys, isTrue);
+      });
+
+      test('on Linux, it is NotAvailable before it reads anything', () async {
+        touch('$dl/prod.keys');
+        hostPlatform = const LinuxPlatform(mangoHud: false);
+        await expectLater(findSwitchKeys(dl), throwsA(isA<NotAvailable>()));
+      });
+    });
+
     test('on Linux, both are NotAvailable before they read anything', () async {
       final keys = touch('$tmp/dump/prod.keys').path;
       hostPlatform = const LinuxPlatform(mangoHud: false);

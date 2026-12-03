@@ -33,6 +33,9 @@ sealed class SwitchEvent with _$SwitchEvent {
   const factory SwitchEvent.installFirmware(String path) =
       SwitchInstallFirmwareEvent;
 
+  /// Looks again for what is missing, at the least cost, and quietly: the
+  /// page adds it every few seconds (switch-setup SS7).
+  const factory SwitchEvent.poll() = SwitchPollEvent;
   const factory SwitchEvent.open(String path) = SwitchOpenEvent;
   const factory SwitchEvent.stop(String path) = SwitchStopEvent;
 

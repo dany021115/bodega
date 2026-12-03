@@ -105,11 +105,10 @@ class SwitchRepositoryImpl implements SwitchRepository {
       });
 
   @override
-  Future<Either<AppError, Unit>> setHeadless(bool value) =>
-      repositoryCall(() {
-        engine.setSwitchOptions(_home.path, headless: value);
-        return unit;
-      });
+  Future<Either<AppError, Unit>> setHeadless(bool value) => repositoryCall(() {
+    engine.setSwitchOptions(_home.path, headless: value);
+    return unit;
+  });
 
   @override
   Future<Either<AppError, String>> open(String path) => repositoryCall(
@@ -121,6 +120,11 @@ class SwitchRepositoryImpl implements SwitchRepository {
       repositoryCall(
         () => engine.installSwitchKeys(_home.path, sources, environment),
       );
+
+  @override
+  Future<Either<AppError, String?>> findKeys() => repositoryCall(
+    () => engine.findSwitchKeys('${environment['HOME']}/Downloads'),
+  );
 
   @override
   Future<Either<AppError, Unit>> installFirmware(String source) =>

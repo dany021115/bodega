@@ -1455,16 +1455,21 @@ void main() {
         }
       });
 
-      // switch-support SA21: the Switch page at its fullest, then with no
-      // emulator found, then with no games.
+      // switch-support SA21: the Switch page at its fullest, then each
+      // setup step's widest state (switch-setup SS11): nothing found, keys
+      // found in a long folder, no games yet, and ready.
       testWidgets('the Switch page fits at $width px $lang', (tester) async {
+        final handle = tester.ensureSemantics();
         final l10n = lookupAppL10n(locale);
         final found = l10n.switchEmulatorFound('Ryubing', '1.3.3', _switchApp);
         final emulatorNote = l10n.switchQuarantineNote('Ryubing');
         final gameNote = l10n.switchQuarantineNote(_switchGames[1].title);
+        final folder =
+            '/Users/someone/Downloads/${'A folder with a long name ' * 4}';
+        final setUp = _switch.status!.copyWith(keys: true, firmware: true);
 
         // Each state, and what it shows that takes the most room: the
-        // panel's rows and notes, and the empty state.
+        // panel's steps and notes, and the empty state.
         for (final (state, shows) in [
           (_switch, [found, emulatorNote, gameNote]),
           (
@@ -1472,13 +1477,22 @@ void main() {
             [
               l10n.switchEmulatorMissing('Ryubing'),
               l10n.switchDownloadEmulator('Ryubing'),
-              l10n.switchAfterDownload('Ryubing', 'Ryujinx.app'),
+              l10n.switchAfterDownload('Ryujinx.app'),
+              l10n.switchNativeNoSteps,
               gameNote,
             ],
           ),
           (
-            _switch.copyWith(games: const [], running: const {}),
-            [l10n.switchEmptyTitle, found, emulatorNote],
+            _switch.copyWith(keysFolder: folder),
+            [l10n.switchKeysFound(folder), l10n.switchUseFoundKeys],
+          ),
+          (
+            _switch.copyWith(status: setUp, games: const [], running: const {}),
+            [l10n.switchEmptyTitle, l10n.switchGamesHelp, found, emulatorNote],
+          ),
+          (
+            _switch.copyWith(status: setUp),
+            [l10n.switchReady('Ryubing'), found, emulatorNote, gameNote],
           ),
         ]) {
           showSwitch(state);
@@ -1488,15 +1502,17 @@ void main() {
           // Narrow, the panel goes under the games, in a list that builds it
           // only once it scrolls near.
           await tester.scrollUntilVisible(
-            find.text(l10n.commonCheckAgain),
+            find.text(l10n.switchFullScreen),
             300,
             scrollable: find.byType(Scrollable).first,
           );
           for (final text in shows) {
             expect(find.text(text), findsOneWidget, reason: text);
           }
+          expectNamedTapTargets(tester, 'SwitchPage');
           if (locale.languageCode == 'es') _expectNoEnglishLiterals(tester);
         }
+        handle.dispose();
       });
     }
   }
