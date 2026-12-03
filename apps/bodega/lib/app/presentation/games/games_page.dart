@@ -44,6 +44,8 @@ class GamesView extends StatelessWidget {
           }.toList()..sort();
 
           return CustomScrollView(
+            // KA7: what the page keys scroll.
+            primary: true,
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(

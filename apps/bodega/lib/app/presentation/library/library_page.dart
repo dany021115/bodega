@@ -296,6 +296,8 @@ class _LibraryPageState extends State<LibraryPage> {
                         )
                       : isGrid
                       ? GridView.builder(
+                          // KA7: what the page keys scroll.
+                          primary: true,
                           gridDelegate:
                               SliverGridDelegateWithMaxCrossAxisExtent(
                                 maxCrossAxisExtent: 220,
@@ -324,6 +326,8 @@ class _LibraryPageState extends State<LibraryPage> {
                             ],
                             Expanded(
                               child: ListView.separated(
+                                // KA7: what the page keys scroll.
+                                primary: true,
                                 itemCount: visible.length,
                                 separatorBuilder: (context, index) =>
                                     const SizedBox(height: AppSpacing.xs),

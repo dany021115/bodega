@@ -1,3 +1,4 @@
+import 'package:bodega/app/shared/widgets/page_keys.dart';
 import 'package:bodega/device/helpers/breakpoints.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +22,7 @@ Widget wrapApp(
   localizationsDelegates: AppL10n.localizationsDelegates,
   supportedLocales: AppL10n.supportedLocales,
   theme: theme,
-  builder: breakpoints ? _breakpoints : null,
+  builder: breakpoints ? _breakpoints : _pageKeys,
   home: home,
 );
 
@@ -34,9 +35,16 @@ Widget wrapRouter(
   locale: locale,
   localizationsDelegates: AppL10n.localizationsDelegates,
   supportedLocales: AppL10n.supportedLocales,
-  builder: breakpoints ? _breakpoints : null,
+  builder: breakpoints ? _breakpoints : _pageKeys,
   routerConfig: router,
 );
 
-Widget _breakpoints(BuildContext context, Widget? child) =>
-    ResponsiveBreakpoints.builder(child: child!, breakpoints: appBreakpoints);
+Widget _pageKeys(BuildContext context, Widget? child) =>
+    PageKeys(child: child!);
+
+Widget _breakpoints(BuildContext context, Widget? child) => PageKeys(
+  child: ResponsiveBreakpoints.builder(
+    child: child!,
+    breakpoints: appBreakpoints,
+  ),
+);

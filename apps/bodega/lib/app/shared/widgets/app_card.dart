@@ -1,3 +1,5 @@
+import 'package:bodega/app/shared/widgets/focus_ring.dart';
+import 'package:bodega/app/shared/widgets/tap_target.dart';
 import 'package:bodega/app/shared/widgets/app_icon.dart';
 import 'package:bodega/app/shared/widgets/icon_backdrop.dart';
 import 'package:bodega/app/shared/widgets/status_chip.dart';
@@ -132,11 +134,18 @@ class AppCard extends StatelessWidget {
               onSecondaryTapUp: menu == null
                   ? null
                   : (_) => menu(anchor ?? context),
+              // Double-click and right-click are the mouse's ways in; to
+              // assistive tech the node below is the control (KA2).
+              excludeFromSemantics: true,
+              // KA3: the title once, not again from the text inside.
               child: Semantics(
                 button: true,
+                // Read as dimmed while it runs: it cannot be opened again.
+                enabled: !running,
                 label: title,
                 hint: l10n.appOpenHint,
                 onTap: running ? null : onPlay,
+                excludeSemantics: true,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -225,24 +234,31 @@ class AppCard extends StatelessWidget {
                     child: chip ?? const SizedBox.shrink(),
                   ),
                 ),
-                Tooltip(
-                  message: running ? l10n.commonStop : l10n.commonPlay,
-                  child: Ink(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: running
-                          ? colors.surfaceContainerHighest
-                          : colors.primary,
-                    ),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: running ? onStop : onPlay,
-                      child: Icon(
-                        running ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                        size: 18,
-                        color: running ? colors.onSurface : colors.onPrimary,
+                TapTarget(
+                  label: running ? l10n.commonStop : l10n.commonPlay,
+                  onTap: running ? onStop : onPlay,
+                  // KA6: filled with the accent, so focus shows as a ring.
+                  child: FocusRing(
+                    shape: BoxShape.circle,
+                    child: Ink(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: running
+                            ? colors.surfaceContainerHighest
+                            : colors.primary,
+                      ),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: running ? onStop : onPlay,
+                        child: Icon(
+                          running
+                              ? Icons.stop_rounded
+                              : Icons.play_arrow_rounded,
+                          size: 18,
+                          color: running ? colors.onSurface : colors.onPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -261,7 +277,11 @@ class AppCard extends StatelessWidget {
                           height: 32,
                         ),
                         iconSize: 18,
-                        icon: const Icon(Icons.more_horiz_rounded),
+                        // KA2: the tooltip is not the name on macOS.
+                        icon: Icon(
+                          Icons.more_horiz_rounded,
+                          semanticLabel: l10n.appOptions(title),
+                        ),
                         onPressed: () => menu(button),
                       );
                     },

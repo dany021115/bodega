@@ -17,36 +17,42 @@ class CatalogCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: AppRadius.mdBorder,
-        onTap: () => RouterManager.go(
-          AppRoute.catalogDetail,
-          params: {'id': app.id},
-          context: context,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            children: [
-              AppIcon(id: app.id, title: app.title),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      app.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle(context).cardTitle,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    CatalogChips(app: app),
-                  ],
+      // KA2: a button, read as its title and chips together. Inside the card,
+      // which makes a node of its own.
+      child: Semantics(
+        button: true,
+        container: true,
+        child: InkWell(
+          borderRadius: AppRadius.mdBorder,
+          onTap: () => RouterManager.go(
+            AppRoute.catalogDetail,
+            params: {'id': app.id},
+            context: context,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                AppIcon(id: app.id, title: app.title),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        app.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle(context).cardTitle,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      CatalogChips(app: app),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

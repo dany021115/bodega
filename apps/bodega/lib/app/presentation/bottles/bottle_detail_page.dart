@@ -306,8 +306,15 @@ class BottleDetailView extends StatelessWidget {
               isSelected: !panelHidden,
               iconSize: 20,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.view_sidebar_outlined),
-              selectedIcon: const Icon(Icons.view_sidebar_rounded),
+              // KA2: the tooltip is not the name on macOS.
+              icon: Icon(
+                Icons.view_sidebar_outlined,
+                semanticLabel: l10n.bottleShowPanel,
+              ),
+              selectedIcon: Icon(
+                Icons.view_sidebar_rounded,
+                semanticLabel: l10n.bottleHidePanel,
+              ),
               onPressed: () => context.read<SectionsBloc>().add(
                 const SectionsEvent.toggle(panelSection),
               ),
@@ -444,6 +451,8 @@ class BottleDetailView extends StatelessWidget {
                 builder: (context, constraints) {
                   if (constraints.maxWidth < wideFrom) {
                     return ListView(
+                      // KA7: what the page keys scroll.
+                      primary: true,
                       children: [
                         Padding(
                           padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -459,6 +468,8 @@ class BottleDetailView extends StatelessWidget {
                   }
 
                   final center = SingleChildScrollView(
+                    // KA7: what the page keys scroll; the panel keeps its own.
+                    primary: true,
                     padding: const EdgeInsets.all(AppSpacing.xxl),
                     child: _center(context, detail, isBusy: state.isBusy),
                   );

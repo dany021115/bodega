@@ -1,4 +1,5 @@
 import 'package:bodega/app/shared/text/problem_text.dart';
+import 'package:bodega/app/shared/widgets/discard_guard.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
 import 'package:bodega/domain/entities/user_name_problem.dart';
@@ -54,49 +55,54 @@ class _WindowsUserDialogState extends State<WindowsUserDialog> {
     final why = name.isEmpty ? null : widget.problem(name);
     final canSave = name.isNotEmpty && why == null && name != _shown;
 
-    return AlertDialog(
-      title: Text(l10n.bottleWindowsUser),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.windowsUserHelp(l10n.bottleChangeCloses),
-              style: styles.bodySecondary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: _name,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: l10n.commonName,
-                errorText: why == null ? null : userNameProblemText(l10n, why),
+    return DiscardGuard(
+      dirty: _name.text != _shown,
+      child: AlertDialog(
+        title: Text(l10n.bottleWindowsUser),
+        content: SizedBox(
+          width: 380,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.windowsUserHelp(l10n.bottleChangeCloses),
+                style: styles.bodySecondary,
               ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: canSave
-                  ? (_) => Navigator.of(context).pop(name)
-                  : null,
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        if (widget.current.isNotEmpty)
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(''),
-            child: Text(l10n.windowsUserUseHost(widget.macUser)),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: _name,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: l10n.commonName,
+                  errorText: why == null
+                      ? null
+                      : userNameProblemText(l10n, why),
+                ),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: canSave
+                    ? (_) => Navigator.of(context).pop(name)
+                    : null,
+              ),
+            ],
           ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.commonCancel),
         ),
-        FilledButton(
-          onPressed: canSave ? () => Navigator.of(context).pop(name) : null,
-          child: Text(l10n.commonSave),
-        ),
-      ],
+        actions: [
+          if (widget.current.isNotEmpty)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(''),
+              child: Text(l10n.windowsUserUseHost(widget.macUser)),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: canSave ? () => Navigator.of(context).pop(name) : null,
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
     );
   }
 }

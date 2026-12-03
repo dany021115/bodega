@@ -58,6 +58,8 @@ class GameDetailView extends StatelessWidget {
           final ours = game.sourceUrl == null;
 
           return ListView(
+            // KA7: what the page keys scroll.
+            primary: true,
             padding: const EdgeInsets.all(AppSpacing.xxl),
             children: [
               Align(

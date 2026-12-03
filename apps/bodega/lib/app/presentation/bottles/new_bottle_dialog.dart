@@ -131,7 +131,11 @@ class NewBottleDialog extends StatelessWidget {
                         ),
                         IconButton(
                           tooltip: l10n.commonClose,
-                          icon: const Icon(Icons.close_rounded),
+                          // KA2: the tooltip is not the name on macOS.
+                          icon: Icon(
+                            Icons.close_rounded,
+                            semanticLabel: l10n.commonClose,
+                          ),
                           onPressed: busy
                               ? null
                               : () => Navigator.of(context).pop(),

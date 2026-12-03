@@ -667,5 +667,13 @@
   "depsGameFileNoFolder": "Instala el juego primero",
   "gamesLeftOut": "Incompleta: Bodega no puede aplicar {count, plural, =1{1 paso} other{{count} pasos}} de esta configuración: {steps}.",
   "depsApplyAll": "Aplicar los {count}",
-  "depsGameFileBackupKept": "Bodega guardó el archivo anterior del juego como {name}.bodega-backup."
+  "depsGameFileBackupKept": "Bodega guardó el archivo anterior del juego como {name}.bodega-backup.",
+  "bottleEmptyAddFirst": "Agregar la primera app",
+  "setupChooseEngine": "Elegir el archivo del motor…",
+  "setupChooseLibraries": "Elegir el archivo de las librerías…",
+  "discardTitle": "¿Descartar los cambios?",
+  "discardBody": "Lo que escribiste aquí no se guarda.",
+  "discardConfirm": "Descartar",
+  "discardKeep": "Seguir editando",
+  "gamesSectionName": "Juegos de esta botella"
 }

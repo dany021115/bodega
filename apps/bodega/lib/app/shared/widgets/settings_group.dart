@@ -139,7 +139,14 @@ class SettingsRow extends StatelessWidget {
         ),
       ),
     );
-    return onTap == null ? content : InkWell(onTap: onTap, child: content);
+    // KA3: a row that opens something is a button, read as its text.
+    return onTap == null
+        ? content
+        : Semantics(
+            button: true,
+            container: true,
+            child: InkWell(onTap: onTap, child: content),
+          );
   }
 }
 
@@ -205,7 +212,13 @@ class SettingsPopup<T> extends StatelessWidget {
               size: 16,
             ),
             onPressed: change == null ? null : () => change(item),
-            child: Text(text),
+            // KA2: Flutter's menu item has no button flag, so macOS shows it
+            // as static text, and VoiceOver cannot press it.
+            child: Semantics(
+              button: true,
+              selected: item == value,
+              child: Text(text),
+            ),
           ),
       ],
       builder: (context, menu, _) => Semantics(

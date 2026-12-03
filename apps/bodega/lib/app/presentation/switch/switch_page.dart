@@ -220,6 +220,8 @@ class _SwitchPageState extends State<SwitchPage> {
             builder: (context, constraints) {
               if (constraints.maxWidth < SwitchPage.wideFrom) {
                 return ListView(
+                  // KA7: what the page keys scroll.
+                  primary: true,
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -245,6 +247,8 @@ class _SwitchPageState extends State<SwitchPage> {
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
+                      // KA7: what the page keys scroll; the panel keeps its own.
+                      primary: true,
                       padding: const EdgeInsets.all(AppSpacing.xxl),
                       child: _center(context, state),
                     ),

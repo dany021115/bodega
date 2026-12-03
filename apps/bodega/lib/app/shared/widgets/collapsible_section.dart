@@ -10,6 +10,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class CollapsibleSection extends StatelessWidget {
   final String id;
   final String title;
+
+  /// What VoiceOver reads instead of [title], when the title alone is the
+  /// name of another control too (KA4).
+  final String? semanticLabel;
   final List<Widget> children;
 
   /// Whether its children go in one [SettingsGroup] of the section's own.
@@ -19,6 +23,7 @@ class CollapsibleSection extends StatelessWidget {
     super.key,
     required this.id,
     required this.title,
+    this.semanticLabel,
     required this.children,
     this.grouped = false,
   });
@@ -55,7 +60,13 @@ class CollapsibleSection extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  Expanded(child: Text(title, style: styles.label)),
+                  Expanded(
+                    child: Text(
+                      title,
+                      semanticsLabel: semanticLabel,
+                      style: styles.label,
+                    ),
+                  ),
                 ],
               ),
             ),

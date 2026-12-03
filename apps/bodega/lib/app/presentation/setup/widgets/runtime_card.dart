@@ -42,6 +42,7 @@ class RuntimeCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             TarballRow(
               label: l10n.setupEngine,
+              chooseLabel: l10n.setupChooseEngine,
               path: state.engine,
               onPick: busy
                   ? null
@@ -55,6 +56,7 @@ class RuntimeCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             TarballRow(
               label: l10n.setupLibraries,
+              chooseLabel: l10n.setupChooseLibraries,
               path: state.hostlibs,
               onPick: busy
                   ? null

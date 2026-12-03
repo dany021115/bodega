@@ -146,6 +146,16 @@ void main() {
     expect(find.text(en.gamesNoApps), findsOneWidget);
   });
 
+  testWidgets("its header shows Games and is read as the bottle's, not as the "
+      "sidebar's Games (KA4)", (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, []);
+    expect(find.text(en.gamesSectionTitle), findsOneWidget);
+    expect(find.bySemanticsLabel(en.gamesSectionName), findsOneWidget);
+    expect(find.bySemanticsLabel(en.gamesSectionTitle), findsNothing);
+    handle.dispose();
+  });
+
   testWidgets('the report: a choice first, then the verdict and the note', (
     tester,
   ) async {

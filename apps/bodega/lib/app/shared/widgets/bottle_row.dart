@@ -62,6 +62,8 @@ class BottleRow extends StatelessWidget {
       button: true,
       selected: selected,
       label: l10n.bottleRowLabel(bottle.name, _state),
+      // The tap is the node's own: excludeSemantics drops the InkWell's.
+      onTap: onTap,
       excludeSemantics: true,
       child: Tooltip(
         message: expanded ? '' : l10n.bottleRowTooltip(bottle.name, _state),

@@ -35,8 +35,6 @@ Future<String?> showAddAppDialog(
   required bool native,
 }) => showDialog<String>(
   context: context,
-  // An installer may be running: only the dialog's own buttons close it.
-  barrierDismissible: false,
   builder: (_) => BlocProvider(
     create: (_) => getIt<AddAppBloc>()..add(AddAppEvent.load(bottle)),
     child: AddAppDialog(native: native),
@@ -128,46 +126,50 @@ class _AddAppDialogState extends State<AddAppDialog> {
         // An installer in progress is shown on its own tab.
         final onFile = state.step != AddAppStep.form || _tab == _Tab.file;
 
-        return Dialog(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xxl),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _header(context, state, styles, busy),
-                  const SizedBox(height: AppSpacing.lg),
-                  _tabs(context, state, onFile),
-                  const SizedBox(height: AppSpacing.lg),
-                  // The error scrolls with the body: a long one must not push
-                  // the footer out of a small window.
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          onFile
-                              ? _fileBody(context, state)
-                              : _popularBody(context),
-                          if (state.error case final error?) ...[
-                            const SizedBox(height: AppSpacing.md),
-                            SelectableText(
-                              error.localized(context.l10n),
-                              style: styles.body?.copyWith(
-                                color: Theme.of(context).colorScheme.error,
+        // KA8: while an installer runs, only the dialog's own buttons close it.
+        return PopScope<Object?>(
+          canPop: !busy,
+          child: Dialog(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xxl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _header(context, state, styles, busy),
+                    const SizedBox(height: AppSpacing.lg),
+                    _tabs(context, state, onFile),
+                    const SizedBox(height: AppSpacing.lg),
+                    // The error scrolls with the body: a long one must not push
+                    // the footer out of a small window.
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            onFile
+                                ? _fileBody(context, state)
+                                : _popularBody(context),
+                            if (state.error case final error?) ...[
+                              const SizedBox(height: AppSpacing.md),
+                              SelectableText(
+                                error.localized(context.l10n),
+                                style: styles.body?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
                               ),
-                            ),
-                            CopyDetailsButton(error: error),
+                              CopyDetailsButton(error: error),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _footer(context, state, onFile),
-                ],
+                    const SizedBox(height: AppSpacing.lg),
+                    _footer(context, state, onFile),
+                  ],
+                ),
               ),
             ),
           ),
@@ -201,7 +203,11 @@ class _AddAppDialogState extends State<AddAppDialog> {
       ),
       IconButton(
         tooltip: context.l10n.commonClose,
-        icon: const Icon(Icons.close_rounded),
+        // KA2: the tooltip is not the name on macOS.
+        icon: Icon(
+          Icons.close_rounded,
+          semanticLabel: context.l10n.commonClose,
+        ),
         onPressed: busy ? null : () => Navigator.of(context).pop(),
       ),
     ],

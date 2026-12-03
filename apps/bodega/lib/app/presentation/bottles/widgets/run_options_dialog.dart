@@ -6,6 +6,7 @@ import 'package:bodega/app/shared/text/backend_text.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
+import 'package:bodega/app/shared/widgets/discard_guard.dart';
 import 'package:bodega/device/theme/color.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
@@ -74,8 +75,22 @@ class _RunOptionsDialogState extends State<RunOptionsDialog> {
     super.dispose();
   }
 
+  /// What the form held before the user's first edit.
+  RunOptionsState? _opened;
+
+  /// The form alone: not a launch on its way, nor its error.
+  static RunOptionsState _form(RunOptionsState state) =>
+      state.copyWith(isRunning: false, log: null, error: null);
+
+  /// KA10. Not while it launches: the dialog closes by itself then.
+  bool _dirty(RunOptionsState state) => switch (_opened) {
+    final opened? when !state.isRunning => _form(state) != _form(opened),
+    _ => false,
+  };
+
   void _change(RunOptionsState Function(RunOptionsState) edit) {
     final bloc = context.read<RunOptionsBloc>();
+    _opened ??= bloc.state;
     bloc.add(RunOptionsEvent.changed(edit(bloc.state)));
   }
 
@@ -130,139 +145,152 @@ class _RunOptionsDialogState extends State<RunOptionsDialog> {
       builder: (context, state) {
         final l10n = context.l10n;
         final caps = context.read<SetupBloc>().state.capabilities;
-        return AlertDialog(
-          title: Text(l10n.runOptionsTitle),
-          content: SizedBox(
-            width: 480,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _program,
-                          decoration: InputDecoration(
-                            labelText: l10n.addAppProgram,
+        return DiscardGuard(
+          dirty: _dirty(state),
+          child: AlertDialog(
+            title: Text(l10n.runOptionsTitle),
+            content: SizedBox(
+              width: 480,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _program,
+                            decoration: InputDecoration(
+                              labelText: l10n.addAppProgram,
+                            ),
+                            onChanged: (value) =>
+                                _change((s) => s.copyWith(program: value)),
                           ),
-                          onChanged: (value) =>
-                              _change((s) => s.copyWith(program: value)),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        OutlinedButton(
+                          onPressed: state.isRunning ? null : _pick,
+                          child: Text(l10n.commonChooseFile),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextField(
+                      controller: _args,
+                      decoration: InputDecoration(
+                        labelText: l10n.runOptionsArgs,
+                      ),
+                      onChanged: (value) =>
+                          _change((s) => s.copyWith(args: value)),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextField(
+                      controller: _env,
+                      minLines: 2,
+                      maxLines: 5,
+                      style: styles.mono,
+                      decoration: InputDecoration(
+                        labelText: l10n.runOptionsEnv,
+                        hintText: l10n.runOptionsEnvHint,
+                      ),
+                      onChanged: (value) =>
+                          _change((s) => s.copyWith(env: value)),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    DropdownButtonFormField<String?>(
+                      initialValue: state.backend,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: l10n.bottleGraphics,
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(l10n.runOptionsGraphicsBottle),
+                        ),
+                        for (final backend in widget.backends)
+                          DropdownMenuItem(
+                            value: backend,
+                            child: Text(backend),
+                          ),
+                      ],
+                      onChanged: (value) =>
+                          _change((s) => s.copyWith(backend: value)),
+                    ),
+                    if (_misfit(context, state) case final warning?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: Text(
+                          warning,
+                          style: styles.caption?.copyWith(
+                            color: AppColor.statusFlaky,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      OutlinedButton(
-                        onPressed: state.isRunning ? null : _pick,
-                        child: Text(l10n.commonChooseFile),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: _args,
-                    decoration: InputDecoration(labelText: l10n.runOptionsArgs),
-                    onChanged: (value) =>
-                        _change((s) => s.copyWith(args: value)),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: _env,
-                    minLines: 2,
-                    maxLines: 5,
-                    style: styles.mono,
-                    decoration: InputDecoration(
-                      labelText: l10n.runOptionsEnv,
-                      hintText: l10n.runOptionsEnvHint,
-                    ),
-                    onChanged: (value) =>
-                        _change((s) => s.copyWith(env: value)),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  DropdownButtonFormField<String?>(
-                    initialValue: state.backend,
-                    isExpanded: true,
-                    decoration: InputDecoration(labelText: l10n.bottleGraphics),
-                    items: [
-                      DropdownMenuItem(
-                        value: null,
-                        child: Text(l10n.runOptionsGraphicsBottle),
-                      ),
-                      for (final backend in widget.backends)
-                        DropdownMenuItem(value: backend, child: Text(backend)),
-                    ],
-                    onChanged: (value) =>
-                        _change((s) => s.copyWith(backend: value)),
-                  ),
-                  if (_misfit(context, state) case final warning?)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: Text(
-                        warning,
-                        style: styles.caption?.copyWith(
-                          color: AppColor.statusFlaky,
+                    if (caps.avx && widget.runtime == RuntimeKind.bodega)
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.bottleAvx, style: styles.body),
+                        subtitle: Text(
+                          l10n.bottleAvxNote,
+                          style: styles.caption,
                         ),
+                        value: state.avx,
+                        onChanged: (value) =>
+                            _change((s) => s.copyWith(avx: value)),
                       ),
-                    ),
-                  if (caps.avx && widget.runtime == RuntimeKind.bodega)
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.bottleAvx, style: styles.body),
-                      subtitle: Text(l10n.bottleAvxNote, style: styles.caption),
-                      value: state.avx,
-                      onChanged: (value) =>
-                          _change((s) => s.copyWith(avx: value)),
-                    ),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.runOptionsSave, style: styles.body),
-                    subtitle: Text(
-                      l10n.runOptionsSaveHint,
-                      style: styles.caption,
-                    ),
-                    value: state.save,
-                    onChanged: (value) =>
-                        _change((s) => s.copyWith(save: value)),
-                  ),
-                  if (state.save)
-                    TextField(
-                      controller: _title,
-                      decoration: InputDecoration(
-                        labelText: l10n.addAppTitleField,
+                      title: Text(l10n.runOptionsSave, style: styles.body),
+                      subtitle: Text(
+                        l10n.runOptionsSaveHint,
+                        style: styles.caption,
                       ),
+                      value: state.save,
                       onChanged: (value) =>
-                          _change((s) => s.copyWith(title: value)),
+                          _change((s) => s.copyWith(save: value)),
                     ),
-                  if (state.error case final error?) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    SelectableText(
-                      error.localized(l10n),
-                      style: styles.body?.copyWith(
-                        color: Theme.of(context).colorScheme.error,
+                    if (state.save)
+                      TextField(
+                        controller: _title,
+                        decoration: InputDecoration(
+                          labelText: l10n.addAppTitleField,
+                        ),
+                        onChanged: (value) =>
+                            _change((s) => s.copyWith(title: value)),
                       ),
-                    ),
-                    CopyDetailsButton(error: error),
+                    if (state.error case final error?) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      SelectableText(
+                        error.localized(l10n),
+                        style: styles.body?.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                      CopyDetailsButton(error: error),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: state.isRunning || state.program.trim().isEmpty
+                    ? null
+                    : () => context.read<RunOptionsBloc>().add(
+                        const RunOptionsEvent.submit(),
+                      ),
+                child: state.isRunning
+                    ? const CustomLoading(size: 18)
+                    : Text(l10n.runOptionsRun),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: state.isRunning || state.program.trim().isEmpty
-                  ? null
-                  : () => context.read<RunOptionsBloc>().add(
-                      const RunOptionsEvent.submit(),
-                    ),
-              child: state.isRunning
-                  ? const CustomLoading(size: 18)
-                  : Text(l10n.runOptionsRun),
-            ),
-          ],
         );
       },
     );

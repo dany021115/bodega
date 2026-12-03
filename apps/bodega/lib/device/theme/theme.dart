@@ -84,13 +84,25 @@ class AppTheme {
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
-  static final _filledButtonTheme = const FilledButtonThemeData(style: _push);
+  /// KA6: a 2 px ring while a button has keyboard focus. Material 3 marks
+  /// focus only with a faint layer, which a filled button hides.
+  static WidgetStateProperty<BorderSide?> _focusRing(
+    ColorScheme colors, {
+    BorderSide? otherwise,
+  }) => WidgetStateProperty.resolveWith(
+    (states) => states.contains(WidgetState.focused)
+        ? BorderSide(color: colors.onSurface, width: 2)
+        : otherwise,
+  );
+
+  static FilledButtonThemeData _filledButtonTheme(ColorScheme colors) =>
+      FilledButtonThemeData(style: _push.copyWith(side: _focusRing(colors)));
 
   /// The other actions: a grey capsule, without an outline.
   static OutlinedButtonThemeData _outlinedButtonTheme(ColorScheme colors) =>
       OutlinedButtonThemeData(
         style: _push.copyWith(
-          side: const WidgetStatePropertyAll(BorderSide.none),
+          side: _focusRing(colors, otherwise: BorderSide.none),
           backgroundColor: WidgetStatePropertyAll(
             colors.onSurface.withValues(alpha: 0.1),
           ),
@@ -102,7 +114,11 @@ class AppTheme {
         ),
       );
 
-  static final _textButtonTheme = const TextButtonThemeData(style: _push);
+  static TextButtonThemeData _textButtonTheme(ColorScheme colors) =>
+      TextButtonThemeData(style: _push.copyWith(side: _focusRing(colors)));
+
+  static IconButtonThemeData _iconButtonTheme(ColorScheme colors) =>
+      IconButtonThemeData(style: ButtonStyle(side: _focusRing(colors)));
 
   /// The system's switch: a white knob on the accent.
   static SwitchThemeData _switchTheme(ColorScheme colors) => SwitchThemeData(
@@ -139,6 +155,9 @@ class AppTheme {
       brightness: brightness,
       useMaterial3: true,
       colorScheme: colors,
+      // KA6: the focus layer of the app's own controls (InkWell), visible on
+      // both themes; Flutter's default is 12% white or black.
+      focusColor: colors.primary.withValues(alpha: 0.35),
       scaffoldBackgroundColor: colors.surface,
       appBarTheme: AppBarTheme(
         scrolledUnderElevation: 0,
@@ -177,12 +196,13 @@ class AppTheme {
         space: 1,
       ),
       inputDecorationTheme: _inputTheme(colors),
-      filledButtonTheme: _filledButtonTheme,
+      filledButtonTheme: _filledButtonTheme(colors),
       outlinedButtonTheme: _outlinedButtonTheme(colors),
       switchTheme: _switchTheme(colors),
       popupMenuTheme: _menuTheme(colors),
       splashFactory: NoSplash.splashFactory,
-      textButtonTheme: _textButtonTheme,
+      textButtonTheme: _textButtonTheme(colors),
+      iconButtonTheme: _iconButtonTheme(colors),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.standard,
     );
