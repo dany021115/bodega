@@ -190,4 +190,8 @@ jobs:
           gh release view "$TAG" -R "$PUBLIC_REPO" >/dev/null 2>&1 \
             || gh release create "$TAG" -R "$PUBLIC_REPO" --title "Bodega ${TAG#v}" --notes-file notes.md \
             || gh release view "$TAG" -R "$PUBLIC_REPO" >/dev/null
-          gh release upload "$TAG" -R "$PUBLIC_REPO" dist/* wine-src.tar.gz --clobber
+          gh release upload "$TAG" -R "$PUBLIC_REPO" dist/* --clobber
+          # The source is the same in both workflows, which may upload it at once: with --clobber one
+          # deletes the other's copy mid-upload (HTTP 422). The first copy stays; the other finds it.
+          gh release upload "$TAG" -R "$PUBLIC_REPO" wine-src.tar.gz \
+            || gh release view "$TAG" -R "$PUBLIC_REPO" --json assets -q '.assets[].name' | grep -qx wine-src.tar.gz
