@@ -1,0 +1,25 @@
+# readme-onboarding: tasks
+
+- [x] T0 Branch `docs/readme-onboarding` from `feat/switch-setup`. Mach9's backends (`runtimes.dart:158`): `wine`, `dxmt`, `mtld3d`; the default `auto` leaves the choice to Mach9.
+- [x] T1 `README.md` intro and status line (RO1).
+- [x] T2 `README.md` "Start here" (RO2). The real path in the app is New bottle → Add app → Popular, since the catalog is not in the sidebar. The steps follow it.
+- [x] T3 `README.md` "Which engine for which game" (RO3).
+- [x] T4 `README.md` fixes: Updates (RO5), Switch (RO6), Mach9 paragraph (RO4). Also: the README said "Backends", but the sidebar names that page **Settings** (`navBackends`). Three places fixed.
+- [x] T5 `README.md` "What Bodega touches" (RO7). Found in apply: the app also asks GitHub for Mach9's latest release on its own, at most once a day (`backend_repository_impl.dart:53-57`). It is listed, and added to `exploration.md`.
+- [x] T6 `docs/what-bodega-touches.md` (RO8). A real file in Bodega's `downloads/` carries `com.apple.provenance` and no `com.apple.quarantine`, so "Gatekeeper does not check them" is measured, not assumed.
+- [x] T7 `apps/bodega/README.md` Linux versions (RO9).
+- [x] T8 `packages/engine/test/docs_versions_test.dart` (RO10): 9 tests pass. The version is matched whole, so `3.1` doesn't pass on `3.1.1`.
+  - Docs `3.1.1` → `9.9.9`: fails.
+  - vkd3d-proton bumped to 3.2 in a copy of `assets.json`: fails.
+  - Both restored.
+  - Known ceiling, marked `ponytail:` in the test: a row naming another component's version of the same file passes.
+  - `switch_links_test.dart` now also scans `docs/*.md`.
+- [x] T9 Checks:
+  - `switch_links_test` passes, `docs/` included;
+  - RO1, RO2, RO4 and RO5 greps clean;
+  - RO6 greps empty;
+  - 18 relative links resolve;
+  - `tool/version.sh check` OK, 1.14.0 unchanged;
+  - `dart analyze` clean;
+  - `pubspec.lock` restored after `dart test`.
+- [ ] T10 USER: read the README on the branch, and approve the commit, push and PR (base `feat/switch-setup`).

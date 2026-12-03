@@ -70,6 +70,7 @@ List<String> checked() => [
   'AGENTS.md',
   '.claude/CLAUDE.md',
   ...files('.claude/rules').where((path) => path.endsWith('.md')),
+  ...files('docs').where((path) => path.endsWith('.md')),
 ];
 
 /// The files in [dir], repo-relative and sorted, following no link; none when
