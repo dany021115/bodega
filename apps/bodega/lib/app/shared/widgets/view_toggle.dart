@@ -1,3 +1,4 @@
+import 'package:bodega/app/shared/widgets/tap_target.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/l10n/l10n.dart';
@@ -20,29 +21,28 @@ class ViewToggle extends StatelessWidget {
   }) {
     final colors = Theme.of(context).colorScheme;
 
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: selected ? colors.surface : null,
-            borderRadius: AppRadius.xlBorder,
-          ),
-          child: InkWell(
-            borderRadius: AppRadius.xlBorder,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: 5,
-              ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: selected ? colors.onSurface : colors.onSurfaceVariant,
-              ),
+    // KA2: the tooltip's text is also the node's name.
+    return TapTarget(
+      label: tooltip,
+      selected: selected,
+      onTap: onTap,
+      child: Ink(
+        decoration: BoxDecoration(
+          color: selected ? colors.surface : null,
+          borderRadius: AppRadius.xlBorder,
+        ),
+        child: InkWell(
+          borderRadius: AppRadius.xlBorder,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: 5,
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: selected ? colors.onSurface : colors.onSurfaceVariant,
             ),
           ),
         ),

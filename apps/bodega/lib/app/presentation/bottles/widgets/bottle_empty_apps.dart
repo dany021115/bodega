@@ -49,8 +49,9 @@ class BottleEmptyApps extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.xxl),
+          // KA4: not the header's "Add app" again, for a screen reader.
           GradientButton(
-            label: l10n.bottleDetailAddApp,
+            label: l10n.bottleEmptyAddFirst,
             icon: Icons.add_rounded,
             onPressed: onAdd,
           ),

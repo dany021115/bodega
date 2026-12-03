@@ -183,7 +183,14 @@ class BottleColumn extends StatelessWidget {
                             ? context.l10n.bottleRenameStopFirst
                             : context.l10n.commonRename,
                         visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.edit_rounded, size: 18),
+                        // KA2: the tooltip is not the name on macOS.
+                        icon: Icon(
+                          Icons.edit_rounded,
+                          size: 18,
+                          semanticLabel: isOpen
+                              ? context.l10n.bottleRenameStopFirst
+                              : context.l10n.commonRename,
+                        ),
                         onPressed: isBusy || isOpen
                             ? null
                             : () => _rename(context),
@@ -750,7 +757,14 @@ class BottleColumn extends StatelessWidget {
                     ),
                     IconButton(
                       tooltip: l10n.bottleExceptionRemove(exception.exe),
-                      icon: const Icon(Icons.close_rounded, size: 18),
+                      // KA2: the tooltip is not the name on macOS.
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        semanticLabel: l10n.bottleExceptionRemove(
+                          exception.exe,
+                        ),
+                      ),
                       onPressed: isBusy
                           ? null
                           : () => bloc.add(
@@ -765,28 +779,35 @@ class BottleColumn extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             if (detail.logs.isEmpty)
               Text(l10n.bottleLogsEmpty, style: styles.bodySecondary),
+            // KA2: a button that opens the log, read as its name and state.
             for (final log in detail.logs)
-              InkWell(
-                borderRadius: AppRadius.xsBorder,
-                onTap: () => showLogDialog(context, log.name, log.path),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        log.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: styles.caption?.copyWith(
-                          color: colors.onSurface,
+              Semantics(
+                button: true,
+                container: true,
+                child: InkWell(
+                  borderRadius: AppRadius.xsBorder,
+                  onTap: () => showLogDialog(context, log.name, log.path),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          log.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: styles.caption?.copyWith(
+                            color: colors.onSurface,
+                          ),
                         ),
-                      ),
-                      Text(switch (log.exitCode) {
-                        final code? => l10n.bottleLogExited(code),
-                        null => l10n.bottleLogRunning,
-                      }, style: styles.caption),
-                    ],
+                        Text(switch (log.exitCode) {
+                          final code? => l10n.bottleLogExited(code),
+                          null => l10n.bottleLogRunning,
+                        }, style: styles.caption),
+                      ],
+                    ),
                   ),
                 ),
               ),

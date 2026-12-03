@@ -13,6 +13,7 @@ import 'package:bodega/app/bloc/theme/theme_bloc.dart';
 import 'package:bodega/app/bloc/update/update_bloc.dart';
 import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/router.dart';
+import 'package:bodega/app/shared/widgets/page_keys.dart';
 import 'package:bodega/device/helpers/breakpoints.dart';
 import 'package:bodega/device/theme/theme.dart';
 import 'package:bodega/di.dart';
@@ -95,9 +96,11 @@ class _AppView extends StatelessWidget {
         locale: language == null ? null : Locale(language),
         localizationsDelegates: AppL10n.localizationsDelegates,
         supportedLocales: AppL10n.supportedLocales,
-        builder: (context, child) => ResponsiveBreakpoints.builder(
-          child: child!,
-          breakpoints: appBreakpoints,
+        builder: (context, child) => PageKeys(
+          child: ResponsiveBreakpoints.builder(
+            child: child!,
+            breakpoints: appBreakpoints,
+          ),
         ),
         themeMode: switch (theme.isDark) {
           null => ThemeMode.system,

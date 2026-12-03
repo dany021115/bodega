@@ -42,11 +42,8 @@ class _ShellBodyState extends State<ShellBody> {
     });
   }
 
-  static Future<void> _showUpdate(BuildContext context) => showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => const UpdateDialog(),
-  );
+  static Future<void> _showUpdate(BuildContext context) =>
+      showDialog<void>(context: context, builder: (_) => const UpdateDialog());
 
   @override
   Widget build(BuildContext context) {

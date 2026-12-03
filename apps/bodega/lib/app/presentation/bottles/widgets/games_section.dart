@@ -79,6 +79,8 @@ class _GamesSectionState extends State<GamesSection> {
           id: 'games',
           grouped: true,
           title: l10n.gamesSectionTitle,
+          // The sidebar's Games is a control of the same name (KA4).
+          semanticLabel: l10n.gamesSectionName,
           children: [
             Text(l10n.gamesSectionIntro, style: styles.bodySecondary),
             const SizedBox(height: AppSpacing.sm),

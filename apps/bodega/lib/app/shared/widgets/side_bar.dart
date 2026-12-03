@@ -1,3 +1,4 @@
+import 'package:bodega/app/shared/widgets/tap_target.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
@@ -142,8 +143,11 @@ class _SideBarState extends State<SideBar> {
                 const Divider(),
               // The same dialog as the library's empty state: a bottle is
               // always created the same way.
-              Tooltip(
-                message: l10n.navNewBottle,
+              // KA2, KA3: a named button; a tooltip only when no text shows.
+              TapTarget(
+                label: l10n.navNewBottle,
+                onTap: () => showNewBottleDialog(context),
+                tooltip: !expanded,
                 // Ink paints on the nearest Material, which would sit under the
                 // sidebar's own background and be hidden by it.
                 child: Material(

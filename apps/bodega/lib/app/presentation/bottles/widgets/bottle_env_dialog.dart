@@ -1,4 +1,5 @@
 import 'package:bodega/app/bloc/run_options/run_options_bloc.dart';
+import 'package:bodega/app/shared/widgets/discard_guard.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
 import 'package:bodega/l10n/l10n.dart';
@@ -37,42 +38,46 @@ class _BottleEnvDialogState extends State<BottleEnvDialog> {
     final l10n = context.l10n;
     final styles = AppTextStyle(context);
 
-    return AlertDialog(
-      title: Text(l10n.bottleEnvDialogTitle),
-      content: SizedBox(
-        width: 460,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.bottleEnvExplain, style: styles.bodySecondary),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                key: const ValueKey('bottle env'),
-                controller: _text,
-                minLines: 4,
-                maxLines: 10,
-                style: styles.mono,
-                decoration: InputDecoration(
-                  hintText: l10n.runOptionsEnvHint,
-                  border: const OutlineInputBorder(),
+    return DiscardGuard(
+      dirty: _text.text != joinEnv(widget.env),
+      child: AlertDialog(
+        title: Text(l10n.bottleEnvDialogTitle),
+        content: SizedBox(
+          width: 460,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.bottleEnvExplain, style: styles.bodySecondary),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  key: const ValueKey('bottle env'),
+                  controller: _text,
+                  minLines: 4,
+                  maxLines: 10,
+                  style: styles.mono,
+                  decoration: InputDecoration(
+                    hintText: l10n.runOptionsEnvHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (_) => setState(() {}),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(_text.text),
+            child: Text(l10n.bottleEnvSave),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_text.text),
-          child: Text(l10n.bottleEnvSave),
-        ),
-      ],
     );
   }
 }

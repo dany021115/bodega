@@ -4011,5 +4011,37 @@
         "example": "autoexec.cfg"
       }
     }
+  },
+  "bottleEmptyAddFirst": "Add the first app",
+  "@bottleEmptyAddFirst": {
+    "description": "The button of an empty bottle's page, which opens Add app. Distinct from the header's Add app, so a screen reader can tell them apart."
+  },
+  "setupChooseEngine": "Choose the engine file…",
+  "@setupChooseEngine": {
+    "description": "Screen-reader name of the setup's button that picks the engine archive; the button itself shows 'Choose file…'."
+  },
+  "setupChooseLibraries": "Choose the libraries file…",
+  "@setupChooseLibraries": {
+    "description": "Screen-reader name of the setup's button that picks the libraries archive; the button itself shows 'Choose file…'."
+  },
+  "discardTitle": "Discard changes?",
+  "@discardTitle": {
+    "description": "Title of the question before a dialog with typed text closes without saving."
+  },
+  "discardBody": "What you typed here is not saved.",
+  "@discardBody": {
+    "description": "Body of the question before a dialog with typed text closes without saving."
+  },
+  "discardConfirm": "Discard",
+  "@discardConfirm": {
+    "description": "Button that closes the dialog and drops what was typed."
+  },
+  "discardKeep": "Keep editing",
+  "@discardKeep": {
+    "description": "Button that goes back to the dialog, with what was typed intact."
+  },
+  "gamesSectionName": "Games in this bottle",
+  "@gamesSectionName": {
+    "description": "What VoiceOver reads for the bottle's Games section header, which shows gamesSectionTitle: the sidebar has a Games control too."
   }
 }

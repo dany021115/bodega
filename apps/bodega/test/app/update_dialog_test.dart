@@ -139,6 +139,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(UpdateDialog), findsOneWidget);
     expect(find.text(en.updateTitle), findsOneWidget);
+
+    // KA9: Escape on the app's own dialog is Not now.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(UpdateDialog), findsNothing);
+    verify(() => bloc.add(const UpdateEvent.dismiss())).called(1);
+  });
+
+  testWidgets('Not now and a click outside dismiss once, and nothing closes '
+      'it while it downloads or installs (KA9)', (tester) async {
+    Future<void> open(UpdateState state) async {
+      when(() => bloc.state).thenReturn(state);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        wrapApp(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => BlocProvider<UpdateBloc>.value(
+                  value: bloc,
+                  child: const UpdateDialog(),
+                ),
+              ),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    for (final close in [
+      () => tester.tap(find.text(en.updateNotNow)),
+      () => tester.tapAt(const Offset(5, 5)),
+      () => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+    ]) {
+      await open(const UpdateState(update: mac));
+      await close();
+      await tester.pumpAndSettle();
+      expect(find.byType(UpdateDialog), findsNothing);
+      verify(() => bloc.add(const UpdateEvent.dismiss())).called(1);
+    }
+    for (final phase in [UpdatePhase.downloading, UpdatePhase.installing]) {
+      await open(UpdateState(update: mac, phase: phase));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(UpdateDialog), findsOneWidget);
+      verifyNever(() => bloc.add(const UpdateEvent.dismiss()));
+    }
   });
 
   testWidgets('an update this Mac can install (A3)', (tester) async {

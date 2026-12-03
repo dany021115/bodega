@@ -96,6 +96,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:toastification/toastification.dart';
 
 import '../support/pump.dart';
+import '../support/semantics.dart';
 
 class _MockCatalog extends MockBloc<CatalogEvent, CatalogState>
     implements CatalogBloc {}
@@ -878,6 +879,58 @@ void main() {
 
   Widget bottleView() => BottleDetailView(name: _longName);
 
+  // KA7: with nothing focused, the page keys scroll the page's own list.
+  testWidgets('Page Down, End and Home scroll Settings with nothing focused', (
+    tester,
+  ) async {
+    // The page has a spinner that never settles: the scroll's own animation
+    // ends well within a second.
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await pump(tester, 720, const BackendsPage());
+    ScrollPosition position() =>
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    expect(position().pixels, 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+    await settle();
+    expect(position().pixels, greaterThan(position().viewportDimension / 2));
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await settle();
+    expect(position().pixels, position().maxScrollExtent);
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    await settle();
+    expect(position().pixels, 0);
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('every page has one list for the page keys (KA7)', (
+    tester,
+  ) async {
+    showSwitch(_switch);
+    for (final width in [720.0, 1150.0]) {
+      for (final page in [
+        const LibraryPage(),
+        bottleView(),
+        const GamesView(),
+        GameDetailView(id: _longGame.id),
+        const SwitchPage(),
+        const BackendsPage(),
+      ]) {
+        await pump(tester, width, page);
+        final primary = PrimaryScrollController.of(
+          tester.element(find.byType(page.runtimeType)),
+        );
+        expect(
+          primary.positions,
+          hasLength(1),
+          reason: '${page.runtimeType} at $width',
+        );
+      }
+    }
+  }, variant: TargetPlatformVariant.desktop());
+
   // There is no switch yet, but the light theme must be ready for one.
   testWidgets('every screen renders with the light theme', (tester) async {
     showSwitch(_switch);
@@ -909,6 +962,28 @@ void main() {
         await pumpAt(tester, const BackendsPage());
         await pumpAt(tester, const GamesView());
         await pumpAt(tester, GameDetailView(id: _longGame.id));
+      });
+
+      // KA2: on every screen, every control a user can tap has a name.
+      testWidgets('every tappable control is named at $width px $lang', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        showSwitch(_switch);
+        for (final page in [
+          const CatalogPage(),
+          const CatalogDetailPage(id: 'steam'),
+          const LibraryPage(),
+          bottleView(),
+          const BackendsPage(),
+          const GamesView(),
+          GameDetailView(id: _longGame.id),
+          const SwitchPage(),
+        ]) {
+          await pumpAt(tester, page);
+          expectNamedTapTargets(tester, '${page.runtimeType}');
+        }
+        handle.dispose();
       });
 
       testWidgets('an empty or incomplete bottle fits at $width px $lang', (

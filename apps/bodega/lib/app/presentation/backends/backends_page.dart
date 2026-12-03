@@ -37,7 +37,10 @@ class _BackendsPageState extends State<BackendsPage> {
         builder: (context, state) {
           if (state.isLoading) return const CustomLoading();
 
+          // KA7: the route's primary list, which Page Up/Down, Home and End
+          // scroll when nothing has focus.
           return ListView(
+            primary: true,
             padding: const EdgeInsets.all(AppSpacing.xxl),
             children: [
               // As wide as System Settings' panes, whatever the window is.
