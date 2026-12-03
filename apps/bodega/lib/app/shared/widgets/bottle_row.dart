@@ -6,7 +6,8 @@ import 'package:bodega/domain/entities/bottle.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// A bottle in the sidebar: its name and apps count or, when compact, its icon.
+/// A bottle in the sidebar: its name and apps count or, when compact, its
+/// first letters.
 class BottleRow extends StatelessWidget {
   final Bottle bottle;
   final bool selected;
@@ -34,6 +35,10 @@ class BottleRow extends StatelessWidget {
       : isOpen
       ? 'open'
       : 'closed';
+
+  /// "primera" as "Pr": the compact sidebar's mark of a bottle.
+  static String _initials(String name) =>
+      name.length < 2 ? name.toUpperCase() : name[0].toUpperCase() + name[1];
 
   @override
   Widget build(BuildContext context) {
@@ -117,13 +122,21 @@ class BottleRow extends StatelessWidget {
                           mark,
                         ],
                       )
+                    // F-19: its first letters, so two bottles look apart.
                     : Stack(
                         alignment: Alignment.center,
                         children: [
-                          Icon(
-                            Icons.wine_bar_rounded,
-                            size: 20,
-                            color: foreground,
+                          SizedBox(
+                            height: 20,
+                            child: Center(
+                              child: Text(
+                                _initials(bottle.name),
+                                style: styles.body?.copyWith(
+                                  color: foreground,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
                           ),
                           Positioned(right: 0, top: 0, child: mark),
                         ],

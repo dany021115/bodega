@@ -341,7 +341,8 @@ List<InstalledApp> bottleApps(String home, String bottle) =>
 /// The keys of [bottle]'s apps whose exe is an ARM64 or ARM64EC Windows
 /// program (AA1), which only the Native engine runs. Read from the files, once
 /// per bottle, for a list that shows it before a launch fails; a path that
-/// cannot be resolved counts as not ARM64.
+/// cannot be resolved, as one on an external disk that is not plugged in,
+/// counts as not ARM64.
 Set<String> arm64Apps(String home, String bottle) {
   final dir = _existing(home, bottle);
   final drive = '$dir/prefix/drive_c';
@@ -351,6 +352,9 @@ Set<String> arm64Apps(String home, String bottle) {
     try {
       scan = _programPaths(drive, _appProgram(app)).scan;
     } on EngineFailure {
+      continue;
+    } on FileSystemException {
+      // The whole library failed with it: every bottle said "0 apps".
       continue;
     }
     if (scan != null && isArm64Program(scan)) keys.add(app.key);

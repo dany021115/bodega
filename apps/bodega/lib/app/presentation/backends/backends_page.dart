@@ -78,7 +78,11 @@ class _BackendsPageState extends State<BackendsPage> {
                             : context.l10n.backendsRosettaGraphics,
                         children: [
                           for (final backend in state.backends)
-                            if (backend.name != 'd3dmetal' || caps.d3dmetal)
+                            if (backend.name == 'd3dmetal'
+                                ? caps.d3dmetal
+                                // F-16: one Bodega cannot install (dxvk9 has
+                                // no pin) shows only once it is there.
+                                : backend.installed || backend.downloadable)
                               BackendCard(backend: backend, state: state),
                         ],
                       ),

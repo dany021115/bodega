@@ -53,6 +53,7 @@ import 'package:bodega/app/shared/widgets/empty_state.dart';
 import 'package:bodega/app/shared/widgets/gradient_button.dart';
 import 'package:bodega/app/shared/widgets/install_panel.dart';
 import 'package:bodega/app/shared/widgets/resizable_panel.dart';
+import 'package:bodega/app/shared/widgets/shell_body.dart';
 import 'package:bodega/app/shared/widgets/side_bar.dart';
 import 'package:bodega/device/theme/theme.dart';
 import 'package:bodega/di.dart';
@@ -88,6 +89,7 @@ import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
 import 'package:bodega/domain/entities/dependency.dart';
 import 'package:bodega/app/shared/widgets/needs_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -905,6 +907,24 @@ void main() {
     expect(position().pixels, 0);
   }, variant: TargetPlatformVariant.desktop());
 
+  // F-10: "Ejecutar con op…" was cut off on the bottle's panel at 1338 px.
+  // The test font's letters are as wide as they are tall, so only English
+  // is measured here; in SF Pro 13 the Spanish label's two lines are 77 and
+  // 67 px wide, within the 79 px the label has at 1150 px.
+  testWidgets("the bottle panel's quick actions wrap, and are not cut off", (
+    tester,
+  ) async {
+    for (final width in [1338.0, 1921.0]) {
+      await pump(tester, width, bottleView(), height: 1200);
+      final text = find.text(en.bottleRunWithOptions);
+      expect(
+        tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+        isFalse,
+        reason: 'at $width',
+      );
+    }
+  });
+
   testWidgets('every page has one list for the page keys (KA7)', (
     tester,
   ) async {
@@ -962,6 +982,40 @@ void main() {
         await pumpAt(tester, const BackendsPage());
         await pumpAt(tester, const GamesView());
         await pumpAt(tester, GameDetailView(id: _longGame.id));
+      });
+
+      // F-12: a playable game's page leads to its bottles, long names too.
+      testWidgets("a game's Play section fits at $width px $lang", (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        whenListen(
+          gameDetail,
+          const Stream<GameDetailState>.empty(),
+          initialState: GameDetailState(
+            isLoading: false,
+            game: _longGame.copyWith(steam: 1, antiCheatVerdict: null),
+          ),
+        );
+        showLibrary(
+          LibraryState(
+            isLoading: false,
+            apps: [
+              for (final bottle in ['steam', _longName])
+                LibraryApp(
+                  bottle: bottle,
+                  key: 'steam:1',
+                  id: 'steam-game',
+                  title: 'Muck',
+                ),
+            ],
+          ),
+        );
+        await pumpAt(tester, GameDetailView(id: _longGame.id));
+        // One button for each bottle that has it.
+        expect(find.byIcon(Icons.wine_bar_rounded), findsNWidgets(2));
+        expectNamedTapTargets(tester, 'Play');
+        handle.dispose();
       });
 
       // KA2: on every screen, every control a user can tap has a name.
@@ -1242,7 +1296,8 @@ void main() {
             expect(box, findsOneWidget);
             expect(tester.widget<CheckboxListTile>(box).value, isTrue);
           }
-          if (name == 'installed') {
+          // F-15: no dmg to delete when the found app is copied.
+          if (name == 'installed' || name == 'app found at the pin') {
             expect(find.text(l10n.engineDeleteDmg), findsNothing);
           }
           if (name == 'a step') {
@@ -1285,7 +1340,7 @@ void main() {
         );
         expect(install, findsOneWidget);
         expect(find.text(l10n.bottleMonoMissing), findsOneWidget);
-        expect(find.text(l10n.bottleEngine), findsOneWidget);
+        expect(find.byTooltip(l10n.bottleEngine), findsOneWidget);
         expect(find.text(l10n.engineNativeChip), findsOneWidget);
         // Rosetta's own options are not offered (MA7).
         expect(find.text(l10n.bottleAvx), findsNothing);
@@ -1765,6 +1820,77 @@ void main() {
       expect(find.text('Advertise AVX'), findsOneWidget);
     });
 
+    // F-27: the log rows read as their file's UTC name and "exited with 0".
+    testWidgets('a log reads as its program, its local time and how it ended', (
+      tester,
+    ) async {
+      final state = _bottle();
+      showBottle(
+        state.copyWith(
+          detail: state.detail!.copyWith(
+            logs: [
+              BottleLogEntry(
+                path: '/l/w.log',
+                name: '2026-12-02T20-47-23.044261Z-wineboot.log',
+                modified: DateTime(2026, 12, 2, 15, 47),
+                exitCode: 0,
+              ),
+              BottleLogEntry(
+                path: '/l/g.log',
+                name: '2026-12-02T21-00-00.000000Z-game.log',
+                modified: DateTime(2026, 12, 2, 16),
+                exitCode: 3,
+              ),
+            ],
+          ),
+        ),
+      );
+      await pump(tester, 1150, bottleView(), height: _tall);
+      expect(find.text('wineboot · Dec 2 15:47'), findsOneWidget);
+      expect(find.text(en.bottleLogExited(0)), findsOneWidget);
+      expect(en.bottleLogExited(0), 'Ended normally');
+      expect(find.text('game · Dec 2 16:00'), findsOneWidget);
+      expect(find.text('Ended with error code 3'), findsOneWidget);
+      expect(find.textContaining('Z-wineboot'), findsNothing);
+    });
+
+    // F-24: the sidebar said "1 app" while the page listed a Steam game the
+    // bottle had just found.
+    testWidgets('an app the bottle finds reloads the library', (tester) async {
+      final before = _bottle(apps: _apps(_longName).take(1).toList());
+      final found = _bottle(apps: _apps(_longName).take(2).toList());
+      final states = StreamController<BottleDetailState>();
+      addTearDown(states.close);
+      whenListen(bottle, states.stream, initialState: before);
+      showLibrary(
+        LibraryState(isLoading: false, apps: _apps(_longName).take(1).toList()),
+      );
+      await pump(tester, 1150, bottleView());
+      clearInteractions(library);
+
+      states.add(found);
+      await tester.pump();
+      verify(() => library.add(const LibraryEvent.load())).called(1);
+      // The same apps again: nothing to reload.
+      states.add(found);
+      await tester.pump();
+      verifyNever(() => library.add(const LibraryEvent.load()));
+    });
+
+    // F-20: DLSS and Metal 4 were offered with neither D3DMetal nor DXMT.
+    testWidgets('DLSS and Metal 4 wait for what they need', (tester) async {
+      final state = _bottle();
+      showBottle(
+        state.copyWith(
+          detail: state.detail!.copyWith(installedBackends: const ['wine']),
+        ),
+      );
+      await pump(tester, 1150, bottleView(), height: _tall);
+      expect(find.text(en.bottleRetina), findsOneWidget);
+      expect(find.text('DLSS'), findsNothing);
+      expect(find.text(en.bottleMetal4), findsNothing);
+    });
+
     testWidgets('a host without AVX or DLSS does not offer them', (
       tester,
     ) async {
@@ -2104,6 +2230,51 @@ void main() {
     });
   });
 
+  testWidgets('a backend Bodega cannot install shows only once it is there '
+      '(F-16)', (tester) async {
+    Future<void> settings(bool installed) async {
+      whenListen(
+        backends,
+        const Stream<BackendsState>.empty(),
+        initialState: _backends.copyWith(
+          backends: [
+            ..._backends.backends,
+            BackendInfo(
+              name: 'dxvk9',
+              installed: installed,
+              downloadable: false,
+            ),
+          ],
+        ),
+      );
+      // A new tree, so the page reads the new state.
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, 1150, const BackendsPage(), height: 3000);
+    }
+
+    await settings(false);
+    expect(find.text('dxvk9'), findsNothing);
+    expect(find.text('dxmt'), findsOneWidget);
+    await settings(true);
+    expect(find.text('dxvk9'), findsOneWidget);
+  });
+
+  // F-18: on the Mac an adaptive switch takes Cupertino's green, where every
+  // other switch is the theme's blue. Flutter 3.47 builds it as a Switch all
+  // the same, so the source is what tells.
+  test('no switch is adaptive', () {
+    final adaptive = [
+      for (final file in Directory('lib/app').listSync(recursive: true))
+        if (file is File &&
+            file.path.endsWith('.dart') &&
+            file.readAsStringSync().contains(
+              RegExp(r'Switch(ListTile)?\.adaptive'),
+            ))
+          file.path,
+    ];
+    expect(adaptive, isEmpty);
+  });
+
   testWidgets('D3DMetal lists the Game Porting Toolkit versions (I1)', (
     tester,
   ) async {
@@ -2437,7 +2608,7 @@ void main() {
     );
     final es = lookupAppL10n(const Locale('es'));
     for (final (locale, others, label) in [
-      (const Locale('en'), 'Others', 'Not supported'),
+      (const Locale('en'), 'Popular', 'Not supported'),
       (const Locale('es'), es.addAppTabOthers, es.catalogStatusBlocked),
     ]) {
       // The catalog's chips, in the narrowest window.
@@ -2482,6 +2653,40 @@ void main() {
       final router = await pumpRouter(tester);
       expect(router.state.matchedLocation, '/library');
       expect(find.byType(LibraryPage), findsOneWidget);
+    });
+
+    // F-17: the Mac's menu bar, through AppDelegate.swift.
+    testWidgets('the menu bar opens Settings and a new bottle, and does '
+        'nothing over a dialog', (tester) async {
+      final newBottle = _MockNewBottle();
+      whenListen(
+        newBottle,
+        const Stream<NewBottleState>.empty(),
+        initialState: const NewBottleState(),
+      );
+      getIt.registerFactory<NewBottleBloc>(() => newBottle);
+      addTearDown(() => getIt.unregister<NewBottleBloc>());
+      final router = await pumpRouter(tester);
+      Future<void> menu(String item) async {
+        // Not awaited: New Bottle's call ends when its dialog closes.
+        unawaited(
+          tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+            menuChannel.name,
+            menuChannel.codec.encodeMethodCall(MethodCall(item)),
+            (_) {},
+          ),
+        );
+        // Settings has a spinner that never settles.
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      await menu('settings');
+      expect(router.state.matchedLocation, '/backends');
+      await menu('newBottle');
+      expect(find.byType(NewBottleDialog), findsOneWidget);
+      await menu('newBottle');
+      expect(find.byType(NewBottleDialog), findsOneWidget);
     });
 
     testWidgets('a bottle of the sidebar opens it, and marks it', (

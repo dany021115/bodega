@@ -34,6 +34,7 @@ import 'package:bodega/l10n/l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// What can be done with a bottle: its panel at the right of the applications,
@@ -111,6 +112,17 @@ class BottleColumn extends StatelessWidget {
     if (confirmed) bloc.add(const BottleDetailEvent.delete());
   }
 
+  /// F-27: "wineboot · Dec 2, 15:47", not the file's UTC name.
+  static String _logTitle(BuildContext context, BottleLogEntry log) {
+    final program = log.name
+        .replaceFirst(RegExp(r'^\d{4}-\d{2}-\d{2}T[\d.-]+Z-'), '')
+        .replaceFirst(RegExp(r'\.log$'), '');
+    final when = DateFormat.MMMd(
+      Localizations.localeOf(context).toLanguageTag(),
+    ).add_Hm().format(log.modified.toLocal());
+    return context.l10n.bottleLogTitle(program, when);
+  }
+
   Widget _quick(
     IconData icon,
     String label,
@@ -121,7 +133,8 @@ class BottleColumn extends StatelessWidget {
     style: OutlinedButton.styleFrom(foregroundColor: color),
     onPressed: isBusy || !enabled ? null : onPressed,
     icon: Icon(icon, size: 16),
-    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    // F-10: two lines before an ellipsis, as "Ejecutar con opciones…" needs.
+    label: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
   );
 
   Widget _switch(
@@ -272,11 +285,8 @@ class BottleColumn extends StatelessWidget {
         fact('Windows', windowsNames[detail.windows] ?? detail.windows),
         fact(l10n.bottleGraphics, _backendName(l10n, detail.backend)),
         if (engine)
-          fact(
-            l10n.bottleEngine,
-            runtimeChipText(l10n, detail.runtime),
-            named: true,
-          ),
+          // F-09: one text, so each language puts "engine" where it goes.
+          fact(l10n.bottleEngine, runtimeChipText(l10n, detail.runtime)),
       ],
     );
   }
@@ -444,21 +454,25 @@ class BottleColumn extends StatelessWidget {
       ),
     ];
 
-    // Two equal columns, so the buttons line up whatever they say.
+    // Two equal columns, so the buttons line up whatever they say, and as
+    // tall as the taller one of their row.
     return Column(
       children: [
         for (var i = 0; i < actions.length; i += 2) ...[
           if (i > 0) const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Expanded(child: actions[i]),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: i + 1 < actions.length
-                    ? actions[i + 1]
-                    : const SizedBox.shrink(),
-              ),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: actions[i]),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: i + 1 < actions.length
+                      ? actions[i + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
           ),
         ],
       ],
@@ -561,7 +575,12 @@ class BottleColumn extends StatelessWidget {
                     detail.highRes,
                     (value) => bloc.add(BottleDetailEvent.setHighRes(value)),
                   ),
-                if (caps.dlss && !_native)
+                // F-20: each only once what it needs is installed.
+                if (caps.dlss &&
+                    !_native &&
+                    detail.installedBackends.any(
+                      const {'d3dmetal', 'dxmt'}.contains,
+                    ))
                   _switch(
                     context,
                     'DLSS',
@@ -570,7 +589,9 @@ class BottleColumn extends StatelessWidget {
                     (value) => bloc.add(BottleDetailEvent.setDlss(value)),
                   ),
                 // ER8: D3DMetal's Metal 4, to try against the default.
-                if (caps.d3dmetal && !_native)
+                if (caps.d3dmetal &&
+                    !_native &&
+                    detail.installedBackends.contains('d3dmetal'))
                   _switch(
                     context,
                     l10n.bottleMetal4,
@@ -786,7 +807,8 @@ class BottleColumn extends StatelessWidget {
                 container: true,
                 child: InkWell(
                   borderRadius: AppRadius.xsBorder,
-                  onTap: () => showLogDialog(context, log.name, log.path),
+                  onTap: () =>
+                      showLogDialog(context, _logTitle(context, log), log.path),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: AppSpacing.xs,
@@ -795,7 +817,7 @@ class BottleColumn extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          log.name,
+                          _logTitle(context, log),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: styles.caption?.copyWith(

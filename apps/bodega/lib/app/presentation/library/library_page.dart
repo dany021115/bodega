@@ -186,7 +186,10 @@ class _LibraryPageState extends State<LibraryPage> {
     final bottles = apps.map((app) => app.bottle).toSet().toList()..sort();
     final styles = AppTextStyle(context);
     final l10n = context.l10n;
-    final shownBottles = visible.map((app) => app.bottle).toSet().length;
+    // F-23: with nothing matching, the library's own totals, not "0 apps in
+    // 0 bottles": the empty state below already says nothing matched.
+    final counted = visible.isEmpty ? apps : visible;
+    final shownBottles = counted.map((app) => app.bottle).toSet().length;
 
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -200,7 +203,7 @@ class _LibraryPageState extends State<LibraryPage> {
           children: [
             Text(l10n.navLibrary, style: styles.screenTitle),
             Text(
-              l10n.libraryCount(visible.length, shownBottles),
+              l10n.libraryCount(counted.length, shownBottles),
               style: styles.bodySecondary,
             ),
           ],

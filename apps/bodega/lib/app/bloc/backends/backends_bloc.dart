@@ -99,7 +99,11 @@ class BackendsBloc extends Bloc<BackendsEvent, BackendsState> {
       final result = await _repository.installRuntime(
         event.kind,
         file: event.file,
-        deleteFile: event.file != null && state.deleteDmg,
+        // With Mach9.app found, the card offers no box to delete a dmg.
+        deleteFile:
+            event.file != null &&
+            state.deleteDmg &&
+            !(state.mach9?.appIsLatest ?? false),
         onProgress: (received, total) {
           final mark = total == null ? received >> 20 : received * 100 ~/ total;
           if (mark == shown) return;

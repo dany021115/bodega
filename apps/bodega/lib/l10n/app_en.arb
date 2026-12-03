@@ -195,7 +195,7 @@
   },
   "libraryCount": "{apps, plural, =1{1 app} other{{apps} apps}} in {bottles, plural, =1{1 bottle} other{{bottles} bottles}}",
   "@libraryCount": {
-    "description": "Under the library title: how many apps it shows, and in how many bottles they are.",
+    "description": "Under the library title: how many apps it shows, and in how many bottles they are; when a search matches none, how many the library holds (F-23).",
     "placeholders": {
       "apps": {
         "type": "int",
@@ -653,6 +653,28 @@
       }
     }
   },
+  "gamesPlayTitle": "Play",
+  "@gamesPlayTitle": {
+    "description": "Title of the section of a game's page that leads to playing it: the user's bottles that have it, and a new bottle (F-12)."
+  },
+  "gamesPlayHint": "Install it in a bottle, with Steam or its own installer: Bodega makes the changes on this page each time it starts the game.",
+  "@gamesPlayHint": {
+    "description": "Under gamesPlayTitle on a game's page: how a game gets played. The changes are the page's own section, gamesChangesTitle."
+  },
+  "gamesPlayOpen": "Open {bottle}",
+  "@gamesPlayOpen": {
+    "description": "Button on a game's page: opens one of the user's bottles that has the game.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "steam"
+      }
+    }
+  },
+  "gamesNewBottle": "New bottle…",
+  "@gamesNewBottle": {
+    "description": "Button on a game's page: opens the new bottle dialog, to install the game in it."
+  },
   "catalogNewBottle": "New bottle",
   "@catalogNewBottle": {
     "description": "Option of the bottle dropdown on a catalog app's page: a new bottle of its own, named after the app."
@@ -711,9 +733,9 @@
   "@addAppTabFile": {
     "description": "Tab of the add-app dialog that adds a program from an .exe file."
   },
-  "addAppTabOthers": "Others",
+  "addAppTabOthers": "Popular",
   "@addAppTabOthers": {
-    "description": "Tab of the add-app dialog that lists the catalog's apps, to install one of them."
+    "description": "Tab of the add-app dialog that lists the catalog's apps, to install one of them: the popular apps bottleEmptyMessage speaks of (F-13)."
   },
   "addAppCatalogEmpty": "The catalog is empty.",
   "@addAppCatalogEmpty": {
@@ -1175,13 +1197,27 @@
   "@bottleLogRunning": {
     "description": "Under a log's name in the bottle's panel: the program that writes the log is still running."
   },
-  "bottleLogExited": "Exited with code {code}",
+  "bottleLogExited": "{code, plural, =0{Ended normally} other{Ended with error code {code}}}",
   "@bottleLogExited": {
-    "description": "Under a log's name in the bottle's panel: the exit code of the program that wrote the log.",
+    "description": "Under a log's name in the bottle's panel: how the program that wrote the log ended, from its exit code; 0 is a normal end (F-27).",
     "placeholders": {
       "code": {
         "type": "int",
         "example": "1"
+      }
+    }
+  },
+  "bottleLogTitle": "{program} · {when}",
+  "@bottleLogTitle": {
+    "description": "A log in the bottle's panel, and the title of its window: the program that wrote it and when, in local time (F-27).",
+    "placeholders": {
+      "program": {
+        "type": "String",
+        "example": "wineboot"
+      },
+      "when": {
+        "type": "String",
+        "example": "Dec 2, 15:47"
       }
     }
   },
@@ -1258,6 +1294,10 @@
   "runOptionsTitle": "Run with options",
   "@runOptionsTitle": {
     "description": "Title of the dialog that runs a program of a bottle with arguments, variables and a graphics backend of its own. bottleRunWithOptions is what opens it."
+  },
+  "editAppArgsHint": "e.g. -windowed",
+  "@editAppArgsHint": {
+    "description": "Hint of the empty arguments field of the edit-app dialog: an example of an argument, not a value (F-26). -windowed stays as it is."
   },
   "runOptionsArgs": "Arguments",
   "@runOptionsArgs": {
@@ -2740,9 +2780,9 @@
   "@depsFixBlur": {
     "description": "Why Bodega recommends Microsoft's Visual C++ 2008 for the game Blur."
   },
-  "depsFixNfsMostWanted2012": "Stops the stuttering sound: the game's reverb is too heavy under Rosetta.",
+  "depsFixNfsMostWanted2012": "Stops the stuttering sound: the game's reverb is too heavy for its x86 code translated on the Mac.",
   "@depsFixNfsMostWanted2012": {
-    "description": "Why Bodega recommends turning reverb off in Need for Speed: Most Wanted (2012)'s own settings. Rosetta is Apple's translation layer for Intel programs."
+    "description": "Why Bodega recommends turning reverb off in Need for Speed: Most Wanted (2012)'s own settings. True on both engines of the Mac, which both translate the game's x86 code: it names neither (F-28)."
   },
   "depsFixOther": "A known fix for this game.",
   "@depsFixOther": {
@@ -3330,47 +3370,63 @@
   "@engineNativeDescription": {
     "description": "On the native engine's card, under its title: what the engine is for."
   },
-  "engineNativeIncludes": "Includes mtld3d for DirectX 9, DXMT for DirectX 10 and 11, vkd3d-proton for DirectX 12, and wined3d for older games.",
+  "engineNativeIncludes": "It brings its own graphics for DirectX 9 to 12 games, and for older ones.",
   "@engineNativeIncludes": {
-    "description": "On the native engine's card, under its description: the graphics it brings. The names are those of the projects and stay as they are."
+    "description": "On the native engine's card, under its description: that it brings its own graphics layers for every DirectX version, said without their project names (F-15)."
   },
   "engineNativeDock": "Games on this engine show as Mach9 in the Dock.",
   "@engineNativeDock": {
     "description": "Note on the native engine's card: a game in a native bottle shows Mach9's name and icon in the Dock, not Bodega's."
   },
-  "engineSizeDownload": "{download} MB download, {disk} MB on disk",
+  "engineSizeDownload": "{download} download, {disk} on disk",
   "@engineSizeDownload": {
-    "description": "On the native engine's card before it is installed: the size of its download and of its copy on disk, in MB of 10^6 bytes.",
+    "description": "On the native engine's card before it is installed: the size of its download and of its copy on disk, each a sizeMegabytes or sizeGigabytes.",
     "placeholders": {
       "download": {
-        "type": "double",
-        "format": "decimalPatternDigits",
-        "optionalParameters": {
-          "decimalDigits": 0
-        },
-        "example": "200.5"
+        "type": "String",
+        "example": "201 MB"
       },
       "disk": {
-        "type": "double",
-        "format": "decimalPatternDigits",
-        "optionalParameters": {
-          "decimalDigits": 0
-        },
-        "example": "1015"
+        "type": "String",
+        "example": "1.1 GB"
       }
     }
   },
-  "engineSizeFromApp": "No download: Bodega copies the Mach9 app you have. {disk} MB on disk",
+  "engineSizeFromApp": "No download: Bodega copies the Mach9 app you have. {disk} on disk",
   "@engineSizeFromApp": {
-    "description": "On the native engine's card when Mach9.app, at the version Bodega was checked with, is in Applications: installing copies it instead of downloading. disk is the size of the copy, in MB of 10^6 bytes.",
+    "description": "On the native engine's card when Mach9.app, at the version Bodega was checked with, is in Applications: installing copies it instead of downloading. disk is the size of the copy, a sizeMegabytes or sizeGigabytes.",
     "placeholders": {
       "disk": {
+        "type": "String",
+        "example": "1.1 GB"
+      }
+    }
+  },
+  "sizeMegabytes": "{size} MB",
+  "@sizeMegabytes": {
+    "description": "A size under a gigabyte, in MB of 10^6 bytes, as Finder counts.",
+    "placeholders": {
+      "size": {
         "type": "double",
         "format": "decimalPatternDigits",
         "optionalParameters": {
           "decimalDigits": 0
         },
-        "example": "1015"
+        "example": "201"
+      }
+    }
+  },
+  "sizeGigabytes": "{size} GB",
+  "@sizeGigabytes": {
+    "description": "A size of a gigabyte or more, in GB of 10^9 bytes, as Finder counts, with one decimal (F-15).",
+    "placeholders": {
+      "size": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        },
+        "example": "1.1"
       }
     }
   },
@@ -3528,13 +3584,13 @@
       }
     }
   },
-  "engineNativeChip": "Native",
+  "engineNativeChip": "Native engine",
   "@engineNativeChip": {
-    "description": "The value of a bottle's engine fact in its panel: the native engine, Mach9. Goes with engine (masculine in Spanish)."
+    "description": "A bottle's engine fact in its panel, whole: the native engine, Mach9, with the word engine in the language's own order (F-09)."
   },
-  "engineRosettaChip": "Rosetta",
+  "engineRosettaChip": "Rosetta engine",
   "@engineRosettaChip": {
-    "description": "The value of a bottle's engine fact in its panel: Bodega's own engine, under Rosetta 2. A name, the same in every language."
+    "description": "A bottle's engine fact in its panel, whole: Bodega's own engine, under Rosetta 2, with the word engine in the language's own order (F-09). Rosetta is a name, the same in every language."
   },
   "bottleMonoMissing": "Wine Mono isn't installed in this bottle, so .NET programs, like some game launchers, won't open.",
   "@bottleMonoMissing": {
@@ -3660,9 +3716,9 @@
   "@bottleRetina": {
     "description": "Label of the dropdown in a Native engine bottle's Settings that chooses Wine's retina mode: whether games draw at the display's full pixel density."
   },
-  "bottleRetinaNote": "Follow the display turns it on when the main display is a Retina one, as Mach9 does. It applies from the next launch.",
+  "bottleRetinaNote": "Follow the display turns it on when the main display is a Retina one. It applies from the next launch.",
   "@bottleRetinaNote": {
-    "description": "Line under the retina dropdown of a Native engine bottle. 'Follow the display' is the dropdown's first option (retinaAuto), quoted as the user sees it. Mach9 is the engine's name."
+    "description": "Line under the retina dropdown of a bottle of either engine on the Mac. 'Follow the display' is the dropdown's first option (retinaAuto), quoted as the user sees it."
   },
   "retinaAuto": "Follow the display",
   "@retinaAuto": {

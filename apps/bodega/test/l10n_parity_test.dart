@@ -77,6 +77,7 @@ const _sameInBothLanguages = {
   'bits',
   'commit',
   'Firmware',
+  'GB',
   'GPU',
   'HUD',
   'log',

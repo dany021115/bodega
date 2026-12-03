@@ -180,7 +180,7 @@ BottleDetail _detail({String backend = 'd3dmetal', bool ready = true}) =>
 // The other bottle screens.
 
 /// Names the engine refuses for a bottle's folder (`engine.dart:55-60`).
-final _badNames = ['-steam', '_steam', 'my games', 'x' * 65];
+final _badNames = ['-steam', '_steam', 'my/games', 'x' * 65];
 
 /// A text without its digits: what is left to change when only a count does.
 String _words(String text) => text.replaceAll(RegExp(r'\d'), '');
@@ -1383,9 +1383,12 @@ void main() {
       expect(es.bottleFactApps(0), es.bottleFactApps(2));
     });
 
-    test('a log says its program still runs, or the code it exited with', () {
+    test('a log says its program still runs, or how it ended', () {
       expect(en.bottleLogRunning, 'Running');
-      expect(en.bottleLogExited(42), 'Exited with code 42');
+      expect(en.bottleLogExited(42), 'Ended with error code 42');
+      // F-27: 0 is a normal end, in plain words.
+      expect(en.bottleLogExited(0), 'Ended normally');
+      expect(es.bottleLogExited(0), isNot(contains('0')));
       expect(es.bottleLogRunning, isNot(en.bottleLogRunning));
       for (final l10n in [en, es]) {
         // A code is no amount: no digit grouping, and its sign stays.
@@ -1649,6 +1652,22 @@ void main() {
           isNot(en.bottleDetailSummary(en.bottleAppCount(3), _bottle, 2)),
         );
       });
+    });
+
+    // F-28: it said "under Rosetta" in a Native engine bottle too.
+    test("NFS's fix names no engine, as it applies to both", () {
+      for (final l10n in [en, es]) {
+        expect(l10n.depsFixNfsMostWanted2012, isNot(contains('Rosetta')));
+        expect(l10n.depsFixNfsMostWanted2012, contains('x86'));
+      }
+    });
+
+    test('a size is in MB, and in GB from a thousand MB on (F-15)', () {
+      expect(sizeText(en, 201000000), '201 MB');
+      expect(sizeText(en, 999000000), '999 MB');
+      expect(sizeText(en, 1061000000), '1.1 GB');
+      expect(sizeText(es, 1061000000), isNot(contains('1.061')));
+      expect(sizeText(es, 1061000000), endsWith('GB'));
     });
 
     group('bottleNameRule (L15)', () {
@@ -2756,7 +2775,10 @@ void main() {
             for (final kind in RuntimeKind.values)
               kind: runtimeChipText(en, kind),
           },
-          {RuntimeKind.bodega: 'Rosetta', RuntimeKind.mach9: 'Native'},
+          {
+            RuntimeKind.bodega: 'Rosetta engine',
+            RuntimeKind.mach9: 'Native engine',
+          },
         );
         expect(
           {
@@ -2844,6 +2866,10 @@ void main() {
           isNot(en.engineNativeChip),
         );
         expect(es.engineRosetta, 'Rosetta');
+        // F-09: Spanish says the engine first, as it does in a sentence.
+        for (final kind in RuntimeKind.values) {
+          expect(runtimeChipText(es, kind), startsWith(es.bottleEngine));
+        }
         expect(es.bottleMonoMissing, isNot(en.bottleMonoMissing));
         expect(es.bottleInstallMono, isNot(en.bottleInstallMono));
       });
@@ -3673,6 +3699,20 @@ void main() {
         }
       },
     );
+
+    // F-21: Spanish said "keys" in some messages and "claves" in others.
+    test('in Spanish, the keys have one name, and Help quotes the button', () {
+      final esArb = arbs.firstWhere((entry) => entry.$1 == 'app_es.arb').$2;
+      for (final key in [..._switchKeys, 'errNoSwitchKeys']) {
+        final message = esArb[key] as String;
+        expect(
+          message.replaceAll(RegExp(r'(prod)?\.keys'), ''),
+          isNot(contains('keys')),
+          reason: key,
+        );
+      }
+      expect(es.switchKeysHelp('Ryujinx'), contains(es.switchAddKeys));
+    });
 
     test("in English, each text reads as SA19's table has it", () {
       // navSwitch is checked below, in both languages; the notices' English

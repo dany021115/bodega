@@ -5,7 +5,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 /// The version the running app was built with, read from the app itself.
 class AppVersion extends StatelessWidget {
-  static final Future<PackageInfo> _info = PackageInfo.fromPlatform();
+  /// Read once, for every place that shows it.
+  static final Future<PackageInfo> info = PackageInfo.fromPlatform();
 
   /// Just `v1.2.3`, for the narrow sidebar.
   final bool compact;
@@ -15,7 +16,7 @@ class AppVersion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<PackageInfo>(
-      future: _info,
+      future: info,
       builder: (context, snapshot) {
         // Nothing until it is known, and nothing if the platform can't say.
         final version = snapshot.data?.version;

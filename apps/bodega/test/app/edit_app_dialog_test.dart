@@ -98,6 +98,23 @@ void main() {
     expect(text(tester, 'env'), 'A=1');
   });
 
+  // F-26: "-windowed" looked like a saved value.
+  testWidgets('empty arguments show an example, lighter than a value', (
+    tester,
+  ) async {
+    await pump(tester, app: _app.copyWith(args: const []));
+    final en = lookupAppL10n(const Locale('en'));
+    final hint = tester.widget<Text>(find.text(en.editAppArgsHint));
+    final value = tester.widget<TextField>(
+      find.byKey(const ValueKey('edit name')),
+    );
+    expect(hint.style!.color!.a, lessThan(0.5));
+    expect(
+      value.style!.color ?? const Color(0xFFFFFFFF),
+      isNot(hint.style!.color),
+    );
+  });
+
   testWidgets('saves what was typed, reloads the library and closes', (
     tester,
   ) async {
