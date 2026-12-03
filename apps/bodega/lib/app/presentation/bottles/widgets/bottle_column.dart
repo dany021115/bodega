@@ -272,11 +272,8 @@ class BottleColumn extends StatelessWidget {
         fact('Windows', windowsNames[detail.windows] ?? detail.windows),
         fact(l10n.bottleGraphics, _backendName(l10n, detail.backend)),
         if (engine)
-          fact(
-            l10n.bottleEngine,
-            runtimeChipText(l10n, detail.runtime),
-            named: true,
-          ),
+          // F-09: one text, so each language puts "engine" where it goes.
+          fact(l10n.bottleEngine, runtimeChipText(l10n, detail.runtime)),
       ],
     );
   }

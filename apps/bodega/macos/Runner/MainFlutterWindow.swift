@@ -5,6 +5,9 @@ import FlutterMacOS
 class MainFlutterWindow: NSWindow {
   private static let frameName = "BodegaMainWindow"
 
+  /// Where the menu bar's items go to the app (AppDelegate, F-17).
+  static var menu: FlutterMethodChannel?
+
   // Where the close button goes, from the window's top left corner: inside the
   // sidebar that floats under it, 9 px from its edges (AD7). The buttons end at
   // 31 px, within the title bar's own 32: macOS takes the clicks of the whole
@@ -38,6 +41,8 @@ class MainFlutterWindow: NSWindow {
     self.keepButtonsInset()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    Self.menu = FlutterMethodChannel(
+      name: "bodega/menu", binaryMessenger: flutterViewController.engine.binaryMessenger)
 
     // Games open the microphone (voice chat) through Wine, and macOS asks
     // Bodega. Asked here, once, so no game waits on the question with its

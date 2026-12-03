@@ -3330,47 +3330,63 @@
   "@engineNativeDescription": {
     "description": "On the native engine's card, under its title: what the engine is for."
   },
-  "engineNativeIncludes": "Includes mtld3d for DirectX 9, DXMT for DirectX 10 and 11, vkd3d-proton for DirectX 12, and wined3d for older games.",
+  "engineNativeIncludes": "It brings its own graphics for DirectX 9 to 12 games, and for older ones.",
   "@engineNativeIncludes": {
-    "description": "On the native engine's card, under its description: the graphics it brings. The names are those of the projects and stay as they are."
+    "description": "On the native engine's card, under its description: that it brings its own graphics layers for every DirectX version, said without their project names (F-15)."
   },
   "engineNativeDock": "Games on this engine show as Mach9 in the Dock.",
   "@engineNativeDock": {
     "description": "Note on the native engine's card: a game in a native bottle shows Mach9's name and icon in the Dock, not Bodega's."
   },
-  "engineSizeDownload": "{download} MB download, {disk} MB on disk",
+  "engineSizeDownload": "{download} download, {disk} on disk",
   "@engineSizeDownload": {
-    "description": "On the native engine's card before it is installed: the size of its download and of its copy on disk, in MB of 10^6 bytes.",
+    "description": "On the native engine's card before it is installed: the size of its download and of its copy on disk, each a sizeMegabytes or sizeGigabytes.",
     "placeholders": {
       "download": {
-        "type": "double",
-        "format": "decimalPatternDigits",
-        "optionalParameters": {
-          "decimalDigits": 0
-        },
-        "example": "200.5"
+        "type": "String",
+        "example": "201 MB"
       },
       "disk": {
-        "type": "double",
-        "format": "decimalPatternDigits",
-        "optionalParameters": {
-          "decimalDigits": 0
-        },
-        "example": "1015"
+        "type": "String",
+        "example": "1.1 GB"
       }
     }
   },
-  "engineSizeFromApp": "No download: Bodega copies the Mach9 app you have. {disk} MB on disk",
+  "engineSizeFromApp": "No download: Bodega copies the Mach9 app you have. {disk} on disk",
   "@engineSizeFromApp": {
-    "description": "On the native engine's card when Mach9.app, at the version Bodega was checked with, is in Applications: installing copies it instead of downloading. disk is the size of the copy, in MB of 10^6 bytes.",
+    "description": "On the native engine's card when Mach9.app, at the version Bodega was checked with, is in Applications: installing copies it instead of downloading. disk is the size of the copy, a sizeMegabytes or sizeGigabytes.",
     "placeholders": {
       "disk": {
+        "type": "String",
+        "example": "1.1 GB"
+      }
+    }
+  },
+  "sizeMegabytes": "{size} MB",
+  "@sizeMegabytes": {
+    "description": "A size under a gigabyte, in MB of 10^6 bytes, as Finder counts.",
+    "placeholders": {
+      "size": {
         "type": "double",
         "format": "decimalPatternDigits",
         "optionalParameters": {
           "decimalDigits": 0
         },
-        "example": "1015"
+        "example": "201"
+      }
+    }
+  },
+  "sizeGigabytes": "{size} GB",
+  "@sizeGigabytes": {
+    "description": "A size of a gigabyte or more, in GB of 10^9 bytes, as Finder counts, with one decimal (F-15).",
+    "placeholders": {
+      "size": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        },
+        "example": "1.1"
       }
     }
   },
@@ -3528,13 +3544,13 @@
       }
     }
   },
-  "engineNativeChip": "Native",
+  "engineNativeChip": "Native engine",
   "@engineNativeChip": {
-    "description": "The value of a bottle's engine fact in its panel: the native engine, Mach9. Goes with engine (masculine in Spanish)."
+    "description": "A bottle's engine fact in its panel, whole: the native engine, Mach9, with the word engine in the language's own order (F-09)."
   },
-  "engineRosettaChip": "Rosetta",
+  "engineRosettaChip": "Rosetta engine",
   "@engineRosettaChip": {
-    "description": "The value of a bottle's engine fact in its panel: Bodega's own engine, under Rosetta 2. A name, the same in every language."
+    "description": "A bottle's engine fact in its panel, whole: Bodega's own engine, under Rosetta 2, with the word engine in the language's own order (F-09). Rosetta is a name, the same in every language."
   },
   "bottleMonoMissing": "Wine Mono isn't installed in this bottle, so .NET programs, like some game launchers, won't open.",
   "@bottleMonoMissing": {

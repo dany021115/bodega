@@ -1,3 +1,4 @@
+import 'package:bodega/app/shared/widgets/bottle_name_field.dart';
 import 'package:bodega/app/shared/widgets/discard_guard.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -44,13 +45,9 @@ class _RenameBottleDialogState extends State<RenameBottleDialog> {
         title: Text(l10n.renameBottleTitle),
         content: SizedBox(
           width: 360,
-          child: TextField(
+          child: BottleNameField(
             controller: _name,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: l10n.commonName,
-              errorText: name.isEmpty || valid ? null : l10n.bottleNameRule,
-            ),
+            error: name.isEmpty || valid ? null : l10n.bottleNameRule,
             onChanged: (_) => setState(() {}),
             onSubmitted: canSave
                 ? (_) => Navigator.of(context).pop(name)

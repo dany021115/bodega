@@ -180,7 +180,7 @@ BottleDetail _detail({String backend = 'd3dmetal', bool ready = true}) =>
 // The other bottle screens.
 
 /// Names the engine refuses for a bottle's folder (`engine.dart:55-60`).
-final _badNames = ['-steam', '_steam', 'my games', 'x' * 65];
+final _badNames = ['-steam', '_steam', 'my/games', 'x' * 65];
 
 /// A text without its digits: what is left to change when only a count does.
 String _words(String text) => text.replaceAll(RegExp(r'\d'), '');
@@ -1651,6 +1651,14 @@ void main() {
       });
     });
 
+    test('a size is in MB, and in GB from a thousand MB on (F-15)', () {
+      expect(sizeText(en, 201000000), '201 MB');
+      expect(sizeText(en, 999000000), '999 MB');
+      expect(sizeText(en, 1061000000), '1.1 GB');
+      expect(sizeText(es, 1061000000), isNot(contains('1.061')));
+      expect(sizeText(es, 1061000000), endsWith('GB'));
+    });
+
     group('bottleNameRule (L15)', () {
       test("says the engine's rule", () {
         expect(
@@ -2756,7 +2764,10 @@ void main() {
             for (final kind in RuntimeKind.values)
               kind: runtimeChipText(en, kind),
           },
-          {RuntimeKind.bodega: 'Rosetta', RuntimeKind.mach9: 'Native'},
+          {
+            RuntimeKind.bodega: 'Rosetta engine',
+            RuntimeKind.mach9: 'Native engine',
+          },
         );
         expect(
           {
@@ -2844,6 +2855,10 @@ void main() {
           isNot(en.engineNativeChip),
         );
         expect(es.engineRosetta, 'Rosetta');
+        // F-09: Spanish says the engine first, as it does in a sentence.
+        for (final kind in RuntimeKind.values) {
+          expect(runtimeChipText(es, kind), startsWith(es.bottleEngine));
+        }
         expect(es.bottleMonoMissing, isNot(en.bottleMonoMissing));
         expect(es.bottleInstallMono, isNot(en.bottleInstallMono));
       });

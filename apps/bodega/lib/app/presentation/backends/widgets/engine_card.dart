@@ -62,8 +62,8 @@ class EngineCard extends StatelessWidget {
   /// What the card says of its state, under the description: none, one or
   /// two lines.
   List<String> _status(AppL10n l10n) {
-    final download = megabytes(runtime.downloadBytes);
-    final disk = megabytes(runtime.diskBytes);
+    final download = sizeText(l10n, runtime.downloadBytes);
+    final disk = sizeText(l10n, runtime.diskBytes);
     if (runtime.installed) {
       return [
         if (runtime.version case final version?) l10n.engineVersion(version),
@@ -188,7 +188,8 @@ class EngineCard extends StatelessWidget {
                 ),
             ],
           ),
-          if (!runtime.installed)
+          // F-15: only a dmg is ever deleted, never the Mach9 app it copies.
+          if (!runtime.installed && !runtime.appIsLatest)
             CheckboxListTile(
               value: state.deleteDmg,
               onChanged: downloading

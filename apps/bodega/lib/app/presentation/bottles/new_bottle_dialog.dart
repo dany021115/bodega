@@ -6,6 +6,7 @@ import 'package:bodega/app/presentation/bottles/widgets/bottle_column.dart';
 import 'package:bodega/app/router.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/text/runtime_text.dart';
+import 'package:bodega/app/shared/widgets/bottle_name_field.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
 import 'package:bodega/app/shared/widgets/gradient_button.dart';
@@ -217,12 +218,8 @@ class NewBottleDialog extends StatelessWidget {
           children: [
             // Room above the label of a focused field, inside the scroll.
             const SizedBox(height: AppSpacing.xs),
-            TextField(
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: l10n.commonName,
-                errorText: _nameError(l10n, state),
-              ),
+            BottleNameField(
+              error: _nameError(l10n, state),
               onChanged: (name) => bloc.add(NewBottleEvent.nameChanged(name)),
             ),
             const SizedBox(height: AppSpacing.lg),

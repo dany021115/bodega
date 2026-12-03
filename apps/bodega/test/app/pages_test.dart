@@ -53,6 +53,7 @@ import 'package:bodega/app/shared/widgets/empty_state.dart';
 import 'package:bodega/app/shared/widgets/gradient_button.dart';
 import 'package:bodega/app/shared/widgets/install_panel.dart';
 import 'package:bodega/app/shared/widgets/resizable_panel.dart';
+import 'package:bodega/app/shared/widgets/shell_body.dart';
 import 'package:bodega/app/shared/widgets/side_bar.dart';
 import 'package:bodega/device/theme/theme.dart';
 import 'package:bodega/di.dart';
@@ -1242,7 +1243,8 @@ void main() {
             expect(box, findsOneWidget);
             expect(tester.widget<CheckboxListTile>(box).value, isTrue);
           }
-          if (name == 'installed') {
+          // F-15: no dmg to delete when the found app is copied.
+          if (name == 'installed' || name == 'app found at the pin') {
             expect(find.text(l10n.engineDeleteDmg), findsNothing);
           }
           if (name == 'a step') {
@@ -1285,7 +1287,7 @@ void main() {
         );
         expect(install, findsOneWidget);
         expect(find.text(l10n.bottleMonoMissing), findsOneWidget);
-        expect(find.text(l10n.bottleEngine), findsOneWidget);
+        expect(find.byTooltip(l10n.bottleEngine), findsOneWidget);
         expect(find.text(l10n.engineNativeChip), findsOneWidget);
         // Rosetta's own options are not offered (MA7).
         expect(find.text(l10n.bottleAvx), findsNothing);
@@ -2104,6 +2106,35 @@ void main() {
     });
   });
 
+  testWidgets('a backend Bodega cannot install shows only once it is there '
+      '(F-16)', (tester) async {
+    Future<void> settings(bool installed) async {
+      whenListen(
+        backends,
+        const Stream<BackendsState>.empty(),
+        initialState: _backends.copyWith(
+          backends: [
+            ..._backends.backends,
+            BackendInfo(
+              name: 'dxvk9',
+              installed: installed,
+              downloadable: false,
+            ),
+          ],
+        ),
+      );
+      // A new tree, so the page reads the new state.
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, 1150, const BackendsPage(), height: 3000);
+    }
+
+    await settings(false);
+    expect(find.text('dxvk9'), findsNothing);
+    expect(find.text('dxmt'), findsOneWidget);
+    await settings(true);
+    expect(find.text('dxvk9'), findsOneWidget);
+  });
+
   testWidgets('D3DMetal lists the Game Porting Toolkit versions (I1)', (
     tester,
   ) async {
@@ -2482,6 +2513,40 @@ void main() {
       final router = await pumpRouter(tester);
       expect(router.state.matchedLocation, '/library');
       expect(find.byType(LibraryPage), findsOneWidget);
+    });
+
+    // F-17: the Mac's menu bar, through AppDelegate.swift.
+    testWidgets('the menu bar opens Settings and a new bottle, and does '
+        'nothing over a dialog', (tester) async {
+      final newBottle = _MockNewBottle();
+      whenListen(
+        newBottle,
+        const Stream<NewBottleState>.empty(),
+        initialState: const NewBottleState(),
+      );
+      getIt.registerFactory<NewBottleBloc>(() => newBottle);
+      addTearDown(() => getIt.unregister<NewBottleBloc>());
+      final router = await pumpRouter(tester);
+      Future<void> menu(String item) async {
+        // Not awaited: New Bottle's call ends when its dialog closes.
+        unawaited(
+          tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+            menuChannel.name,
+            menuChannel.codec.encodeMethodCall(MethodCall(item)),
+            (_) {},
+          ),
+        );
+        // Settings has a spinner that never settles.
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      await menu('settings');
+      expect(router.state.matchedLocation, '/backends');
+      await menu('newBottle');
+      expect(find.byType(NewBottleDialog), findsOneWidget);
+      await menu('newBottle');
+      expect(find.byType(NewBottleDialog), findsOneWidget);
     });
 
     testWidgets('a bottle of the sidebar opens it, and marks it', (
