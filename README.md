@@ -45,9 +45,10 @@ On Linux, see [Install](#install), then follow the same steps from step 5.
 - **Native engine on the Mac.** Install Mach9 from Settings and new bottles run natively on Apple
   silicon: Windows code runs through FEX instead of Rosetta, and games can use much less CPU.
   Bodega copies Mach9 unmodified after checking its signature, and puts Wine Mono into each Mach9
-  bottle. Your existing bottles stay on the Rosetta engine. A program built for Windows on ARM runs
-  there with no translation at all; the app marks it ARM64, and on the Rosetta engine Bodega says
-  why it cannot run it (`bodega probe <path>` tells a program's architecture from the terminal).
+  bottle. Your existing bottles stay on the Rosetta engine until you move them. A program built
+  for Windows on ARM runs there with no translation at all; the app marks it ARM64, and on the
+  Rosetta engine Bodega says why it cannot run it (`bodega probe <path>` tells a program's
+  architecture from the terminal).
 - **Graphics backends.** Bodega reads each `.exe` to tell 32 from 64 bits and which DirectX it uses,
   picks a backend that fits, and warns you when the one you chose doesn't.
 - **Catalog and fixes.** Known games and launchers come with tested settings, and per-game fixes come
@@ -84,8 +85,9 @@ Bodega warns you when your choice doesn't fit.
 | Direct3D 12 | D3DMetal, once you import it, for 64-bit games; otherwise Wine's own | vkd3d-proton |
 | Older DirectX, or none found | wined3d | Mach9's own choice |
 
-A bottle keeps the engine it was made with. To try a game on the other engine, make a new bottle
-with that engine and install the game there.
+A bottle on the Rosetta engine can move to the Native engine with its games: open the bottle and
+click **Move to the Native engine…**. Its registry and the runtimes it installed don't move:
+Bodega lists the runtimes to install again.
 
 ## What Bodega touches
 
