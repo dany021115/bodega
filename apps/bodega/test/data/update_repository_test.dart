@@ -39,11 +39,14 @@ void main() {
     return result.stdout as List<int>;
   }
 
-  String sha(List<int> bytes) => Process.runSync('/usr/bin/shasum', [
-    '-a',
-    '256',
-    _write('${tmp.path}/sha', bytes),
-  ]).stdout.toString().split(' ').first;
+  // The host's own tool, as the app's check: Arch has no /usr/bin/shasum.
+  String sha(List<int> bytes) {
+    final (tool, args) = engine.hostPlatform.sha256Tool;
+    return Process.runSync(tool, [
+      ...args,
+      _write('${tmp.path}/sha', bytes),
+    ]).stdout.toString().split(' ').first;
+  }
 
   setUp(() async {
     tmp = Directory.systemTemp.createTempSync('bodega-update');
