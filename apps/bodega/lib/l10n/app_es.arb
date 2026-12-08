@@ -717,5 +717,14 @@
   "backendPlainDxvk": "DirectX sobre Vulkan",
   "backendPlainDxvk9": "DirectX 9 sobre Vulkan",
   "backendPlainD3dmetal": "el de Apple, DirectX 11–12",
-  "backendPlainMtld3d": "DirectX 9 sobre Metal"
+  "backendPlainMtld3d": "DirectX 9 sobre Metal",
+  "settingsStorage": "Almacenamiento",
+  "settingsDataFolder": "Carpeta de datos",
+  "settingsDataFolderOpen": "Abrir",
+  "settingsDownloads": "Caché de descargas",
+  "settingsDownloadsEmpty": "Vaciar…",
+  "settingsDownloadsBusy": "No se puede vaciar mientras se instala algo.",
+  "settingsDownloadsConfirmTitle": "¿Vaciar la caché de descargas?",
+  "settingsDownloadsConfirm": "Bodega borra los instaladores y archivos que descargó, incluidos los que quedaron a medias. Tus botellas, juegos y motores instalados se quedan. Lo que vuelva a hacer falta se descarga otra vez.",
+  "settingsDownloadsConfirmAction": "Vaciar"
 }

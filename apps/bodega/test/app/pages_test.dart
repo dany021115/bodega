@@ -20,6 +20,7 @@ import 'package:bodega/app/bloc/new_bottle/new_bottle_bloc.dart';
 import 'package:bodega/app/bloc/run_options/run_options_bloc.dart';
 import 'package:bodega/app/bloc/sections/sections_bloc.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
+import 'package:bodega/app/bloc/storage/storage_bloc.dart';
 import 'package:bodega/app/bloc/switch/switch_bloc.dart';
 import 'package:bodega/app/bloc/theme/theme_bloc.dart';
 import 'package:bodega/app/bloc/update/update_bloc.dart';
@@ -149,6 +150,9 @@ class _MockLocale extends MockBloc<LocaleEvent, LocaleState>
 
 class _MockTheme extends MockBloc<ThemeEvent, ThemeState>
     implements ThemeBloc {}
+
+class _MockStorage extends MockBloc<StorageEvent, StorageState>
+    implements StorageBloc {}
 
 class _MockSwitch extends MockBloc<SwitchEvent, SwitchState>
     implements SwitchBloc {}
@@ -649,6 +653,7 @@ void main() {
   late _MockLocale language;
   late _MockSetup setup;
   late _MockSwitch switchGames;
+  late _MockStorage storage;
   late _MockDependencies dependencies;
   late _MockAppGames appGames;
   late _MockGames games;
@@ -801,6 +806,16 @@ void main() {
       ),
     );
     // Loaded, with nothing in it: no spinner keeps a frame waiting.
+    // A long path and a full cache: what would overflow first (V15).
+    storage = _MockStorage();
+    whenListen(
+      storage,
+      const Stream<StorageState>.empty(),
+      initialState: StorageState(
+        folder: '/Users/$_longName/Library/Application Support/Bodega',
+        downloads: 12345678901,
+      ),
+    );
     switchGames = _MockSwitch();
     showSwitch(const SwitchState(isLoading: false));
     showBottle(_bottle());
@@ -851,6 +866,7 @@ void main() {
     BlocProvider<AppGamesBloc>.value(value: appGames),
     BlocProvider<GamesBloc>.value(value: games),
     BlocProvider<GameDetailBloc>.value(value: gameDetail),
+    BlocProvider<StorageBloc>.value(value: storage),
   ];
 
   // [width] is the window's: the sidebar takes its part, as in the app. In

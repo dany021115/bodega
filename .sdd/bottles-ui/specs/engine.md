@@ -105,6 +105,6 @@ If `Program Files (x86)/Steam/steam.exe` exists, each `steamapps/appmanifest_*.a
 **Scenarios (test `exportBottle`, `importBottle`):** a round trip that keeps `z:`; an archive with two roots or with `..`, an error and nothing left behind; a repeated name, `-2`.
 
 ### M15 · Installer cache
-`downloadsSize(home)` and `clearDownloads(home)`, which deletes what is in `downloads/` without following links.
+`downloadsSize(home)` and `clearDownloads(home)`, which deletes what is in `downloads/` without following links. If `downloads/` is itself a link, it is not Bodega's folder: the size is 0 and emptying it is an error that deletes nothing. CLI: `bodega downloads [clear]`.
 
-**Scenario (test `downloads`):** the size, and emptying it.
+**Scenarios (test `downloads`):** the size, and emptying it; a link inside goes and what it points to stays; a linked `downloads/` is left alone.

@@ -342,6 +342,31 @@ Future<String> _intoSlot(
   return dest;
 }
 
+/// What `downloads/` takes, in bytes, links not followed (M15). A linked
+/// `downloads/` is not Bodega's folder: it counts as nothing.
+int downloadsSize(String home) {
+  final dir = '$home/downloads';
+  if (FileSystemEntity.typeSync(dir, followLinks: false) !=
+      FileSystemEntityType.directory) {
+    return 0;
+  }
+  return Directory(dir)
+      .listSync(recursive: true, followLinks: false)
+      .whereType<File>()
+      .fold(0, (total, file) => total + file.lengthSync());
+}
+
+/// Empties `downloads/` (M15). A link inside goes, never what it points to;
+/// a linked `downloads/` would empty a folder of the user's, so it throws.
+void clearDownloads(String home) {
+  final dir = '$home/downloads';
+  if (FileSystemEntity.isLinkSync(dir)) throw UnexpectedLink(dir);
+  if (!Directory(dir).existsSync()) return;
+  for (final entry in Directory(dir).listSync(followLinks: false)) {
+    entry.deleteSync(recursive: true);
+  }
+}
+
 /// A resumable download (slow links) to `downloads/`, HTTPS only, redirects
 /// included; `file` only serves tests. With [sha256] it is checked, and a file
 /// that already matches is not fetched again (B1, I3).

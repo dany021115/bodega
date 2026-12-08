@@ -204,6 +204,16 @@ Future<void> main(List<String> args) async {
       stdout.writeln('bottle renamed: $to');
       return 0;
     },
+    ['downloads'] => (home) async {
+      final mb = (downloadsSize(home) / 1000000).toStringAsFixed(1);
+      stdout.writeln('downloads: $mb MB');
+      return 0;
+    },
+    ['downloads', 'clear'] => (home) async {
+      clearDownloads(home);
+      stdout.writeln('downloads emptied');
+      return 0;
+    },
     ['library', final bottle, final key, final mode]
         when mode == 'on' || mode == 'off' =>
       (home) async {

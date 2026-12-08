@@ -103,7 +103,12 @@ In Actions. All three warn that they close the bottle, and show that they are wo
 
 **Scenarios (test `BottleDetailBloc`):** each one calls the repository and navigates; an error is shown and the bottle stays as it was.
 
-### V15 · Preferences
-An entry at the bottom of the sidebar. Data folder with `Abrir en Finder` ("Open in Finder"); installer cache with its size and `Vaciar` ("Empty"), which asks for confirmation; and the theme, which moves out of the sidebar.
+### V15 · Storage in Settings
+The Settings page already holds the app's own settings, so there is no separate Preferences entry. A `Storage` group under `General`:
 
-**Scenarios (test `PreferencesBloc`):** size; emptying leaves it at zero.
+- **Data folder:** its path, and `Open`, which shows it in the file manager.
+- **Download cache:** its size, and `Empty`, which asks for confirmation. It is off with nothing to empty, and while something that downloads is running (an app install, a backend or engine install, a bottle's runtimes).
+
+Choosing another data folder is not part of this.
+
+**Scenarios (test `StorageBloc`, `StorageSettings`):** the folder and the size; emptying leaves it at zero; an error is shown and the size stays; `Empty` is off while a download runs, and nothing is deleted without the confirmation.
