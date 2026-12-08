@@ -108,3 +108,13 @@ If `Program Files (x86)/Steam/steam.exe` exists, each `steamapps/appmanifest_*.a
 `downloadsSize(home)` and `clearDownloads(home)`, which deletes what is in `downloads/` without following links. If `downloads/` is itself a link, it is not Bodega's folder: the size is 0 and emptying it is an error that deletes nothing. CLI: `bodega downloads [clear]`.
 
 **Scenarios (test `downloads`):** the size, and emptying it; a link inside goes and what it points to stays; a linked `downloads/` is left alone.
+
+### M16 · Another data folder
+`chooseHome(env, folder)` saves the folder Bodega uses from then on, in `data-folder` inside the host's default home, so the app and the CLI agree; `null`, or the default folder itself, removes the choice. Nothing is moved or copied. `BODEGA_HOME` wins over the choice.
+
+- Only a folder that is empty (a `.DS_Store` aside) or already a data folder (it holds `bottles/` and `runtimes/`) is taken. Anything else is refused: on a disk that ignores case, a home folder's `Downloads` would be Bodega's `downloads/`.
+- The disk must take symbolic links, which a Wine prefix needs.
+- If the chosen folder has no `bottles/` at start (a disk not connected), `bodegaHome` fails and creates nothing.
+- CLI: `bodega folder [<path>|default]`.
+
+**Scenarios (test `data folder`):** choosing and going back; a folder with files, a missing one and a disk without links are refused and the choice stays; a missing chosen folder is an error and nothing is created; `BODEGA_HOME` wins.

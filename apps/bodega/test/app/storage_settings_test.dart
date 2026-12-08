@@ -5,6 +5,7 @@ import 'package:bodega/app/bloc/install/install_bloc.dart';
 import 'package:bodega/app/bloc/storage/storage_bloc.dart';
 import 'package:bodega/app/presentation/backends/widgets/storage_settings.dart';
 import 'package:bodega/l10n/l10n.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,22 @@ class _MockBackends extends MockBloc<BackendsEvent, BackendsState>
 
 class _MockDependencies extends MockBloc<DependenciesEvent, DependenciesState>
     implements DependenciesBloc {}
+
+class _Picker extends FileSelectorPlatform {
+  final String folder;
+
+  _Picker(this.folder);
+
+  @override
+  Future<String?> getDirectoryPathWithOptions(FileDialogOptions options) async =>
+      folder;
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async => folder;
+}
 
 void main() {
   final en = lookupAppL10n(const Locale('en'));
@@ -107,5 +124,27 @@ void main() {
     await pump(tester, phase: InstallPhase.downloading);
     expect(emptyButton(tester).onPressed, isNull);
     expect(find.text(en.settingsDownloadsBusy), findsOneWidget);
+  });
+
+  testWidgets('the folder changes only with the confirmation', (tester) async {
+    FileSelectorPlatform.instance = _Picker('/disk');
+    await pump(tester);
+
+    await tester.tap(find.text(en.settingsDataFolderChange));
+    await tester.pumpAndSettle();
+    expect(find.text(en.settingsDataFolderConfirm('/disk')), findsOneWidget);
+    await tester.tap(find.text(en.commonCancel));
+    await tester.pumpAndSettle();
+    verifyNever(() => storage.add(const StorageEvent.chooseFolder('/disk')));
+
+    await tester.tap(find.text(en.settingsDataFolderChange));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.settingsDataFolderConfirmAction));
+    await tester.pumpAndSettle();
+    verify(
+      () => storage.add(const StorageEvent.chooseFolder('/disk')),
+    ).called(1);
+    // Nothing saved yet, so there is nothing to go back from.
+    expect(find.text(en.settingsDataFolderDefault), findsNothing);
   });
 }

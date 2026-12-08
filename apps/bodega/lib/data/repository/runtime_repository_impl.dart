@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bodega/data/service/code_mapper.dart';
 import 'package:bodega/data/service/engine_home.dart';
 import 'package:bodega/data/service/repository_call.dart';
@@ -8,6 +10,7 @@ import 'package:bodega/domain/repository/runtime_repository.dart';
 import 'package:engine/engine.dart'
     show
         checkHost,
+        chooseHome,
         hasRuntime,
         hostCapabilities,
         installRuntime,
@@ -43,6 +46,12 @@ class RuntimeRepositoryImpl implements RuntimeRepository {
         nativeEngine: nativeEngineHere(),
       ),
     );
+  });
+
+  @override
+  Future<Either<AppError, Unit>> useDefaultFolder() => repositoryCall(() {
+    chooseHome(Platform.environment, null);
+    return unit;
   });
 
   @override

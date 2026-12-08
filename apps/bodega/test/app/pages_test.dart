@@ -814,6 +814,8 @@ void main() {
       initialState: StorageState(
         folder: '/Users/$_longName/Library/Application Support/Bodega',
         downloads: 12345678901,
+        next: '/Volumes/$_longName/Bodega',
+        custom: true,
       ),
     );
     switchGames = _MockSwitch();

@@ -20,13 +20,24 @@ class StorageBloc extends Bloc<StorageEvent, StorageState> {
         (_) => _load(emit),
       );
     });
+    on<ChooseFolderEvent>((event, emit) async {
+      await (await _repository.chooseFolder(event.folder)).match(
+        (error) async => emit(state.copyWith(error: error)),
+        (_) => _load(emit),
+      );
+    });
   }
 
   Future<void> _load(Emitter<StorageState> emit) async {
     (await _repository.load()).match(
       (error) => emit(state.copyWith(error: error)),
       (storage) => emit(
-        StorageState(folder: storage.folder, downloads: storage.downloads),
+        StorageState(
+          folder: storage.folder,
+          downloads: storage.downloads,
+          next: storage.next,
+          custom: storage.custom,
+        ),
       ),
     );
   }
