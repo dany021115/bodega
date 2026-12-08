@@ -427,6 +427,80 @@ void main() {
       expect(bottleApps(home, 's').single.title, 'Updating');
     });
 
+    String vdf(List<String> paths) => [
+      '"libraryfolders"\n{',
+      for (final (i, path) in paths.indexed)
+        '\t"$i"\n\t{\n\t\t"path"\t\t"${path.replaceAll(r'\', r'\\')}"\n\t}',
+      '}\n',
+    ].join('\n');
+
+    void install(String library, String id, String name) =>
+        touch('$library/steamapps/appmanifest_$id.acf')
+            .writeAsStringSync(manifest(id, name, 4));
+
+    void drive(String bottle, String letter, String target) =>
+        Link('$home/bottles/$bottle/prefix/dosdevices/$letter:')
+            .createSync(target, recursive: true);
+
+    test('games in the libraries Steam lists show too', () {
+      final apps = steam('s');
+      touch('$apps/libraryfolders.vdf').writeAsStringSync(
+        vdf([
+          r'C:\Program Files (x86)\Steam',
+          r'D:\SteamLibrary',
+          r'e:\games',
+          r'C:\Second',
+        ]),
+      );
+      drive('s', 'd', '$tmp/disk');
+      // A relative target, as `c:` has.
+      drive('s', 'e', '../drive_c/mapped');
+      final c = '$home/bottles/s/prefix/drive_c';
+      install('$c/Program Files (x86)/Steam', '1', 'Inside');
+      install('$tmp/disk/steamlibrary', '2', 'On the disk');
+      install('$c/mapped/games', '3', 'Mapped');
+      install('$c/Second', '4', 'Second on C');
+      // The same game twice shows once.
+      install('$c/Second', '2', 'On the disk');
+
+      expect(bottleApps(home, 's').map((app) => app.title), [
+        'Inside',
+        'Mapped',
+        'On the disk',
+        'Second on C',
+      ]);
+    });
+
+    test('a library on z:, which is the whole disk', () {
+      final apps = steam('s');
+      final path = 'Z:${'$tmp/zlib'.replaceAll('/', r'\')}';
+      touch('$apps/libraryfolders.vdf').writeAsStringSync(vdf([path]));
+      drive('s', 'z', '/');
+      install('$tmp/zlib', '5', 'On z');
+      expect(bottleApps(home, 's').single.title, 'On z');
+    });
+
+    test('a library that is not there adds nothing', () {
+      final apps = steam('s');
+      touch('$apps/libraryfolders.vdf').writeAsStringSync(
+        vdf([r'D:\SteamLibrary', r'E:\gone', 'nonsense', r'C:\nothing']),
+      );
+      drive('s', 'e', '$tmp/disk');
+      expect(bottleApps(home, 's'), isEmpty);
+    });
+
+    test('a linked manifest in a library is not read', () {
+      final apps = steam('s');
+      touch('$apps/libraryfolders.vdf')
+          .writeAsStringSync(vdf([r'D:\lib']));
+      drive('s', 'd', '$tmp/disk');
+      touch('$tmp/elsewhere.acf').writeAsStringSync(manifest('9', 'No', 4));
+      Directory('$tmp/disk/lib/steamapps').createSync(recursive: true);
+      Link('$tmp/disk/lib/steamapps/appmanifest_9.acf')
+          .createSync('$tmp/elsewhere.acf');
+      expect(bottleApps(home, 's'), isEmpty);
+    });
+
     test('without Steam there are none', () {
       final drive = bottle('s');
       touch('$drive/Program Files (x86)/Steam/steamapps/appmanifest_1.acf')

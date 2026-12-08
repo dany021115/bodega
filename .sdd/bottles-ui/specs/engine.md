@@ -41,6 +41,16 @@ If `Program Files (x86)/Steam/steam.exe` exists, each `steamapps/appmanifest_*.a
 
 **Scenarios (test `steam games`):** Muck shows up and the redistributables don't; a half-finished install doesn't show up; without Steam, none.
 
+### M17 · Steam's other libraries
+Games in the libraries `steamapps/libraryfolders.vdf` lists show up as M5's, each id once.
+
+- A library's drive letter is found as Wine finds it: `C:` is `drive_c`, any other is the target of `dosdevices/<letter>:`.
+- That link is read to find a folder Steam itself named. Only that folder's `steamapps/` is listed, one level, for `appmanifest_*.acf`; no link under it is followed.
+- A library that is not there (a disk not connected) or whose letter the bottle lacks adds nothing.
+- A fix's `file` step still writes only in the prefix's library (GF2): for a game elsewhere it finds no file.
+
+**Scenarios (test `steam games`):** games on another drive, through an absolute and a relative drive link, and in another folder of `C:`; a game in two libraries once; a missing drive and a missing folder add nothing; a linked manifest is not read.
+
 ### M6 · Open and register
 - `openApp(home, bottle, {key, backend, hud})`: without `key`, it opens the first registered one, or the first one if there are no registered ones.
 - `addApp` allows several, and rejects the same exe by key.
