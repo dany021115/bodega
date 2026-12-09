@@ -452,6 +452,7 @@ Future<String> _launchIn(
     rules: rules?.join(' | '),
     more: more,
   );
+  _pruneLogs(home, name);
   final programEnv = settings.programs[key]?.env ?? const <String, String>{};
   final userEnv = {...settings.env, ...programEnv, ...env};
   if (mach9) Directory('$dir/cache/vkd3d').createSync(recursive: true);
@@ -992,8 +993,8 @@ String _newLog(
   // toIso8601String leaves the microseconds out when they are 000.
   final stamp = (now.microsecond == 0 ? iso.replaceFirst('Z', '000Z') : iso)
       .replaceAll(':', '-');
-  // ponytail: no size cap or rotation; patch 0014 fixed the known runaway log
-  // and fixme-all leaves only the err: lines.
+  // ponytail: no size cap on one log (old ones go, see _pruneLogs); patch 0014
+  // fixed the known runaway log and fixme-all leaves only the err: lines.
   final log = File('$bottle/logs/$stamp-$label.log')
     ..createSync(exclusive: true)
     ..writeAsStringSync(
@@ -1097,6 +1098,61 @@ Future<bool> _serverRunning(String rt, String dir) async {
     Future<void>.delayed(const Duration(seconds: 1)),
   ]);
   return !ended;
+}
+
+/// How many runs a bottle keeps, and how many of Bodega's own settings runs
+/// besides (M18).
+const _keptLogs = 20;
+
+/// The names of Bodega's own settings runs: `reg`, `winecfg` and `tasklist`,
+/// under each label they are given.
+final _settingsRunLog = RegExp(
+  r'Z-(reg|pads|retina|user|windows|tasklist)\.log$',
+);
+
+/// The names [_newLog] makes: nothing else in `logs/` is ever deleted.
+final _runLogName = RegExp(r'^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d+Z-.*\.log$');
+
+/// Deletes the runs older than the newest [_keptLogs], with their `.pid` and
+/// `.exit` (M18). Bodega's settings runs are counted apart: they are many, and
+/// would push the games' runs out. A run that may still be alive stays.
+void _pruneLogs(String home, String name) {
+  final logs = Directory('${bottleDir(home, name)}/logs');
+  if (!_isRealDirectory(logs.path)) return;
+  final paths = [
+    for (final entry in logs.listSync(followLinks: false))
+      if (entry is File && _runLogName.hasMatch(entry.path.split('/').last))
+        entry.path,
+  ]..sort((a, b) => b.compareTo(a)); // The names start with the UTC time.
+  var runs = 0;
+  var settings = 0;
+  Set<String>? running;
+  for (final log in paths) {
+    final count = _settingsRunLog.hasMatch(log) ? ++settings : ++runs;
+    if (count <= _keptLogs) continue;
+    final stem = log.substring(0, log.length - '.log'.length);
+    try {
+      if (File('$stem.pid').existsSync()) {
+        if (_runPid('$stem.pid') != null) continue;
+        // ER4: a game that relaunched itself outlives its run's shell.
+        running ??= {
+          for (final process in bottleProcesses(home, name))
+            ?programName(process.command),
+        };
+        if (running.contains(_runProgram(log))) continue;
+      } else if (!File('$stem.exit').existsSync() &&
+          DateTime.now().difference(File(log).lastModifiedSync()) <
+              const Duration(days: 1)) {
+        // No pid to ask about: a quiet run of today may still be going.
+        continue;
+      }
+      for (final path in ['$stem.pid', '$stem.exit', log]) {
+        if (File(path).existsSync()) File(path).deleteSync();
+      }
+    } on FileSystemException {
+      // Tidying up never stops a launch; the next one tries again.
+    }
+  }
 }
 
 typedef BottleLog = ({
