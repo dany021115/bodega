@@ -15,8 +15,10 @@ void main() {
   setUp(() {
     repository = _MockStorage();
     cache = 2000000;
-    when(repository.load)
-        .thenAnswer((_) async => right((folder: '/data', downloads: cache)));
+    when(repository.load).thenAnswer(
+      (_) async =>
+          right((folder: '/data', downloads: cache, next: null, custom: false)),
+    );
   });
 
   const loaded = StorageState(folder: '/data', downloads: 2000000);
@@ -49,5 +51,26 @@ void main() {
     seed: () => loaded,
     act: (bloc) => bloc.add(const StorageEvent.clearDownloads()),
     expect: () => [loaded.copyWith(error: const AppError.unknown())],
+  );
+
+  blocTest<StorageBloc, StorageState>(
+    'a chosen folder is the next one',
+    build: () => StorageBloc(repository),
+    setUp: () => when(() => repository.chooseFolder('/disk')).thenAnswer((
+      _,
+    ) async {
+      when(repository.load).thenAnswer(
+        (_) async => right((
+          folder: '/data',
+          downloads: cache,
+          next: '/disk',
+          custom: true,
+        )),
+      );
+      return right(unit);
+    }),
+    seed: () => loaded,
+    act: (bloc) => bloc.add(const StorageEvent.chooseFolder('/disk')),
+    expect: () => [loaded.copyWith(next: '/disk', custom: true)],
   );
 }

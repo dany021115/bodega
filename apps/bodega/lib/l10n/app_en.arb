@@ -4365,5 +4365,75 @@
   "settingsDownloadsConfirmAction": "Empty",
   "@settingsDownloadsConfirmAction": {
     "description": "Button of the dialog that empties the download cache."
+  },
+  "settingsDataFolderChange": "Change…",
+  "@settingsDataFolderChange": {
+    "description": "Button on the Data folder row: picks another folder."
+  },
+  "settingsDataFolderDefault": "Use default",
+  "@settingsDataFolderDefault": {
+    "description": "Button on the Data folder row: goes back to the folder Bodega uses out of the box."
+  },
+  "settingsDataFolderNext": "Quit and reopen Bodega to use {folder}",
+  "@settingsDataFolderNext": {
+    "description": "Line on the Data folder row after another folder was saved.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
+  },
+  "settingsDataFolderConfirmTitle": "Change the data folder?",
+  "@settingsDataFolderConfirmTitle": {
+    "description": "Title of the dialog that asks before saving another data folder."
+  },
+  "settingsDataFolderConfirm": "Bodega will use {folder} after you reopen it. Nothing is moved: your bottles and engines stay where they are, and the new folder starts with its own.",
+  "@settingsDataFolderConfirm": {
+    "description": "Text of the dialog that asks before saving another data folder.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
+  },
+  "settingsDataFolderConfirmAction": "Use this folder",
+  "@settingsDataFolderConfirmAction": {
+    "description": "Button of the dialog that saves another data folder."
+  },
+  "setupUseDefaultFolder": "Use the default folder",
+  "@setupUseDefaultFolder": {
+    "description": "Button of the setup screen when the chosen data folder is not there."
+  },
+  "errHomeUnavailable": "The data folder {path} isn't there. Connect its disk and check again, or use the default folder.",
+  "@errHomeUnavailable": {
+    "description": "Error on the setup screen: the data folder the user chose is missing.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
+  },
+  "errDataFolderNotEmpty": "{path} has other files in it. Pick an empty folder, or one that is already Bodega's.",
+  "@errDataFolderNotEmpty": {
+    "description": "Error: the folder picked as data folder is not empty.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
+  },
+  "errDataFolderNoLinks": "The disk of {path} can't hold symbolic links, which Wine needs. Pick a folder on another disk.",
+  "@errDataFolderNoLinks": {
+    "description": "Error: the disk of the folder picked as data folder lacks symbolic links.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
   }
 }

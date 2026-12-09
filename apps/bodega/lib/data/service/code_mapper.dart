@@ -1,3 +1,4 @@
+import 'package:bodega/domain/entities/data_folder_problem.dart';
 import 'package:bodega/domain/entities/backend_role.dart';
 import 'package:bodega/domain/entities/gptk_step.dart';
 import 'package:bodega/domain/entities/host_issue.dart';
@@ -118,3 +119,9 @@ BottleStep bottleStepOf(engine.BottleStep step) => switch (step) {
   engine.BottleStep.prefix => BottleStep.prefix,
   engine.BottleStep.mono => BottleStep.mono,
 };
+
+DataFolderProblem dataFolderProblemOf(engine.DataFolderProblem problem) =>
+    switch (problem) {
+      engine.DataFolderProblem.notEmpty => DataFolderProblem.notEmpty,
+      engine.DataFolderProblem.noLinks => DataFolderProblem.noLinks,
+    };

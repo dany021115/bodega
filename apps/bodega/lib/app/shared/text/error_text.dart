@@ -1,6 +1,7 @@
 import 'package:bodega/app/shared/text/dependency_text.dart';
 import 'package:bodega/app/shared/text/problem_text.dart';
 import 'package:bodega/app/shared/text/progress_text.dart';
+import 'package:bodega/domain/entities/data_folder_problem.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/user_name_problem.dart';
 import 'package:bodega/domain/entities/wine_tool.dart';
@@ -89,6 +90,11 @@ extension AppErrorText on AppError {
     InstallTimedOutError(:final name, :final arch, :final log) =>
       l10n.errInstallTimedOut(name, l10n.archOf(arch), log),
     UnexpectedLinkError(:final path) => l10n.errUnexpectedLink(path),
+    HomeUnavailableError(:final path) => l10n.errHomeUnavailable(path),
+    BadDataFolderError(:final path, :final problem) => switch (problem) {
+      DataFolderProblem.notEmpty => l10n.errDataFolderNotEmpty(path),
+      DataFolderProblem.noLinks => l10n.errDataFolderNoLinks(path),
+    },
     InstallerNoExeError(:final exe, :final log) => l10n.errInstallerNoExe(
       exe,
       log,

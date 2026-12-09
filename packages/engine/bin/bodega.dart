@@ -271,6 +271,20 @@ Future<void> main(List<String> args) async {
     ['switch', ...final rest] => switchVerb(rest, stdout),
     _ => runtimeVerb(args, stdout),
   };
+  // Before any data root is read: `folder default` must work with the chosen
+  // one gone (M16).
+  if (args case ['folder', ...final rest] when rest.length <= 1) {
+    try {
+      if (rest case [final folder]) {
+        chooseHome(Platform.environment, folder == 'default' ? null : folder);
+      }
+      stdout.writeln(bodegaHome(Platform.environment));
+    } catch (e) {
+      stderr.writeln('bodega: $e');
+      exitCode = 1;
+    }
+    return;
+  }
   if (verb == null) {
     stderr.writeln(bodegaUsage);
     exitCode = 64;
