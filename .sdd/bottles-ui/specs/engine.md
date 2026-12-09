@@ -41,6 +41,16 @@ If `Program Files (x86)/Steam/steam.exe` exists, each `steamapps/appmanifest_*.a
 
 **Scenarios (test `steam games`):** Muck shows up and the redistributables don't; a half-finished install doesn't show up; without Steam, none.
 
+### M17 · Steam's other libraries
+Games in the libraries `steamapps/libraryfolders.vdf` lists show up as M5's, each id once.
+
+- A library's drive letter is found as Wine finds it: `C:` is `drive_c`, any other is the target of `dosdevices/<letter>:`.
+- That link is read to find a folder Steam itself named. Only that folder's `steamapps/` is listed, one level, for `appmanifest_*.acf`; no link under it is followed.
+- A library that is not there (a disk not connected) or whose letter the bottle lacks adds nothing.
+- A fix's `file` step still writes only in the prefix's library (GF2): for a game elsewhere it finds no file.
+
+**Scenarios (test `steam games`):** games on another drive, through an absolute and a relative drive link, and in another folder of `C:`; a game in two libraries once; a missing drive and a missing folder add nothing; a linked manifest is not read.
+
 ### M6 · Open and register
 - `openApp(home, bottle, {key, backend, hud})`: without `key`, it opens the first registered one, or the first one if there are no registered ones.
 - `addApp` allows several, and rejects the same exe by key.
@@ -105,9 +115,19 @@ If `Program Files (x86)/Steam/steam.exe` exists, each `steamapps/appmanifest_*.a
 **Scenarios (test `exportBottle`, `importBottle`):** a round trip that keeps `z:`; an archive with two roots or with `..`, an error and nothing left behind; a repeated name, `-2`.
 
 ### M15 · Installer cache
-`downloadsSize(home)` and `clearDownloads(home)`, which deletes what is in `downloads/` without following links.
+`downloadsSize(home)` and `clearDownloads(home)`, which deletes what is in `downloads/` without following links. If `downloads/` is itself a link, it is not Bodega's folder: the size is 0 and emptying it is an error that deletes nothing. CLI: `bodega downloads [clear]`.
 
-**Scenario (test `downloads`):** the size, and emptying it.
+**Scenarios (test `downloads`):** the size, and emptying it; a link inside goes and what it points to stays; a linked `downloads/` is left alone.
+
+### M16 · Another data folder
+`chooseHome(env, folder)` saves the folder Bodega uses from then on, in `data-folder` inside the host's default home, so the app and the CLI agree; `null`, or the default folder itself, removes the choice. Nothing is moved or copied. `BODEGA_HOME` wins over the choice.
+
+- Only a folder that is empty (a `.DS_Store` aside) or already a data folder (it holds `bottles/` and `runtimes/`) is taken. Anything else is refused: on a disk that ignores case, a home folder's `Downloads` would be Bodega's `downloads/`.
+- The disk must take symbolic links, which a Wine prefix needs.
+- If the chosen folder has no `bottles/` at start (a disk not connected), `bodegaHome` fails and creates nothing.
+- CLI: `bodega folder [<path>|default]`.
+
+**Scenarios (test `data folder`):** choosing and going back; a folder with files, a missing one and a disk without links are refused and the choice stays; a missing chosen folder is an error and nothing is created; `BODEGA_HOME` wins.
 
 ### M18 · Old run logs
 A launch keeps the newest 20 run logs of its bottle, and the newest 20 of Bodega's own settings runs besides (labelled `reg`, `pads`, `retina`, `user`, `windows` or `tasklist`), which are counted apart so that they never push a game's run out. An older run goes with its `.pid` and `.exit`. It stays while it may be alive: its process runs, the program its `.pid` names still runs in the bottle (ER4), or it has neither `.pid` nor `.exit` and was written in the last day. Only files named as Bodega names them are deleted: anything else in `logs/`, `logs/perf/` included, stays, and no link is followed. A file that cannot be deleted never stops the launch. Switch's `switch/logs/` is not covered.

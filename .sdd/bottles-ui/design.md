@@ -28,7 +28,7 @@ It is read with `RandomAccessFile`, and only the `.rsrc` section, with a cap of 
 
 ## 4. Steam games
 
-They inherit Steam's environment, so their backend is the one `steam.exe` uses. Choosing another one is not offered here: it needs per-process rules, and it belongs in the engine SDD. Libraries in other folders (`libraryfolders.vdf`) aren't handled either, because only the one in the prefix exists.
+They inherit Steam's environment, so their backend is the one `steam.exe` uses. Choosing another one is not offered here: it needs per-process rules, and it belongs in the engine SDD. Libraries in other folders are read from `libraryfolders.vdf` (M17).
 
 `-applaunch` with Steam open should pass the command to the running instance, but it has a window and has not been tested. The launched process exits right away; since what is open is tracked per bottle, that doesn't matter.
 

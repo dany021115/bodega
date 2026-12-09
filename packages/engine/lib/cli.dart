@@ -13,6 +13,8 @@ usage: bodega install <engine.tar.gz> <hostlibs.tar.gz>
        bodega wait <bottle>
        bodega stop <bottle>
        bodega rename <bottle> <new-name>
+       bodega downloads [clear]
+       bodega folder [<path>|default]
        bodega library <bottle> <key> on|off
        bodega hud <bottle> <key> on|off
        bodega backend list [--runtime mach9]

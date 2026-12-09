@@ -32,10 +32,17 @@ part 'gamepads.dart';
 part 'runtimes.dart';
 part 'switch.dart';
 
-/// The data root (R1): `BODEGA_HOME`, or else the host's default, created and
-/// canonical.
+/// The data root (R1): `BODEGA_HOME`, or else the folder the user chose
+/// (M16), or else the host's default, created and canonical.
 String bodegaHome(Map<String, String> env) {
-  final dir = Directory(env['BODEGA_HOME'] ?? hostPlatform.defaultHome(env));
+  final chosen = env['BODEGA_HOME'] == null ? chosenHome(env) : null;
+  // Never created here: an unplugged disk would get a folder on this one.
+  if (chosen != null && !Directory('$chosen/bottles').existsSync()) {
+    throw HomeUnavailable(chosen);
+  }
+  final dir = Directory(
+    env['BODEGA_HOME'] ?? chosen ?? hostPlatform.defaultHome(env),
+  );
   // Also before creating it, so that a bad root is not left on disk.
   if (winPathProblem(dir.absolute.path) case final problem?) {
     throw BadWindowsPath(problem);
@@ -47,6 +54,61 @@ String bodegaHome(Map<String, String> env) {
   }
   hostPlatform.prepareHome(home);
   return home;
+}
+
+/// Where the choice of another data folder is kept: in the host's default
+/// home, which the app and the CLI both find.
+File _choiceFile(Map<String, String> env) =>
+    File('${hostPlatform.defaultHome(env)}/data-folder');
+
+/// The data folder the user chose (M16), or null for the default one.
+String? chosenHome(Map<String, String> env) {
+  final file = _choiceFile(env);
+  if (!file.existsSync()) return null;
+  final path = file.readAsStringSync().trim();
+  return path.isEmpty ? null : path;
+}
+
+/// Makes [folder] the data folder from now on; null goes back to the default.
+/// Nothing is moved or copied. Only an empty folder, or one that is already a
+/// data folder, is taken: on a disk that ignores case, a home folder's
+/// `Downloads` would be Bodega's `downloads/`.
+void chooseHome(Map<String, String> env, String? folder) {
+  final choice = _choiceFile(env);
+  void forget() {
+    if (choice.existsSync()) choice.deleteSync();
+  }
+
+  if (folder == null) return forget();
+  if (!Directory(folder).existsSync()) throw MissingFile(folder);
+  final path = Directory(folder).resolveSymbolicLinksSync();
+  if (winPathProblem(path) case final problem?) throw BadWindowsPath(problem);
+
+  final standard = Directory(hostPlatform.defaultHome(env));
+  if (standard.existsSync() && standard.resolveSymbolicLinksSync() == path) {
+    return forget();
+  }
+  final ours = ['bottles', 'runtimes'].every(
+    (sub) => Directory('$path/$sub').existsSync(),
+  );
+  // What the Finder leaves does not count: `._` files too, on disks that
+  // cannot keep its attributes.
+  final finder = RegExp(r'/(\.DS_Store|\._[^/]*)$');
+  if (!ours && Directory(path).listSync().any((e) => !finder.hasMatch(e.path))) {
+    throw BadDataFolder(path, DataFolderProblem.notEmpty);
+  }
+  // A Wine prefix is full of links, which a disk like exFAT cannot hold.
+  try {
+    Link('$path/.bodega-link').createSync('bottles');
+    Link('$path/.bodega-link').deleteSync();
+  } on FileSystemException {
+    throw BadDataFolder(path, DataFolderProblem.noLinks);
+  }
+  for (final sub in ['runtimes', 'bottles']) {
+    Directory('$path/$sub').createSync();
+  }
+  choice.parent.createSync(recursive: true);
+  choice.writeAsStringSync(path);
 }
 
 /// Trap 11: Wine exits 53 when a path component ends in `.` or space or

@@ -25,6 +25,13 @@ class SetupBloc extends Bloc<SetupEvent, SetupState> {
     on<SetupHostlibsChosenEvent>(
       (event, emit) => emit(state.copyWith(hostlibs: event.path, error: null)),
     );
+    on<SetupDefaultFolderEvent>((event, emit) async {
+      emit(state.copyWith(isChecking: true, error: null));
+      await (await _runtime.useDefaultFolder()).match(
+        (error) async => emit(state.copyWith(isChecking: false, error: error)),
+        (_) => _refresh(emit),
+      );
+    });
     on<SetupInstallEvent>((event, emit) async {
       final engine = state.engine, hostlibs = state.hostlibs;
       if (engine == null || hostlibs == null) return;

@@ -60,6 +60,44 @@ void main() {
   });
   tearDown(() => Directory(tmp).deleteSync(recursive: true));
 
+  group('downloads', () {
+    test('size and emptying; a link goes, its target stays', () {
+      final outside = File('$tmp/outside/keep')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(5000, 1));
+      File('$home/downloads/a.exe')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(1000, 1));
+      File('$home/downloads/sub/b.part')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(24, 1));
+      Link('$home/downloads/out').createSync(outside.parent.path);
+
+      expect(downloadsSize(home), 1024);
+      clearDownloads(home);
+      expect(Directory('$home/downloads').listSync(), isEmpty);
+      expect(downloadsSize(home), 0);
+      expect(outside.existsSync(), isTrue);
+    });
+
+    test('none yet is zero, and emptying it is fine', () {
+      expect(downloadsSize(home), 0);
+      clearDownloads(home);
+    });
+
+    test('a linked downloads/ is left alone', () {
+      final theirs = File('$tmp/theirs/photo')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(10, 1));
+      Directory(home).createSync(recursive: true);
+      Link('$home/downloads').createSync(theirs.parent.path);
+
+      expect(downloadsSize(home), 0);
+      expect(() => clearDownloads(home), throwsA(isA<UnexpectedLink>()));
+      expect(theirs.existsSync(), isTrue);
+    });
+  });
+
   test('backendEnv', () {
     const base = 'winemenubuilder.exe=d';
     final layer = '$home/backends';
