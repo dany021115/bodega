@@ -543,9 +543,12 @@ List<File> _listOrNone(String folder) {
 
 /// Every bottle by name, with its applications (E2).
 List<BottleInfo> listBottles(String home) {
+  // A dot names a folder Bodega is still making, as a copy (M13).
   final bottles = Directory('$home/bottles').listSync().whereType<Directory>();
-  return [for (final dir in bottles) _bottleInfo(dir.path)]
-    ..sort((a, b) => a.name.compareTo(b.name));
+  return [
+    for (final dir in bottles)
+      if (!dir.path.split('/').last.startsWith('.')) _bottleInfo(dir.path),
+  ]..sort((a, b) => a.name.compareTo(b.name));
 }
 
 BottleInfo _bottleInfo(String dir) {

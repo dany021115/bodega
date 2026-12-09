@@ -208,6 +208,24 @@ void main() {
     expect(Directory('${home.path}/bottles/steam').existsSync(), isFalse);
   });
 
+  test('duplicating copies the bottle and keeps the first', () async {
+    (await repository.duplicateBottle(
+      'steam',
+      'steam-copy',
+    )).getOrElse((error) => fail('$error'));
+
+    for (final name in ['steam', 'steam-copy']) {
+      final detail = (await repository.detail(name))
+          .getOrElse((error) => fail('$error'));
+      expect(detail.name, name);
+    }
+    // The name is taken now.
+    expect(
+      (await repository.duplicateBottle('steam', 'steam-copy')).isLeft(),
+      isTrue,
+    );
+  });
+
   group('MA4 Mach9 bottles', () {
     useHost(() => const Mach9Mac());
 

@@ -101,6 +101,8 @@ At the foot of the bottle list: `+` with `Nueva botella…` ("New bottle…") (n
 ### V14 · Duplicate, rename and export
 In Actions. All three warn that they close the bottle, and show that they are working without blocking the interface. Export asks where to save. On rename, the app goes to the new route.
 
+**Duplicate:** a button in the Manage group, beside Delete. It asks the name of the copy, starting with `<name>-copy`, cut so that it fits the 64 letters of R8. If the bottle is open it then asks to close it, with the text every other change that stops a bottle uses. When it is done the app goes to the copy.
+
 **Scenarios (test `BottleDetailBloc`):** each one calls the repository and navigates; an error is shown and the bottle stays as it was.
 
 ### V15 · Storage in Settings

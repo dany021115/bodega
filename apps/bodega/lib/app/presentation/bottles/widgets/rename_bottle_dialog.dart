@@ -13,17 +13,38 @@ Future<String?> showRenameBottleDialog(BuildContext context, String current) =>
       builder: (_) => RenameBottleDialog(current: current),
     );
 
+/// The name of the copy of [current], or null if it was cancelled.
+Future<String?> showDuplicateBottleDialog(
+  BuildContext context,
+  String current,
+) => showDialog<String>(
+  context: context,
+  builder: (_) => RenameBottleDialog(current: current, duplicate: true),
+);
+
+/// Asks a bottle's name: the new one of [current], or, with [duplicate], the
+/// name of its copy.
 class RenameBottleDialog extends StatefulWidget {
   final String current;
+  final bool duplicate;
 
-  const RenameBottleDialog({super.key, required this.current});
+  const RenameBottleDialog({
+    super.key,
+    required this.current,
+    this.duplicate = false,
+  });
 
   @override
   State<RenameBottleDialog> createState() => _RenameBottleDialogState();
 }
 
 class _RenameBottleDialogState extends State<RenameBottleDialog> {
-  late final _name = TextEditingController(text: widget.current);
+  /// What the field starts with: the name itself, or for a copy a name that
+  /// is free to take (64 letters at most, as R8 says).
+  late final _initial = widget.duplicate
+      ? '${widget.current.substring(0, widget.current.length.clamp(0, 59))}-copy'
+      : widget.current;
+  late final _name = TextEditingController(text: _initial);
 
   @override
   void dispose() {
@@ -40,9 +61,11 @@ class _RenameBottleDialogState extends State<RenameBottleDialog> {
     final canSave = valid && changed;
 
     return DiscardGuard(
-      dirty: _name.text != widget.current,
+      dirty: _name.text != _initial,
       child: AlertDialog(
-        title: Text(l10n.renameBottleTitle),
+        title: Text(
+          widget.duplicate ? l10n.duplicateBottleTitle : l10n.renameBottleTitle,
+        ),
         content: SizedBox(
           width: 360,
           child: BottleNameField(
@@ -61,7 +84,9 @@ class _RenameBottleDialogState extends State<RenameBottleDialog> {
           ),
           FilledButton(
             onPressed: canSave ? () => Navigator.of(context).pop(name) : null,
-            child: Text(l10n.commonRename),
+            child: Text(
+              widget.duplicate ? l10n.commonDuplicate : l10n.commonRename,
+            ),
           ),
         ],
       ),

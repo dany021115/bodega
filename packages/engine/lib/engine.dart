@@ -1127,6 +1127,42 @@ Future<void> renameBottle(String home, String from, String to) async {
   await _prepareBottle(home, to);
 }
 
+/// Copies `bottles/<from>` as the new bottle `bottles/<to>` (M13). The source
+/// is stopped first, so that its registry is whole. The copy is made in
+/// `bottles/.tmp-duplicate` and renamed at the end, so a failure leaves
+/// nothing behind. Links stay links and are not followed: `dosdevices/z:`
+/// still points to `/`, and what a link names outside the bottle (a Mac
+/// folder, a disk) is shared with the source, not copied. The run logs stay
+/// with the source.
+Future<void> duplicateBottle(String home, String from, String to) async {
+  final target = bottleDir(home, to);
+  final dir = _existing(home, from);
+  if (Directory(target).existsSync()) throw BottleExists(to);
+  if (_installedRuntime(home, dir) case final rt?) {
+    await _wineserver(rt, '$dir/prefix', '-k');
+    await _wineserver(rt, '$dir/prefix', '-w');
+  }
+  await _reap('$dir/prefix');
+  final tmp = '$home/bottles/.tmp-duplicate';
+  // Left by a copy that was cut short.
+  if (Directory(tmp).existsSync()) Directory(tmp).deleteSync(recursive: true);
+  try {
+    await hostPlatform.cloneTree(dir, tmp);
+    final logs = '$tmp/logs';
+    if (FileSystemEntity.isLinkSync(logs)) {
+      Link(logs).deleteSync();
+    } else if (Directory(logs).existsSync()) {
+      Directory(logs).deleteSync(recursive: true);
+    }
+    Directory(logs).createSync();
+    Directory(tmp).renameSync(target);
+  } on Object {
+    if (Directory(tmp).existsSync()) Directory(tmp).deleteSync(recursive: true);
+    rethrow;
+  }
+  await _prepareBottle(home, to);
+}
+
 /// The bottle's runtime, or null when it is not installed (MB3).
 String? _installedRuntime(String home, String dir) {
   try {

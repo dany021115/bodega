@@ -56,6 +56,9 @@ class TestMac extends MacPlatform {
   }
 
   @override
+  Future<void> cloneTree(String from, String to) => copyTree(from, to);
+
+  @override
   List<String> get applicationDirs => [?applications];
 }
 

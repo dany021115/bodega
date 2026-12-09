@@ -73,6 +73,9 @@ abstract class BottleRepository {
 
   Future<Either<AppError, Unit>> renameBottle(String name, String newName);
 
+  /// Copies the bottle as a new one, closing it first (M13).
+  Future<Either<AppError, Unit>> duplicateBottle(String name, String newName);
+
   /// Shows or hides an application in the library, without touching its bottle.
   Future<Either<AppError, Unit>> setInLibrary(
     String name,

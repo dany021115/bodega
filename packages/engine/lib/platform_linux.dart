@@ -309,6 +309,12 @@ class LinuxPlatform extends HostPlatform {
     await _run('/bin/cp', ['-a', from, to]);
   }
 
+  /// Btrfs and XFS clone with `--reflink=auto`; any other disk copies.
+  @override
+  Future<void> cloneTree(String from, String to) async {
+    await _run('/bin/cp', ['-a', '--reflink=auto', from, to]);
+  }
+
   @override
   List<String> get applicationDirs => const [];
 

@@ -59,6 +59,27 @@ void main() {
       expect(tester.widget<FilledButton>(rename).onPressed, isNotNull);
     });
 
+    testWidgets('the duplicate dialog starts with a name that fits', (
+      tester,
+    ) async {
+      final long = 'a' * 64;
+      await tester.pumpWidget(
+        wrapApp(
+          Scaffold(body: RenameBottleDialog(current: long, duplicate: true)),
+        ),
+      );
+      final text = tester
+          .widget<TextField>(find.byType(TextField))
+          .controller!
+          .text;
+      expect(text, '${'a' * 59}-copy');
+      expect(text.length, lessThanOrEqualTo(64));
+      final l10n = lookupAppL10n(const Locale('en'));
+      expect(find.text(l10n.bottleNameRule), findsNothing);
+      final duplicate = find.widgetWithText(FilledButton, l10n.commonDuplicate);
+      expect(tester.widget<FilledButton>(duplicate).onPressed, isNotNull);
+    });
+
     testWidgets('the rule is a text of its own, outside the field', (
       tester,
     ) async {

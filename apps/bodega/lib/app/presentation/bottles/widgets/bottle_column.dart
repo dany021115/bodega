@@ -101,6 +101,24 @@ class BottleColumn extends StatelessWidget {
     if (newName != null) bloc.add(BottleDetailEvent.rename(newName));
   }
 
+  /// V14: the copy closes the bottle, so a bottle that is open asks first.
+  Future<void> _duplicate(BuildContext context) async {
+    final bloc = context.read<BottleDetailBloc>();
+    final l10n = context.l10n;
+    final copy = await showDuplicateBottleDialog(context, detail.name);
+    if (copy == null || !context.mounted) return;
+    if (isOpen &&
+        !await confirm(
+          context,
+          title: l10n.duplicateBottleTitle,
+          message: l10n.bottleStopConfirm(detail.name),
+          action: l10n.commonDuplicate,
+        )) {
+      return;
+    }
+    bloc.add(BottleDetailEvent.duplicate(copy));
+  }
+
   Future<void> _delete(BuildContext context) async {
     final bloc = context.read<BottleDetailBloc>();
     final l10n = context.l10n;
@@ -507,6 +525,12 @@ class BottleColumn extends StatelessWidget {
     );
   }
 
+  Widget _duplicateButton(BuildContext context) => OutlinedButton.icon(
+    onPressed: isBusy ? null : () => _duplicate(context),
+    icon: const Icon(Icons.copy_rounded, size: 18),
+    label: Text(context.l10n.commonDuplicate),
+  );
+
   Widget _deleteButton(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
@@ -889,7 +913,11 @@ class BottleColumn extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: _deleteButton(context),
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [_duplicateButton(context), _deleteButton(context)],
+                ),
               ),
             ),
           ],

@@ -57,7 +57,7 @@ The 760 threshold leaves at least 490 px for the applications.
 
 ## 8. Copy, export, import
 
-`cp -cR` clones on APFS and, according to its man page, falls back to a normal copy if it can't. `-R` copies links as links. `tar` also stores them as links.
+`cp -cR` clones on APFS and, according to its man page, falls back to a normal copy if it can't. `-R` copies links as links. `tar` also stores them as links. A duplicate goes through `HostPlatform.cloneTree`, which on Linux is `cp -a --reflink=auto`: Btrfs and XFS clone, other disks copy. On the Mac it keeps the modes and dates (`-p`). Measured on APFS: a 1.5 GB bottle took 2 MB more disk when duplicated, and 1.5 GB with a plain copy; the time was the same, about 2 s, since the rest of the work dominates it.
 
 `importBottle` validates with `tar -tzf` before extracting. macOS's `tar` already rejects `..` and absolute paths, but checking it gives a clear error and lets us require a single root folder. It is extracted into `.tmp-import`, which `listBottles` ignores, and only renamed at the end.
 

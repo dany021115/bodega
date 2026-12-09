@@ -102,10 +102,10 @@ Games in the libraries `steamapps/libraryfolders.vdf` lists show up as M5's, eac
 ## Milestone 3
 
 ### M13 · Duplicate and rename
-- `duplicateBottle(home, source, destination)`: stops the source and runs `cp -cR`. A destination that exists or has an invalid name, an error without touching anything.
+- `duplicateBottle(home, source, destination)`: stops the source, copies it with `HostPlatform.cloneTree` (`cp -cpR` on the Mac, `cp -a --reflink=auto` on Linux: a clone where the disk can, a plain copy where not) into `bottles/.tmp-duplicate`, empties the copy's `logs/` and renames it. A destination that exists or has an invalid name, or a source that is missing, is an error that touches nothing, the source is not stopped; a copy that fails leaves nothing behind. `listBottles` ignores the folders that start with a dot, so the copy is not listed while it is made. CLI: `bodega duplicate <bottle> <name>`.
 - `renameBottle(home, source, destination)`: stops the bottle and renames it.
 
-**Scenarios (test `duplicateBottle`, `renameBottle`):** links are still links and `z:` points where it pointed before; the copy is independent. **Real, headless:** a program runs in the copy and in the renamed bottle.
+**Scenarios (test `duplicateBottle`, `renameBottle`):** links are still links and `z:` points where it pointed before; the copy is independent and has none of the source's logs; the source is stopped; a taken, invalid or missing name touches nothing; a copy that fails, or one left by a crash, leaves nothing. **Real, headless:** a program runs in the copy and in the renamed bottle.
 
 ### M14 · Export and import
 - `exportBottle(home, bottle, file)`: stops the bottle and creates a `.tar.gz` with `tar`, without `logs` or `icons`.

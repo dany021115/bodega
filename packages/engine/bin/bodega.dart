@@ -204,6 +204,11 @@ Future<void> main(List<String> args) async {
       stdout.writeln('bottle renamed: $to');
       return 0;
     },
+    ['duplicate', final from, final to] => (home) async {
+      await duplicateBottle(home, from, to);
+      stdout.writeln('bottle duplicated: $to');
+      return 0;
+    },
     ['downloads'] => (home) async {
       final mb = (downloadsSize(home) / 1000000).toStringAsFixed(1);
       stdout.writeln('downloads: $mb MB');

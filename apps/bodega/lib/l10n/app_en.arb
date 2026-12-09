@@ -32,6 +32,10 @@
   "@commonRename": {
     "description": "Renames a bottle: the tooltip of the button beside the bottle's name in its panel, and the button of the rename dialog."
   },
+  "commonDuplicate": "Duplicate",
+  "@commonDuplicate": {
+    "description": "Copies a bottle as a new one: the button in the Manage group of its panel, and the button of the duplicate dialog."
+  },
   "commonSave": "Save",
   "@commonSave": {
     "description": "Button that saves what a dialog changed: the Windows user dialog."
@@ -1300,6 +1304,10 @@
   "renameBottleTitle": "Rename bottle",
   "@renameBottleTitle": {
     "description": "Title of the dialog that renames a bottle."
+  },
+  "duplicateBottleTitle": "Duplicate bottle",
+  "@duplicateBottleTitle": {
+    "description": "Title of the dialog that asks the name of the copy of a bottle, and of the confirmation that comes first when the bottle is open."
   },
   "runOptionsTitle": "Run with options",
   "@runOptionsTitle": {

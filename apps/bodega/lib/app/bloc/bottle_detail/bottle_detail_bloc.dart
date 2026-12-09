@@ -126,6 +126,16 @@ class BottleDetailBloc extends Bloc<BottleDetailEvent, BottleDetailState> {
         },
       );
     });
+    on<BottleDetailDuplicateEvent>((event, emit) async {
+      final name = state.detail?.name;
+      if (name == null) return;
+      emit(state.copyWith(isBusy: true, error: null));
+      final result = await _repository.duplicateBottle(name, event.newName);
+      result.match(
+        (error) => emit(state.copyWith(isBusy: false, error: error)),
+        (_) => emit(state.copyWith(isBusy: false, duplicatedTo: event.newName)),
+      );
+    });
     on<BottleDetailSetInLibraryEvent>(
       (event, emit) => _change(
         emit,

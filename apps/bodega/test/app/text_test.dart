@@ -1533,6 +1533,57 @@ void main() {
               .called(1);
         });
 
+        testWidgets('duplicating asks the name of the copy $lang', (
+          tester,
+        ) async {
+          final l10n = lookupAppL10n(locale);
+          await pumpColumn(tester, locale);
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text(l10n.duplicateBottleTitle), findsOneWidget);
+          expect(find.text('$_bottle-copy'), findsOneWidget);
+          await tester.tap(
+            find.widgetWithText(FilledButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+          // Closed, so nothing else was asked.
+          verify(
+            () =>
+                bottle.add(const BottleDetailEvent.duplicate('$_bottle-copy')),
+          ).called(1);
+        });
+
+        testWidgets('duplicating an open bottle says it closes $lang', (
+          tester,
+        ) async {
+          final l10n = lookupAppL10n(locale);
+          await pumpColumn(tester, locale, isOpen: true);
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.widgetWithText(FilledButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text(l10n.bottleStopConfirm(_bottle)), findsOneWidget);
+          verifyNever(
+            () => bottle.add(const BottleDetailEvent.duplicate('$_bottle-copy')),
+          );
+          await tester.tap(
+            find.widgetWithText(FilledButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+          verify(
+            () =>
+                bottle.add(const BottleDetailEvent.duplicate('$_bottle-copy')),
+          ).called(1);
+        });
+
         testWidgets('deleting it asks with its own confirmation $lang', (
           tester,
         ) async {
