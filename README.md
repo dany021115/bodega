@@ -86,6 +86,7 @@ Bodega warns you when your choice doesn't fit.
 | Direct3D 9 | wined3d, or DXVK's d3d9 (`dxvk9`) if you pick it | mtld3d |
 | Direct3D 10 or 11 | DXMT, or DXVK when DXMT is missing | DXMT |
 | Direct3D 12 | D3DMetal, once you import it, for 64-bit games; otherwise Wine's own | vkd3d-proton |
+| Direct3D 8 | wined3d | wined3d, or mtld3d if you pick it (Mach9 0.7.0 or later) |
 | Older DirectX, or none found | wined3d | Mach9's own choice |
 
 A bottle can move to the other engine with its games, either way: open the bottle and click

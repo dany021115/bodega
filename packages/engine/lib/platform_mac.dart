@@ -283,6 +283,7 @@ class MacPlatform extends HostPlatform {
 
   /// G3: what each layer translates. DXVK-macOS has no d3d9 and D3DMetal no
   /// 32-bit DX12; dxvk9 is DXVK's d3d9 with DXMT behind it for DX10 and 11.
+  /// Only Wine's own draws DX8.
   @override
   bool backendFits(String backend, ExeGraphics exe) =>
       exe.directx.isEmpty ||
@@ -290,7 +291,7 @@ class MacPlatform extends HostPlatform {
         'd3dmetal' =>
           exe.bits == 64 && (exe.directx == 'DX11' || mayBeDx12(exe.directx)),
         'dxmt' || 'dxvk' => exe.directx == 'DX10' || exe.directx == 'DX11',
-        'dxvk9' => !mayBeDx12(exe.directx),
+        'dxvk9' => !mayBeDx12(exe.directx) && exe.directx != 'DX8',
         _ => true,
       };
 

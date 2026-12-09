@@ -1048,7 +1048,8 @@ const dx11or12 = 'DX11/12';
 bool mayBeDx12(String directx) => directx == 'DX12' || directx == dx11or12;
 
 /// The newest DirectX [path] names, from its strings (G1): `DX12`, [dx11or12]
-/// when it names DX11 too, `DX11`, `DX10`, `DX9`, or empty when it names none.
+/// when it names DX11 too, `DX11`, `DX10`, `DX9`, `DX8`, or empty when it
+/// names none.
 /// Read for any PE, ARM64 too.
 Future<String> _directxOf(String path) async {
   final found = <String>{};
@@ -1063,6 +1064,7 @@ Future<String> _directxOf(String path) async {
         'd3d10',
         'dxgi.dll',
         'd3d9.dll',
+        'd3d8.dll',
       ].where(text.contains),
     );
     if (found.containsAll(['d3d12.dll', 'd3d11.dll'])) break;
@@ -1076,8 +1078,10 @@ Future<String> _directxOf(String path) async {
       // does (A4).
       : found.contains('d3d9.dll')
       ? 'DX9'
-      : found.isNotEmpty
+      : found.contains('d3d10') || found.contains('dxgi.dll')
       ? 'DX10'
+      : found.contains('d3d8.dll')
+      ? 'DX8'
       : '';
 }
 

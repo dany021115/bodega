@@ -490,6 +490,8 @@ void main() {
     expect(await auto(0x14C, 'd3d9.dll d3d10 dxgi.dll'), 'wine');
     expect(await auto(0x8664, 'd3d9.dll d3d11.dll'), 'dxmt');
     expect(await auto(0x8664, 'only d3d10.dll'), 'dxmt');
+    // DX8: no layer of the Mac draws it.
+    expect(await auto(0x14C, 'x d3d8.dll y'), 'wine');
     final notPe = File('$tmp/n.exe')..writeAsStringSync('d3d12.dll');
     expect(
       (await resolveBackend(home, dir, notPe.path, notPe.path)).name,
@@ -515,6 +517,9 @@ void main() {
       'DX11 64',
     );
     expect(await read(0x14C, 'only dxgi.dll'), 'DX10 32');
+    expect(await read(0x14C, 'x D3D8.DLL y'), 'DX8 32');
+    // A DX8 game that also probes D3D9 is DX9.
+    expect(await read(0x14C, 'd3d8.dll d3d9.dll'), 'DX9 32');
     expect(await read(0x14C, 'opengl32.dll'), ' 32');
     expect(await exeGraphics('$tmp/no.exe'), isNull);
     File('$tmp/n.exe').writeAsStringSync('d3d12.dll');
@@ -580,6 +585,14 @@ void main() {
     }
     expect(fits('wine', 32, 'DX9'), isTrue);
     expect(fits('d3dmetal', 32, ''), isTrue);
+    // Only Wine's own draws DX8 on the Mac.
+    expect(
+      [
+        for (final backend in hostPlatform.backendNames)
+          if (fits(backend, 32, 'DX8')) backend,
+      ],
+      ['wine'],
+    );
   });
 
   test('backendRole says what each backend is for (G3)', () {
