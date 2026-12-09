@@ -470,8 +470,11 @@ void main() {
     }
 
     expect(await auto(0x8664, 'x D3D12.DLL y'), 'wine');
+    // DX11/12 picks as DX12 does: never DXMT, which can't run a DX12 game.
+    expect(await auto(0x8664, 'd3d12.dll d3d11.dll'), 'wine');
     install(home, 'd3dmetal');
     expect(await auto(0x8664, 'x D3D12.DLL y'), 'd3dmetal');
+    expect(await auto(0x8664, 'd3d12.dll d3d11.dll'), 'd3dmetal');
     expect(await auto(0x14C, 'x d3d12.dll y'), 'wine');
     expect(await auto(0x14C, 'x d3d11.dll y'), 'dxmt');
     expect(await auto(0x8664, 'x DXGI.dll y'), 'dxmt');
@@ -503,7 +506,10 @@ void main() {
 
     // Blur: D3D9 that probes d3d10 and dxgi.
     expect(await read(0x14C, 'd3d9.dll d3d10 dxgi.dll'), 'DX9 32');
-    expect(await read(0x8664, 'x D3D12.DLL d3d11.dll'), 'DX12 64');
+    expect(await read(0x8664, 'x D3D12.DLL only'), 'DX12 64');
+    // Need for Speed Payback names both and draws with D3D11.
+    expect(await read(0x8664, 'x D3D12.DLL d3d11.dll'), 'DX11/12 64');
+    expect(await read(0x8664, 'd3d11.dll then d3d12.dll'), 'DX11/12 64');
     expect(
       await read(0x8664, 'd\x003\x00d\x001\x001\x00.\x00d\x00l\x00l'),
       'DX11 64',
@@ -562,6 +568,16 @@ void main() {
     // A launcher that draws with D3D11 before its D3D9 game, through DXMT.
     expect(fits('dxvk9', 32, 'DX11'), isTrue);
     expect(fits('dxvk9', 64, 'DX12'), isFalse);
+    // DX11/12 fits what DX12 fits, so a DX12 game is never sent to DXMT.
+    for (final backend in ['d3dmetal', 'dxmt', 'dxvk', 'dxvk9', 'wine']) {
+      for (final bits in [32, 64]) {
+        expect(
+          fits(backend, bits, 'DX11/12'),
+          fits(backend, bits, 'DX12'),
+          reason: '$backend $bits',
+        );
+      }
+    }
     expect(fits('wine', 32, 'DX9'), isTrue);
     expect(fits('d3dmetal', 32, ''), isTrue);
   });

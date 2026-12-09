@@ -3433,6 +3433,8 @@ void main() {
           const noDirectX = ExeGraphics(bits: 64, directx: '');
           expect(graphicsLabelText(en, _blurGraphics), 'DX9 · 32 bits');
           expect(graphicsLabelText(en, noDirectX), '64 bits');
+          const both = ExeGraphics(bits: 64, directx: 'DX11/12');
+          expect(graphicsLabelText(en, both), 'DX11/12 · 64 bits');
           expect(
             graphicsLabelText(es, _blurGraphics),
             es.graphicsLabel('DX9', 32),
@@ -3454,6 +3456,15 @@ void main() {
             backend: 'd3dmetal',
           ),
           "Blur is 32-bit, with DirectX 9: d3dmetal won't work for it.",
+        );
+        expect(
+          graphicsMisfitText(
+            en,
+            const ExeGraphics(bits: 64, directx: 'DX11/12', misfits: ['dxmt']),
+            program: 'Payback',
+            backend: 'dxmt',
+          ),
+          "Payback is 64-bit, with DirectX 11/12: dxmt won't work for it.",
         );
         expect(
           graphicsMisfitText(

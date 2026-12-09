@@ -272,7 +272,7 @@ class MacPlatform extends HostPlatform {
   Future<String> autoBackend(String home, String? exePath) async {
     final exe = exePath == null ? null : await exeGraphics(exePath);
     return switch (exe?.directx) {
-      'DX12' =>
+      'DX12' || dx11or12 =>
         exe!.bits == 64 && _installed(home, 'd3dmetal') ? 'd3dmetal' : 'wine',
       'DX11' || 'DX10' =>
         ['dxmt', 'dxvk'].where((b) => _installed(home, b)).firstOrNull ??
@@ -288,9 +288,9 @@ class MacPlatform extends HostPlatform {
       exe.directx.isEmpty ||
       switch (backend) {
         'd3dmetal' =>
-          exe.bits == 64 && (exe.directx == 'DX11' || exe.directx == 'DX12'),
+          exe.bits == 64 && (exe.directx == 'DX11' || mayBeDx12(exe.directx)),
         'dxmt' || 'dxvk' => exe.directx == 'DX10' || exe.directx == 'DX11',
-        'dxvk9' => exe.directx != 'DX12',
+        'dxvk9' => !mayBeDx12(exe.directx),
         _ => true,
       };
 

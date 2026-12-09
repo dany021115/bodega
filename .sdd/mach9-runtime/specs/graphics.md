@@ -8,7 +8,7 @@ Requirements MG1..MG13: graphics names per runtime kind, how a launch's choice b
 - **Check:** `fvm dart test test/runtimes_test.dart`.
 
 ## MG2 · Installed, fits and catalog mapping per kind
-`listBackends(home, runtime: mach9)` shall give `wine` true when `lib/wine/dxgi/wined3d` and `lib/wine/d3d9/wined3d` exist under `runtimes/mach9/engine`, `dxmt` when `lib/wine/dxgi/dxmt` does, `mtld3d` when `lib/wine/d3d9/mtld3d` does, all false without the runtime; without `runtime` it is today's map. `backendFitsFor(mach9, b, exe)` is false only for `wine` with a DX12 exe. `mapBackendFor(mach9, name)` gives wine → wine and everything else → auto; for bodega it is `hostPlatform.mapBackend`.
+`listBackends(home, runtime: mach9)` shall give `wine` true when `lib/wine/dxgi/wined3d` and `lib/wine/d3d9/wined3d` exist under `runtimes/mach9/engine`, `dxmt` when `lib/wine/dxgi/dxmt` does, `mtld3d` when `lib/wine/d3d9/mtld3d` does, all false without the runtime; without `runtime` it is today's map. `backendFitsFor(mach9, b, exe)` is false only for `wine` with a DX12 or DX11/12 exe. `mapBackendFor(mach9, name)` gives wine → wine and everything else → auto; for bodega it is `hostPlatform.mapBackend`.
 - **Given** the fake Mach9 runtime, **then** `{wine: true, dxmt: true, mtld3d: true}`; without it, all false. (test)
 - **Given** `listBackends(home)` with no argument, **then** `backends_test` 580-590's exact map still passes. (test)
 - **Check:** `fvm dart test test/runtimes_test.dart test/backends_test.dart`.

@@ -1,10 +1,14 @@
 # Spec · Exe graphics and backend notices
 
 ## G1 · Reading the exe
-- `exeGraphics(path)` returns `bits` (32/64) and `directx` (`DX12`, `DX11`, `DX10`, `DX9`
+- `exeGraphics(path)` returns `bits` (32/64) and `directx` (`DX12`, `DX11/12`, `DX11`, `DX10`, `DX9`
   or empty if it finds none), or nothing if it is not an x86 PE.
-- Assignment (same as Automatic today): `d3d12.dll` → DX12; otherwise, `d3d11.dll` → DX11; otherwise,
+- Assignment (same as Automatic today): `d3d12.dll` → DX12, or DX11/12 when it names `d3d11.dll` too;
+  otherwise, `d3d11.dll` → DX11; otherwise,
   `d3d9.dll` → DX9 (even if it names `d3d10`/`dxgi`, like Blur); otherwise, `d3d10`/`dxgi.dll` → DX10.
+- DX11/12 (2026-12-09): an exe that names both may draw with either, as Need for Speed Payback, which
+  draws with D3D11. Only its label says so: what fits it (G3, MG2) and Automatic's pick are DX12's,
+  because many DX12-only games name `d3d11.dll` too and would not start on a DX11 layer.
 - It is read off the UI thread (in another isolate). The app keeps what it read and does not re-read
   an exe it already read in this session.
 - `autoBackend` on Mac uses this function and keeps choosing the same as today.
@@ -36,6 +40,8 @@
   **then** it gives `DX9 · 32 bits` and Automatic picks `wine`. (test)
 - **Given** a 64-bit exe with `d3d12.dll`, **then** `DX12 · 64 bits`, and d3dmetal gives no
   notice; dxmt does. (test)
+- **Given** a 64-bit exe with `d3d12.dll` and `d3d11.dll`, **then** `DX11/12 · 64 bits`, the same
+  backends fit it as a DX12 exe, and Automatic picks what it picks for DX12. (test)
 - **Given** the bottle "juegos" on d3dmetal with Blur, **when** it is opened, **then** the
   notice with Blur shows. On Automatic it does not. (widget test + U)
 - **Given** Steam in the bottle, **then** it gets no label or notice. (widget test)

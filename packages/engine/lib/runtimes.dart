@@ -174,12 +174,13 @@ Map<String, bool> _mach9Backends(String home) {
   };
 }
 
-/// G3 per kind: on Mach9 only `wine` misfits, with a DX12 exe (MG2).
+/// G3 per kind: on Mach9 only `wine` misfits, with an exe that may draw with
+/// DX12 (MG2).
 bool backendFitsFor(RuntimeKind kind, String backend, ExeGraphics exe) =>
     switch (kind) {
       RuntimeKind.bodega => hostPlatform.backendFits(backend, exe),
       RuntimeKind.mach9 =>
-        exe.directx.isEmpty || !(backend == 'wine' && exe.directx == 'DX12'),
+        exe.directx.isEmpty || !(backend == 'wine' && mayBeDx12(exe.directx)),
     };
 
 /// A catalog entry's backend for a bottle of [kind] (MB9): on Mach9 `wine`

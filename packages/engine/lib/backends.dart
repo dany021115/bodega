@@ -1039,8 +1039,17 @@ Future<ExeGraphics?> _readGraphics(String path) async {
   return (bits: bits, directx: await _directxOf(path));
 }
 
-/// The newest DirectX [path] names, from its strings (G1): `DX12`, `DX11`,
-/// `DX10`, `DX9`, or empty when it names none. Read for any PE, ARM64 too.
+/// An exe that names both `d3d11.dll` and `d3d12.dll` (G1), as Need for Speed
+/// Payback does: it may draw with either, so its label says both. What fits it
+/// and Automatic's pick are DX12's, the side that doesn't break a DX12 game.
+const dx11or12 = 'DX11/12';
+
+/// Whether an exe that names [directx] may draw with DirectX 12.
+bool mayBeDx12(String directx) => directx == 'DX12' || directx == dx11or12;
+
+/// The newest DirectX [path] names, from its strings (G1): `DX12`, [dx11or12]
+/// when it names DX11 too, `DX11`, `DX10`, `DX9`, or empty when it names none.
+/// Read for any PE, ARM64 too.
 Future<String> _directxOf(String path) async {
   final found = <String>{};
   var tail = '';
@@ -1056,11 +1065,11 @@ Future<String> _directxOf(String path) async {
         'd3d9.dll',
       ].where(text.contains),
     );
-    if (found.contains('d3d12.dll')) break;
+    if (found.containsAll(['d3d12.dll', 'd3d11.dll'])) break;
     tail = text.substring(text.length < 16 ? 0 : text.length - 16);
   }
   return found.contains('d3d12.dll')
-      ? 'DX12'
+      ? (found.contains('d3d11.dll') ? dx11or12 : 'DX12')
       : found.contains('d3d11.dll')
       ? 'DX11'
       // A D3D9 game can mention d3d10 or dxgi just to probe them, as Blur

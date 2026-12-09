@@ -540,14 +540,14 @@ void main() {
       expect(listBackends(home, runtime: RuntimeKind.mach9)['wine'], isFalse);
     });
 
-    test('on Mach9 only wine with DX12 misfits', () {
-      for (final directx in ['', 'DX9', 'DX10', 'DX11', 'DX12']) {
+    test('on Mach9 only wine misfits, with DX12 or DX11/12', () {
+      for (final directx in ['', 'DX9', 'DX10', 'DX11', 'DX12', 'DX11/12']) {
         for (final bits in [32, 64]) {
           final exe = (bits: bits, directx: directx);
           for (final name in backendNamesFor(RuntimeKind.mach9)) {
             expect(
               backendFitsFor(RuntimeKind.mach9, name, exe),
-              !(name == 'wine' && directx == 'DX12'),
+              !(name == 'wine' && directx.contains('12')),
               reason: '$name $exe',
             );
           }
