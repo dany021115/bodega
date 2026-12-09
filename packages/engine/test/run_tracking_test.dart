@@ -50,7 +50,13 @@ void main() {
     File(log.replaceFirst(RegExp(r'\.log$'), '.pid')).readAsLinesSync().first,
   );
 
-  bool alive(int pid) => Process.runSync('kill', ['-0', '$pid']).exitCode == 0;
+  // Not `kill -0`, which also answers for a process that ended (a zombie).
+  bool alive(int pid) {
+    final state =
+        (Process.runSync('ps', ['-o', 'stat=', '-p', '$pid']).stdout as String)
+            .trim();
+    return state.isNotEmpty && !state.startsWith('Z');
+  }
 
   test(
     'stopApp ends only its run and runningApps lists the live one',
@@ -63,8 +69,14 @@ void main() {
         unorderedEquals(['app-a', 'app-b']),
       );
 
+      final clock = Stopwatch()..start();
       await stopApp(logA);
 
+      expect(
+        clock.elapsed,
+        lessThan(const Duration(seconds: 4)),
+        reason: 'a run that ended on SIGTERM is not waited for',
+      );
       expect(alive(pidOf(logA)), isFalse, reason: 'the stopped run is gone');
       expect(runningApps(home, 'demo').map((app) => app.log), [
         logB,
