@@ -627,7 +627,14 @@ int? _runPid(String pidFile) {
   return command.contains(log) ? pid : null;
 }
 
-bool _alive(int pid) => Process.runSync('kill', ['-0', '$pid']).exitCode == 0;
+/// Whether [pid] still runs. A zombie, which has ended and nobody has reaped,
+/// does not, though `kill -0` says it does: with Dart 3.14 on macOS a detached
+/// start stays our child, so a stopped run is one until Bodega quits.
+bool _alive(int pid) {
+  final state =
+      Process.runSync('ps', ['-o', 'stat=', '-p', '$pid']).stdout as String;
+  return state.trim().isNotEmpty && !state.trim().startsWith('Z');
+}
 
 /// Ends the run of [log] and its whole process group, never the bottle's
 /// wineserver: SIGTERM, up to 5 s for the leader to die, then SIGKILL.
