@@ -128,3 +128,8 @@ Games in the libraries `steamapps/libraryfolders.vdf` lists show up as M5's, eac
 - CLI: `bodega folder [<path>|default]`.
 
 **Scenarios (test `data folder`):** choosing and going back; a folder with files, a missing one and a disk without links are refused and the choice stays; a missing chosen folder is an error and nothing is created; `BODEGA_HOME` wins.
+
+### M18 · Old run logs
+A launch keeps the newest 20 run logs of its bottle, and the newest 20 of Bodega's own settings runs besides (labelled `reg`, `pads`, `retina`, `user`, `windows` or `tasklist`), which are counted apart so that they never push a game's run out. An older run goes with its `.pid` and `.exit`. It stays while it may be alive: its process runs, the program its `.pid` names still runs in the bottle (ER4), or it has neither `.pid` nor `.exit` and was written in the last day. Only files named as Bodega names them are deleted: anything else in `logs/`, `logs/perf/` included, stays, and no link is followed. A file that cannot be deleted never stops the launch. Switch's `switch/logs/` is not covered.
+
+**Scenario (test `run_logs`):** each of the cases above, with a fake Wine.
