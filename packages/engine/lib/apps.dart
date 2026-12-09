@@ -450,10 +450,42 @@ Iterable<InstalledApp> _shortcutApps(
   }
 }
 
-/// Games installed by the Steam of this bottle (M5). They open through it, and
-/// so with its backend (design §4).
-// ponytail: only the library inside the prefix; `libraryfolders.vdf` lists the
-// others, for when a bottle has one.
+/// The `steamapps` folders of the other libraries [apps], the prefix's own,
+/// lists in `libraryfolders.vdf` (M17). A drive letter other than `C:` is
+/// where `dosdevices/<letter>:` points, as Wine finds it: that link is read to
+/// reach the folder Steam named, and nothing under it is followed.
+Iterable<String> _steamLibraries(String drive, String apps) sync* {
+  final list = File(findCI(apps, 'libraryfolders.vdf'));
+  if (!list.existsSync()) return;
+  final text = utf8.decode(list.readAsBytesSync(), allowMalformed: true);
+  final paths = RegExp(r'"path"\s+"([^"]*)"', caseSensitive: false);
+  for (final match in paths.allMatches(text)) {
+    final path = RegExp(
+      r'^([a-z]):\\(.*)$',
+      caseSensitive: false,
+    ).firstMatch(match[1]!.replaceAll(r'\\', r'\'));
+    if (path == null) continue;
+    final letter = path[1]!.toLowerCase();
+    var root = drive;
+    if (letter != 'c') {
+      final devices = '${Directory(drive).parent.path}/dosdevices';
+      final link = Link('$devices/$letter:');
+      if (!FileSystemEntity.isLinkSync(link.path)) continue;
+      final target = link.targetSync();
+      root = target.startsWith('/') ? target : '$devices/$target';
+    }
+    final folder = path[2]!.replaceAll(r'\', '/');
+    final library = findCI(
+      // `z:` is `/`: no double slash.
+      root == '/' ? '' : root,
+      folder.isEmpty ? 'steamapps' : '$folder/steamapps',
+    );
+    if (_isRealDirectory(library)) yield library;
+  }
+}
+
+/// Games installed by the Steam of this bottle (M5), in any of its libraries
+/// (M17). They open through it, and so with its backend (design §4).
 Iterable<InstalledApp> _steamGames(
   String bottle,
   String drive,
@@ -464,7 +496,13 @@ Iterable<InstalledApp> _steamGames(
     return;
   }
   final manifest = RegExp(r'/appmanifest_\d+\.acf$');
-  for (final file in Directory(apps).listSync().whereType<File>()) {
+  final files = [
+    ...Directory(apps).listSync().whereType<File>(),
+    // A disk that cannot be read now only leaves its games out.
+    for (final library in _steamLibraries(drive, apps)) ..._listOrNone(library),
+  ];
+  final seen = <String>{};
+  for (final file in files) {
     if (!manifest.hasMatch(file.path)) continue;
     final text = utf8.decode(file.readAsBytesSync(), allowMalformed: true);
     String? field(String name) => RegExp(
@@ -475,6 +513,8 @@ Iterable<InstalledApp> _steamGames(
     final flags = int.tryParse(field('StateFlags') ?? '');
     if (id == null || title == null || flags == null) continue;
     if (flags & 4 == 0 || id == _steamRedistributables) continue;
+    // The prefix's own library is one of those listed.
+    if (!seen.add(id)) continue;
     final key = 'steam:$id';
     yield (
       bottle: bottle,
@@ -486,6 +526,18 @@ Iterable<InstalledApp> _steamGames(
       args: ['-applaunch', id],
       hud: false, // set by _withHud
     );
+  }
+}
+
+/// The files in [folder], links left out; none when it cannot be listed.
+List<File> _listOrNone(String folder) {
+  try {
+    return Directory(folder)
+        .listSync(followLinks: false)
+        .whereType<File>()
+        .toList();
+  } on FileSystemException {
+    return const [];
   }
 }
 

@@ -6,6 +6,7 @@ import 'package:bodega/app/shared/widgets/copy_details_button.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
+import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,7 +39,10 @@ class SetupPage extends StatelessWidget {
                         RequirementCard(issue: issue),
                         const SizedBox(height: AppSpacing.lg),
                       ],
-                      if (!state.runtime) ...[
+                      // With the data folder gone there is nowhere to
+                      // install a runtime into (V16).
+                      if (!state.runtime &&
+                          state.error is! HomeUnavailableError) ...[
                         RuntimeCard(state: state),
                         const SizedBox(height: AppSpacing.lg),
                       ],
@@ -51,6 +55,15 @@ class SetupPage extends StatelessWidget {
                         ),
                         CopyDetailsButton(error: error),
                         const SizedBox(height: AppSpacing.lg),
+                        if (error is HomeUnavailableError) ...[
+                          FilledButton(
+                            onPressed: () => context.read<SetupBloc>().add(
+                              const SetupEvent.useDefaultFolder(),
+                            ),
+                            child: Text(l10n.setupUseDefaultFolder),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                        ],
                       ],
                       TextButton.icon(
                         onPressed: state.isInstalling

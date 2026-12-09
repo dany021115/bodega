@@ -103,7 +103,19 @@ In Actions. All three warn that they close the bottle, and show that they are wo
 
 **Scenarios (test `BottleDetailBloc`):** each one calls the repository and navigates; an error is shown and the bottle stays as it was.
 
-### V15 · Preferences
-An entry at the bottom of the sidebar. Data folder with `Abrir en Finder` ("Open in Finder"); installer cache with its size and `Vaciar` ("Empty"), which asks for confirmation; and the theme, which moves out of the sidebar.
+### V15 · Storage in Settings
+The Settings page already holds the app's own settings, so there is no separate Preferences entry. A `Storage` group under `General`:
 
-**Scenarios (test `PreferencesBloc`):** size; emptying leaves it at zero.
+- **Data folder:** its path, and `Open`, which shows it in the file manager.
+- **Download cache:** its size, and `Empty`, which asks for confirmation. It is off with nothing to empty, and while something that downloads is running (an app install, a backend or engine install, a bottle's runtimes).
+
+Changing the data folder is V16.
+
+**Scenarios (test `StorageBloc`, `StorageSettings`):** the folder and the size; emptying leaves it at zero; an error is shown and the size stays; `Empty` is off while a download runs, and nothing is deleted without the confirmation.
+
+### V16 · Change the data folder
+On the data folder row, `Change…` picks a folder and asks for confirmation, saying that nothing is moved: bottles and engines stay where they are and the new folder starts with its own. The row then says to quit and reopen Bodega. `Use default` goes back, and shows only with a choice saved. Both are off while something installs.
+
+At start, a chosen folder that is not there leads to the setup screen, which says which one, with `Check again` and `Use the default folder`.
+
+**Scenarios (test `StorageBloc`, `StorageSettings`, `SetupBloc`, `SetupPage`):** nothing is saved without the confirmation; a refused folder shows why; the setup screen offers the default folder instead of asking for the runtime files.

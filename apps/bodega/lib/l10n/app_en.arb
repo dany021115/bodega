@@ -4329,5 +4329,111 @@
   "backendPlainMtld3d": "DirectX 9 on Metal",
   "@backendPlainMtld3d": {
     "description": "Plain name after the backend code mtld3d in pickers and chips (PW4). DirectX and Metal are names."
+  },
+  "settingsStorage": "Storage",
+  "@settingsStorage": {
+    "description": "Heading of the group of the Settings page with the data folder and the download cache."
+  },
+  "settingsDataFolder": "Data folder",
+  "@settingsDataFolder": {
+    "description": "Settings row: the folder where Bodega keeps bottles and runtimes. Its path is shown under it."
+  },
+  "settingsDataFolderOpen": "Open",
+  "@settingsDataFolderOpen": {
+    "description": "Button on the Data folder row: shows the folder in the file manager."
+  },
+  "settingsDownloads": "Download cache",
+  "@settingsDownloads": {
+    "description": "Settings row: the files Bodega downloaded and kept. Their size is shown under it."
+  },
+  "settingsDownloadsEmpty": "Empty…",
+  "@settingsDownloadsEmpty": {
+    "description": "Button on the Download cache row: asks before deleting the downloaded files."
+  },
+  "settingsDownloadsBusy": "Can't be emptied while something is installing.",
+  "@settingsDownloadsBusy": {
+    "description": "Line on the Download cache row while its button is off because of an install."
+  },
+  "settingsDownloadsConfirmTitle": "Empty the download cache?",
+  "@settingsDownloadsConfirmTitle": {
+    "description": "Title of the dialog that asks before emptying the download cache."
+  },
+  "settingsDownloadsConfirm": "Bodega deletes the installers and files it downloaded, unfinished ones included. Your bottles, games and installed engines stay. Anything needed again is downloaded again.",
+  "@settingsDownloadsConfirm": {
+    "description": "Text of the dialog that asks before emptying the download cache."
+  },
+  "settingsDownloadsConfirmAction": "Empty",
+  "@settingsDownloadsConfirmAction": {
+    "description": "Button of the dialog that empties the download cache."
+  },
+  "settingsDataFolderChange": "Change…",
+  "@settingsDataFolderChange": {
+    "description": "Button on the Data folder row: picks another folder."
+  },
+  "settingsDataFolderDefault": "Use default",
+  "@settingsDataFolderDefault": {
+    "description": "Button on the Data folder row: goes back to the folder Bodega uses out of the box."
+  },
+  "settingsDataFolderNext": "Quit and reopen Bodega to use {folder}",
+  "@settingsDataFolderNext": {
+    "description": "Line on the Data folder row after another folder was saved.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
+  },
+  "settingsDataFolderConfirmTitle": "Change the data folder?",
+  "@settingsDataFolderConfirmTitle": {
+    "description": "Title of the dialog that asks before saving another data folder."
+  },
+  "settingsDataFolderConfirm": "Bodega will use {folder} after you reopen it. Nothing is moved: your bottles and engines stay where they are, and the new folder starts with its own.",
+  "@settingsDataFolderConfirm": {
+    "description": "Text of the dialog that asks before saving another data folder.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
+  },
+  "settingsDataFolderConfirmAction": "Use this folder",
+  "@settingsDataFolderConfirmAction": {
+    "description": "Button of the dialog that saves another data folder."
+  },
+  "setupUseDefaultFolder": "Use the default folder",
+  "@setupUseDefaultFolder": {
+    "description": "Button of the setup screen when the chosen data folder is not there."
+  },
+  "errHomeUnavailable": "The data folder {path} isn't there. Connect its disk and check again, or use the default folder.",
+  "@errHomeUnavailable": {
+    "description": "Error on the setup screen: the data folder the user chose is missing.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
+  },
+  "errDataFolderNotEmpty": "{path} has other files in it. Pick an empty folder, or one that is already Bodega's.",
+  "@errDataFolderNotEmpty": {
+    "description": "Error: the folder picked as data folder is not empty.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
+  },
+  "errDataFolderNoLinks": "The disk of {path} can't hold symbolic links, which Wine needs. Pick a folder on another disk.",
+  "@errDataFolderNoLinks": {
+    "description": "Error: the disk of the folder picked as data folder lacks symbolic links.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/Volumes/Games/Bodega"
+      }
+    }
   }
 }

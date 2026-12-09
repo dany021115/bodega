@@ -178,6 +178,15 @@ AppError appErrorOf(engine.EngineFailure failure) {
       path,
       detail: detail,
     ),
+    engine.HomeUnavailable(:final path) => AppError.homeUnavailable(
+      path,
+      detail: detail,
+    ),
+    engine.BadDataFolder(:final path, :final problem) => AppError.badDataFolder(
+      path,
+      dataFolderProblemOf(problem),
+      detail: detail,
+    ),
     engine.InstallerNoExe(:final exe, :final log) => AppError.installerNoExe(
       exe,
       log,

@@ -105,6 +105,8 @@ final failures = <EngineFailure>[
   const BackendNotForRuntime('mtld3d', RuntimeKind.bodega),
   const ProgramNotForRuntime('Arm64 Game.exe', RuntimeKind.bodega),
   const BadChoice(ChoiceKind.backend, 'foo', ['wine', 'dxmt', 'mtld3d']),
+  const HomeUnavailable('/Volumes/d/Bodega'),
+  const BadDataFolder('/Users/q', DataFolderProblem.notEmpty),
   ...switchFailures.keys,
 ];
 
@@ -175,6 +177,7 @@ String? hintOf(EngineFailure failure) => switch (failure) {
   NoEmulator() => 'bodega switch emulator <path>',
   SwitchGameNotFound() => 'bodega switch list',
   SwitchGameRunning(:final path) => 'bodega switch stop "$path"',
+  HomeUnavailable() => 'bodega folder default',
   BottleNotFound() ||
   BottleSetupFailed() ||
   BadBottleName() ||
@@ -210,7 +213,8 @@ String? hintOf(EngineFailure failure) => switch (failure) {
   NoMach9Release() ||
   Mach9CheckFailed() ||
   BackendNotForRuntime() ||
-  NoSwitchKeys() => null,
+  NoSwitchKeys() ||
+  BadDataFolder() => null,
 };
 
 void main() {
@@ -246,10 +250,10 @@ void main() {
     }
   });
 
-  test('the list holds each of the 48 failures', () {
+  test('the list holds each of the 50 failures', () {
     expect(
       failures.map((failure) => failure.runtimeType).toSet(),
-      hasLength(48),
+      hasLength(50),
     );
   });
 

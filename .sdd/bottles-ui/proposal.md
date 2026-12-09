@@ -35,7 +35,7 @@ You want Bodega to be organized like CrossOver. Today each bottle has a single a
 
 - **For the engine SDD:** GStreamer, SDL2, dependencies such as VC++/.NET, Epic and GOG, a different backend per game inside Steam, and updating bottles when the engine changes.
 - **No purpose here:** registration, ratings, stars and publishing bottles.
-- **Later, if needed:** dragging `.exe` files in, opening them from Finder, `.app` launchers in the Dock, a graceful shutdown of a bottle, and Steam libraries in other folders.
+- **Later, if needed:** dragging `.exe` files in, opening them from Finder, `.app` launchers in the Dock and a graceful shutdown of a bottle. (Steam libraries in other folders came later: M17.)
 - **Translucent macOS window:** it needs a native plugin, and the sidebar can use a surface color instead.
 
 ## Impact

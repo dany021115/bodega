@@ -7,4 +7,5 @@ sealed class SetupEvent with _$SetupEvent {
   const factory SetupEvent.hostlibsChosen(String path) =
       SetupHostlibsChosenEvent;
   const factory SetupEvent.install() = SetupInstallEvent;
+  const factory SetupEvent.useDefaultFolder() = SetupDefaultFolderEvent;
 }

@@ -661,3 +661,34 @@ enum ChoiceKind {
   /// For the CLI and logs.
   final String english;
 }
+
+/// The chosen data folder is not there (M16): its disk may not be connected.
+final class HomeUnavailable extends EngineFailure {
+  const HomeUnavailable(this.path);
+
+  final String path;
+
+  @override
+  String get message =>
+      'the data folder $path is not there; connect its disk, or go back with: '
+      'bodega folder default';
+}
+
+/// Why a folder cannot be the data folder.
+enum DataFolderProblem { notEmpty, noLinks }
+
+/// The folder cannot be the data folder (M16).
+final class BadDataFolder extends EngineFailure {
+  const BadDataFolder(this.path, this.problem);
+
+  final String path;
+  final DataFolderProblem problem;
+
+  @override
+  String get message => switch (problem) {
+    DataFolderProblem.notEmpty =>
+      '$path is not empty and is not a Bodega data folder',
+    DataFolderProblem.noLinks =>
+      'the disk of $path cannot hold symbolic links, which Wine needs',
+  };
+}
