@@ -8,6 +8,7 @@ import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/locale/locale_bloc.dart';
 import 'package:bodega/app/bloc/sections/sections_bloc.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
+import 'package:bodega/app/bloc/storage/storage_bloc.dart';
 import 'package:bodega/app/bloc/switch/switch_bloc.dart';
 import 'package:bodega/app/bloc/theme/theme_bloc.dart';
 import 'package:bodega/app/bloc/update/update_bloc.dart';
@@ -68,6 +69,7 @@ class _BodegaAppState extends State<BodegaApp> {
         BlocProvider.value(value: getIt<LocaleBloc>()),
         BlocProvider.value(value: getIt<ViewModeBloc>()),
         BlocProvider(create: (_) => getIt<SectionsBloc>()),
+        BlocProvider(create: (_) => getIt<StorageBloc>()),
         BlocProvider(create: (_) => getIt<ThemeBloc>()),
       ],
       child: _AppView(router: _router),

@@ -1,3 +1,4 @@
+import 'package:bodega/domain/entities/data_folder_problem.dart';
 import 'package:bodega/domain/entities/dependency.dart';
 import 'package:bodega/domain/entities/path_problem.dart';
 import 'package:bodega/domain/entities/runtime_block.dart';
@@ -208,6 +209,17 @@ sealed class AppError with _$AppError implements Exception {
   /// bottle and the home folder, so Bodega did not write there.
   const factory AppError.unexpectedLink(String path, {String? detail}) =
       UnexpectedLinkError;
+
+  /// The chosen data folder at [path] is not there (M16).
+  const factory AppError.homeUnavailable(String path, {String? detail}) =
+      HomeUnavailableError;
+
+  /// [path] cannot be the data folder.
+  const factory AppError.badDataFolder(
+    String path,
+    DataFolderProblem problem, {
+    String? detail,
+  }) = BadDataFolderError;
 
   /// A host program failed: [exitCode] is null when it ran but did not answer
   /// as expected. What it printed is in [detail].

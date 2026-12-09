@@ -1,13 +1,16 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/presentation/setup/setup_page.dart';
+import 'package:bodega/app/presentation/setup/widgets/runtime_card.dart';
 import 'package:bodega/device/theme/theme.dart';
+import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/host_issue.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../support/pump.dart';
 
@@ -120,5 +123,28 @@ void main() {
     // The toast closes by itself.
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a missing data folder offers the default one, not a runtime', (
+    tester,
+  ) async {
+    final en = lookupAppL10n(const Locale('en'));
+    whenListen(
+      setup,
+      const Stream<SetupState>.empty(),
+      initialState: const SetupState(
+        isChecking: false,
+        error: AppError.homeUnavailable('/Volumes/Games/Bodega'),
+      ),
+    );
+    await pumpSetup(tester);
+
+    expect(
+      find.text(en.errHomeUnavailable('/Volumes/Games/Bodega')),
+      findsOneWidget,
+    );
+    expect(find.byType(RuntimeCard), findsNothing);
+    await tester.tap(find.text(en.setupUseDefaultFolder));
+    verify(() => setup.add(const SetupEvent.useDefaultFolder())).called(1);
   });
 }
