@@ -48,3 +48,15 @@ Every string of DA5–DA7 shall come from `app_en.arb` (with its `@key`) and `ap
 
 ## DA9 · Everything green
 - **Check:** `flutter analyze && flutter test && tool/check_layers.sh` in `apps/bodega`, output pasted in `verify.md`.
+
+## DA10 · WebView2's line (design §12.9)
+`runtimeLine('webview2')` shall be its own line, `depsLineWebview2`, in both ARBs: what needs it, that on the Mac the window stays black for now, that an app that can also open in the browser opens there in two steps, the app menu's Ports item (the text of `portsMenu`) while it runs and then the ports list's button (the text of `portsOpenBrowser`), and that it takes about 1 GB in each bottle.
+- **Given** `en` and `es`, **then** the ten ids of RA8's test (with `webview2`) give ten lines, and WebView2's holds `portsMenu`'s text and, after it, `portsOpenBrowser`'s.
+- **Given** every row of `engine.dependencyTable`, **then** its line is not `depsLineOther`.
+- **Given** the real table in a temporary home, **then** the repository gives 26 runtimes, WebView2 as `(webview2, Microsoft Edge WebView2, x64, 438710732 bytes, 1 file)`.
+- **Check:** `test/app/text_test.dart`; `test/app/runtime_lines_test.dart`; `test/data/dependency_repository_test.dart`; `test/l10n_parity_test.dart`.
+
+## DA11 · The file picker takes what the table downloads (design §12.9)
+After a failed download of a one-file runtime, "Choose the installer file…" shall open a picker whose one type group, "Installer files", takes `exe`, `cab` and `dll` in either case.
+- **Given** a failed `webview2` and a fake `FileSelectorPlatform`, **when** the button is pressed, **then** the picker got one group whose extensions are exactly `exe`, `EXE`, `cab`, `CAB`, `dll` and `DLL` (GTK's filter on Linux tells case apart), and the picked file starts the install from it.
+- **Check:** `test/app/dependencies_section_test.dart`.

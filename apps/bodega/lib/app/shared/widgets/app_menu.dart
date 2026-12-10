@@ -1,7 +1,17 @@
 import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-enum AppMenuAction { open, edit, options, hud, native, rosetta, library, hide }
+enum AppMenuAction {
+  open,
+  edit,
+  options,
+  ports,
+  hud,
+  native,
+  rosetta,
+  library,
+  hide,
+}
 
 /// The widest a popup menu gets.
 const double _menuWidth = 280;
@@ -36,6 +46,9 @@ Future<AppMenuAction?> showAppMenu(
   /// It can also open on the Rosetta engine (ER6): a Native app whose exe
   /// is outside its bottle.
   bool rosetta = false,
+
+  /// It runs now, so its ports can be shown (AP8).
+  bool running = false,
 }) {
   final l10n = anchor.l10n;
 
@@ -48,6 +61,11 @@ Future<AppMenuAction?> showAppMenu(
       PopupMenuItem(
         value: AppMenuAction.options,
         child: Text(l10n.bottleRunWithOptions),
+      ),
+      PopupMenuItem(
+        value: AppMenuAction.ports,
+        enabled: running,
+        child: Text(l10n.portsMenu),
       ),
       // A switch that is saved for this app: the item's tap flips it.
       PopupMenuItem(

@@ -27,6 +27,7 @@ What Bodega downloads only when you ask, each file checked by SHA-256 or GitHub'
 | `api.github.com` | The release of the Wine Mono version Mach9 names |
 | `raw.githubusercontent.com` | The core fonts and `d3dcompiler_47`, from the copies winetricks uses, at a pinned commit |
 | `download.microsoft.com`, `download.visualstudio.microsoft.com` | Windows runtimes: Visual C++, .NET Framework 4.8, D3DX9, D3DX10, D3DX11, XACT |
+| `msedge.sf.dl.delivery.mp.microsoft.com` | Microsoft Edge WebView2 (Microsoft's Fixed Version runtime, one 439 MB cabinet) |
 | `us.download.nvidia.com` | PhysX |
 | Steam's, EA's, Ubisoft's, Battle.net's, Epic Games', GOG's and Rockstar's servers | Each launcher's installer, from its vendor |
 

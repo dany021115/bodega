@@ -185,6 +185,10 @@ abstract class HostPlatform {
   /// The GPU's utilization in percent, or null where the host does not tell
   /// it without privileges (ER8).
   int? gpuUtilization();
+
+  /// The TCP and UDP sockets each of [pids] holds, by pid (AP3). A process
+  /// without any, or that ended, has no entry.
+  Map<int, List<NetSocket>> processSockets(List<int> pids);
 }
 
 /// The host in use. Tests replace it.

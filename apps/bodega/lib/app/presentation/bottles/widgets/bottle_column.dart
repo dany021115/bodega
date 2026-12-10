@@ -1,7 +1,10 @@
 import 'package:bodega/app/bloc/bottle_detail/bottle_detail_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
+import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
+import 'package:bodega/app/presentation/add_app/add_app_dialog.dart';
+import 'package:bodega/app/presentation/bottle_files/bottle_files_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/bottle_env_dialog.dart';
 import 'package:bodega/app/presentation/bottles/widgets/dependencies_section.dart';
 import 'package:bodega/app/presentation/bottles/widgets/games_section.dart';
@@ -460,6 +463,23 @@ class BottleColumn extends StatelessWidget {
     );
   }
 
+  /// BF9: the bottle's files; a program to add goes on to the add-app
+  /// dialog, already chosen, and its needs are offered as there (DA6).
+  Future<void> _browseFiles(BuildContext context) async {
+    final name = detail.name;
+    final file = await showBottleFilesDialog(context, bottle: name);
+    if (file == null || !context.mounted) return;
+    final key = await showAddAppDialog(
+      context,
+      bottle: name,
+      native: _native,
+      exe: file.path,
+    );
+    if (key != null && context.mounted) {
+      context.read<DependenciesBloc>().add(DependenciesEvent.offer(name, key));
+    }
+  }
+
   Widget _quickActions(BuildContext context) {
     final l10n = context.l10n;
     final library = context.read<LibraryBloc>();
@@ -501,6 +521,12 @@ class BottleColumn extends StatelessWidget {
         Icons.folder_open_rounded,
         l10n.bottleDriveC,
         () => launchUrl(Uri.directory(detail.driveC)),
+        enabled: detail.ready,
+      ),
+      _quick(
+        Icons.travel_explore_rounded,
+        l10n.bottleFilesBrowse,
+        () => _browseFiles(context),
         enabled: detail.ready,
       ),
       _quick(

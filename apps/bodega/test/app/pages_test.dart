@@ -15,6 +15,7 @@ import 'package:bodega/app/bloc/edit_app/edit_app_bloc.dart';
 import 'package:bodega/app/bloc/gamepads/gamepads_bloc.dart';
 import 'package:bodega/app/bloc/install/install_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
+import 'package:bodega/app/bloc/ports/ports_bloc.dart';
 import 'package:bodega/app/bloc/locale/locale_bloc.dart';
 import 'package:bodega/app/bloc/new_bottle/new_bottle_bloc.dart';
 import 'package:bodega/app/bloc/run_options/run_options_bloc.dart';
@@ -42,6 +43,10 @@ import 'package:bodega/app/presentation/library/library_page.dart';
 import 'package:bodega/app/presentation/library/widgets/bottle_tag.dart';
 import 'package:bodega/app/presentation/library/widgets/edit_app_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/native_options_dialog.dart';
+import 'package:bodega/app/presentation/library/widgets/ports_dialog.dart';
+import 'package:bodega/app/shared/widgets/app_card.dart';
+import 'package:bodega/app/shared/widgets/app_menu.dart';
+import 'package:bodega/app/shared/widgets/app_row.dart';
 import 'package:bodega/app/shared/widgets/language_menu.dart';
 import 'package:bodega/app/presentation/setup/setup_page.dart';
 import 'package:bodega/app/presentation/switch/switch_page.dart';
@@ -64,6 +69,7 @@ import 'package:bodega/domain/entities/backend_info.dart';
 import 'package:bodega/domain/entities/backend_role.dart';
 import 'package:bodega/domain/entities/bottle.dart';
 import 'package:bodega/domain/entities/bottle_detail.dart';
+import 'package:bodega/domain/entities/bottle_ports.dart';
 import 'package:bodega/domain/entities/catalog_app.dart';
 import 'package:bodega/domain/entities/exe_graphics.dart';
 import 'package:bodega/domain/entities/game.dart';
@@ -77,6 +83,7 @@ import 'package:bodega/domain/entities/log_hint.dart';
 import 'package:bodega/domain/entities/mach9_step.dart';
 import 'package:bodega/domain/entities/native_move_step.dart';
 import 'package:bodega/domain/entities/native_option.dart';
+import 'package:bodega/domain/entities/port_socket.dart';
 import 'package:bodega/domain/entities/retina_mode.dart';
 import 'package:bodega/domain/entities/run_hint.dart';
 import 'package:bodega/domain/entities/runtime_block.dart';
@@ -85,6 +92,7 @@ import 'package:bodega/domain/entities/runtime_kind.dart';
 import 'package:bodega/domain/entities/switch_game.dart';
 import 'package:bodega/domain/entities/switch_status.dart';
 import 'package:bodega/domain/repository/bottle_repository.dart';
+import 'package:bodega/domain/repository/ports_repository.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
 import 'package:bodega/domain/entities/dependency.dart';
@@ -94,6 +102,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart' show right;
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:toastification/toastification.dart';
@@ -124,6 +133,70 @@ class _MockInstall extends MockBloc<InstallEvent, InstallState>
 
 class _MockLibrary extends MockBloc<LibraryEvent, LibraryState>
     implements LibraryBloc {}
+
+class _MockPorts extends MockBloc<PortsEvent, PortsState>
+    implements PortsBloc {}
+
+class _MockPortsRepository extends Mock implements PortsRepository {}
+
+/// A listening TCP socket, as a web page served on any address has.
+const _listening = PortSocket(
+  protocol: PortProtocol.tcp,
+  address: '*',
+  port: 51557,
+  state: TcpState.listen,
+);
+
+/// Ports with long names and addresses, and every TCP state (AP9).
+final _longPorts = BottlePorts(
+  processes: [
+    ProcessPorts(
+      pid: 2147483647,
+      name: 'A-program-with-a-very-long-name-${'x' * 40}.exe',
+      sockets: [
+        _listening,
+        const PortSocket(
+          protocol: PortProtocol.tcp,
+          ipv6: true,
+          address: '2001:db8:85a3:8d3:1319:8a2e:370:7348',
+          port: 65535,
+          state: TcpState.listen,
+        ),
+        const PortSocket(protocol: PortProtocol.udp, address: '*', port: 3074),
+        for (final state in TcpState.values)
+          if (state != TcpState.listen)
+            PortSocket(
+              protocol: PortProtocol.tcp,
+              ipv6: true,
+              address: '2001:db8:85a3:8d3:1319:8a2e:370:7348',
+              port: 65535,
+              remoteAddress: 'fe80::1ff:fe23:4567:890a',
+              remotePort: 65534,
+              state: state,
+            ),
+      ],
+    ),
+    const ProcessPorts(
+      pid: 1,
+      name: 'wineserver',
+      sockets: [
+        PortSocket(
+          protocol: PortProtocol.tcp,
+          address: '10.147.117.215',
+          port: 60648,
+          remoteAddress: '203.0.113.7',
+          remotePort: 443,
+          state: TcpState.closeWait,
+        ),
+      ],
+    ),
+  ],
+  lan: const [
+    LanAddress(name: 'en0', address: '192.168.100.200'),
+    LanAddress(name: 'feth4209', address: '10.147.117.215'),
+    LanAddress(name: 'bridge100', address: '172.16.255.254'),
+  ],
+);
 
 class _MockSections extends MockBloc<SectionsEvent, SectionsState>
     implements SectionsBloc {}
@@ -456,6 +529,14 @@ final _dependencies = BottleDependencies(
       name: 'Visual C++ 2015–2026',
       arch: Arch.x64,
       bytes: 18731856,
+      status: DependencyStatus.notInstalled,
+    ),
+    // DA10: the longest line of the table, in Spanish above all.
+    const Dependency(
+      id: 'webview2',
+      name: 'Microsoft Edge WebView2',
+      arch: Arch.x64,
+      bytes: 438710732,
       status: DependencyStatus.notInstalled,
     ),
   ],
@@ -1452,6 +1533,48 @@ void main() {
         expect(find.text(l10n.bottleMoveToRosetta), findsNothing);
       });
 
+      testWidgets('the ports dialog fits, and names its buttons, at $width '
+          'px $lang', (tester) async {
+        final l10n = lookupAppL10n(locale);
+        final handle = tester.ensureSemantics();
+        final ports = _MockPorts();
+        whenListen(
+          ports,
+          const Stream<PortsState>.empty(),
+          initialState: PortsState(
+            bottle: 'steam',
+            exe: r'C:\x\nothing.exe',
+            isLoading: false,
+            ports: _longPorts,
+          ),
+        );
+        await pump(
+          tester,
+          width,
+          BlocProvider<PortsBloc>.value(
+            value: ports,
+            child: PortsDialog(
+              app: LibraryApp(
+                bottle: 'steam',
+                key: 's',
+                id: 'steam',
+                title: _longName,
+                exe: r'C:\x\nothing.exe',
+              ),
+            ),
+          ),
+          height: 1200,
+          locale: locale,
+        );
+        expect(find.text(l10n.portsTitle(_longName)), findsOneWidget);
+        expect(find.text(l10n.portsListening), findsOneWidget);
+        expect(find.text(l10n.portsConnections), findsNWidgets(2));
+        expect(find.text(l10n.portsServerHint), findsOneWidget);
+        expect(find.byTooltip(l10n.portsOpenBrowser), findsNWidgets(2));
+        expectNamedTapTargets(tester, 'PortsDialog');
+        handle.dispose();
+      });
+
       testWidgets('the Native engine options fit at $width px $lang', (
         tester,
       ) async {
@@ -2329,6 +2452,81 @@ void main() {
       expect(find.text(en.appMenuNativeOptions), findsNothing);
     });
 
+    testWidgets('AP8 a running app shows its ports from its menu', (
+      tester,
+    ) async {
+      final app = LibraryApp(
+        bottle: _longName,
+        key: 'g/player.exe',
+        id: 'custom',
+        title: 'Player',
+        // No exe: the card would read its graphics.
+      );
+      showBottle(_bottle(apps: [app]));
+      showLibrary(
+        LibraryState(
+          isLoading: false,
+          running: {
+            _longName: {'g/player.exe'},
+          },
+        ),
+      );
+      final repository = _MockPortsRepository();
+      when(() => repository.ports(any())).thenAnswer(
+        (_) async => right(
+          const BottlePorts(
+            processes: [
+              ProcessPorts(pid: 7, name: 'Player.exe', sockets: [_listening]),
+            ],
+          ),
+        ),
+      );
+      getIt.registerFactory<PortsBloc>(() => PortsBloc(repository));
+      addTearDown(() => getIt.unregister<PortsBloc>());
+      await pump(tester, 1150, bottleView(), height: 1200);
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.portsMenu));
+      await tester.pumpAndSettle();
+      expect(find.byType(PortsDialog), findsOneWidget);
+      expect(find.text('*:51557'), findsOneWidget);
+      verify(() => repository.ports(_longName)).called(1);
+      await tester.tap(find.text(en.commonClose));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('AP8 an app that is not running has no ports to show', (
+      tester,
+    ) async {
+      showBottle(
+        _bottle(
+          apps: [
+            LibraryApp(
+              bottle: _longName,
+              key: 'g/player.exe',
+              id: 'custom',
+              title: 'Player',
+            ),
+          ],
+        ),
+      );
+      showLibrary(const LibraryState(isLoading: false));
+      await pump(tester, 1150, bottleView(), height: 1200);
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<PopupMenuItem<AppMenuAction>>(
+              find.widgetWithText(PopupMenuItem<AppMenuAction>, en.portsMenu),
+            )
+            .enabled,
+        isFalse,
+      );
+      await tester.tap(find.text(en.portsMenu), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(PortsDialog), findsNothing);
+    });
+
     testWidgets('hiding one asks the bottle', (tester) async {
       showBottle(
         _bottle(
@@ -2375,6 +2573,52 @@ void main() {
       await tester.tap(find.byTooltip('Play'));
       await tester.pump();
       verify(() => library.add(const LibraryEvent.open('blur', 'b'))).called(1);
+    });
+
+    testWidgets('AP8 Ports… only for the apps that run', (tester) async {
+      final repository = _MockPortsRepository();
+      when(() => repository.ports(any()))
+          .thenAnswer((_) async => right(const BottlePorts()));
+      getIt
+        ..registerFactory<PortsBloc>(() => PortsBloc(repository))
+        // The menu takes it as it opens.
+        ..registerSingleton<BottleRepository>(_MockBottleRepository());
+      addTearDown(() {
+        getIt
+          ..unregister<PortsBloc>()
+          ..unregister<BottleRepository>();
+      });
+      await pump(tester, 1150, const LibraryPage(), height: 1200);
+      PopupMenuItem<AppMenuAction> item() =>
+          tester.widget<PopupMenuItem<AppMenuAction>>(
+            find.widgetWithText(PopupMenuItem<AppMenuAction>, en.portsMenu),
+          );
+      Finder menuOf(String title) => find.descendant(
+        of: find.byWidgetPredicate(
+          (w) =>
+              (w is AppCard && w.title == title) ||
+              (w is AppRow && w.app.title == title),
+        ),
+        matching: find.byIcon(Icons.more_horiz_rounded),
+      );
+
+      // Blur is not running.
+      await tester.tap(menuOf('Blur'));
+      await tester.pumpAndSettle();
+      expect(item().enabled, isFalse);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+
+      // Muck, a Steam game, is.
+      await tester.tap(menuOf('Muck'));
+      await tester.pumpAndSettle();
+      expect(item().enabled, isTrue);
+      await tester.tap(find.text(en.portsMenu));
+      await tester.pumpAndSettle();
+      expect(find.byType(PortsDialog), findsOneWidget);
+      verify(() => repository.ports('steam')).called(1);
+      await tester.tap(find.text(en.commonClose));
+      await tester.pumpAndSettle();
     });
   });
 

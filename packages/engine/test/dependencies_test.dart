@@ -176,7 +176,7 @@ void main() {
     Directory(tmp).deleteSync(recursive: true);
   });
 
-  group('the table (DE2, RE1, RE2)', () {
+  group('the table (DE2, RE1, RE2, DE13)', () {
     const ids = [
       'vcrun2005',
       'vcrun2008',
@@ -192,15 +192,16 @@ void main() {
       'xact',
       'physx',
       'corefonts',
+      'webview2',
     ];
     Dependency row(String id) => dependencies.firstWhere((r) => r.id == id);
 
-    test('holds the fourteen runtimes, each pinned at its vendor', () {
+    test('holds the fifteen runtimes, each pinned at its vendor', () {
       expect(dependencies.map((row) => row.id), ids);
       for (final row in dependencies) {
         expect(
           row.files.keys.toSet(),
-          anyOf({'x86', 'x64'}, {'all'}),
+          row.id == 'webview2' ? {'x64'} : anyOf({'x86', 'x64'}, {'all'}),
           reason: row.id,
         );
         for (final file in row.files.values) {
@@ -215,11 +216,15 @@ void main() {
                 'download.visualstudio.microsoft.com',
                 'us.download.nvidia.com',
                 'raw.githubusercontent.com',
+                'msedge.sf.dl.delivery.mp.microsoft.com',
               ]),
             );
             if (uri.host == 'raw.githubusercontent.com') {
               expect(['d3dcompiler_47', 'corefonts'], contains(row.id));
               expect(uri.pathSegments[2], matches(RegExp(r'^[0-9a-f]{40}$')));
+            }
+            if (uri.host == 'msedge.sf.dl.delivery.mp.microsoft.com') {
+              expect(row.id, 'webview2');
             }
             expect(download.sha256, matches(RegExp(r'^[0-9a-f]{64}$')));
             expect(download.bytes, greaterThan(100000));
@@ -227,6 +232,13 @@ void main() {
         }
         expect(row.imports, everyElement(endsWith('.dll')));
         expect(row.dlls, everyElement(isNot(contains('.'))));
+        if (row.id != 'webview2') {
+          for (final file in row.files.values) {
+            expect(file.folder, isNull, reason: row.id);
+            expect(file.registry, isEmpty, reason: row.id);
+            expect(file.env, isEmpty, reason: row.id);
+          }
+        }
       }
       for (final row in dependencies.take(6)) {
         for (final MapEntry(key: arch, value: file) in row.files.entries) {
@@ -309,6 +321,54 @@ void main() {
       expect(row('d3dcompiler_47').files['x86']!.kind, DependencyKind.copy);
     });
 
+    test('WebView2: Microsoft\'s Fixed Version cabinet, kept whole (DE13)', () {
+      final webview2 = row('webview2');
+      expect(webview2.name, 'Microsoft Edge WebView2');
+      expect(webview2.imports, isEmpty);
+      expect(webview2.dlls, isEmpty);
+      expect(webview2.windows, isNull);
+      expect(webview2.files.keys, ['x64']);
+      final file = webview2.files['x64']!;
+      expect(file.kind, DependencyKind.cab);
+      expect(file.downloads, [
+        (
+          url: 'https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/fb04cb1e-4719-4b6d-adbd-c0733f160944/Microsoft.WebView2.FixedVersionRuntime.158.0.4370.61.x64.cab',
+          sha256: '46f5d06fa2d0709513f0e92df5ece1d95acd22b2748bb17385bd35e8b0514567',
+          bytes: 438710732,
+          file: 'webview2-158.0.4370.61-x64.cab',
+        ),
+      ]);
+      const into =
+          'Program Files/Microsoft/WebView2 Fixed Version/158.0.4370.61';
+      // The cabinet's own file table, read with lsar and parsed by hand on
+      // 2026-12-09: one top folder of 258 files, 991,506,725 bytes.
+      expect(file.folder, (
+        name: 'Microsoft.WebView2.FixedVersionRuntime.158.0.4370.61.x64',
+        files: 258,
+        bytes: 991506725,
+      ));
+      expect(file.marker, startsWith('${file.into}/'));
+      expect(file.take, isEmpty);
+      expect(file.into, into);
+      expect(file.marker, '$into/msedgewebview2.exe');
+      expect(file.minutes, 20);
+      expect(file.registry, [
+        (
+          key: r'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe',
+          name: 'Version',
+          data: 'win7',
+        ),
+      ]);
+      expect(file.env, {
+        'WEBVIEW2_BROWSER_EXECUTABLE_FOLDER':
+            'C:\\${into.replaceAll('/', r'\')}',
+      });
+      expect(
+        file.env.values.single,
+        r'C:\Program Files\Microsoft\WebView2 Fixed Version\158.0.4370.61',
+      );
+    });
+
     test(
       "each file is on its server with its size and SHA-256",
       () async {
@@ -333,11 +393,11 @@ void main() {
             }
           }
         }
-        expect(seen, hasLength(12 + 2 + 1 + 2 + 1 + 11));
+        expect(seen, hasLength(12 + 2 + 1 + 2 + 1 + 11 + 1));
       },
       skip: Platform.environment['BODEGA_NETWORK_TESTS'] == '1'
           ? false
-          : 'downloads about 340 MB: BODEGA_NETWORK_TESTS=1',
+          : 'downloads about 780 MB: BODEGA_NETWORK_TESTS=1',
       timeout: const Timeout(Duration(minutes: 60)),
     );
   });
@@ -455,7 +515,7 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsBytesSync(dll());
       final all = bottleDependencies(home, 'b');
-      expect(all, hasLength(25));
+      expect(all, hasLength(26));
       expect(
         [
           for (final line in all)
@@ -584,6 +644,36 @@ void main() {
         ),
       ]);
       expect(needs.settings, isEmpty);
+    });
+
+    test('a runtime with no install for the program\'s arch is not proposed '
+        '(DE16)', () async {
+      // vcrun2008, which Blur imports and Blur's fix names, for 64-bit only.
+      final vc = dependencies[1];
+      dependencyTable = [
+        (
+          id: vc.id,
+          name: vc.name,
+          imports: vc.imports,
+          dlls: vc.dlls,
+          windows: null,
+          files: {'x64': vc.files['x64']!},
+        ),
+      ];
+      final blur32 = add('Blur.exe', pe(imports: ['MSVCR90.dll']));
+      expect((await appNeeds(home, 'b', blur32)).dependencies, isEmpty);
+      final blur64 = add(
+        'Blur.exe',
+        pe(bits: 64, imports: ['MSVCR90.dll']),
+        folder: 'game64',
+      );
+      expect(
+        [
+          for (final need in (await appNeeds(home, 'b', blur64)).dependencies)
+            '${need.id} ${need.arch} ${need.need.name}',
+        ],
+        ['vcrun2008 x64 recommended'],
+      );
     });
 
     test('PE10 a Mach9 bottle reads Mach9\'s own Wine, ARM64X for x64', () async {
@@ -826,7 +916,9 @@ void main() {
     }) {
       final dir = Directory('$path.d')..createSync(recursive: true);
       for (final MapEntry(:key, :value) in files.entries) {
-        File('${dir.path}/$key').writeAsBytesSync(value);
+        File('${dir.path}/$key')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(value);
       }
       final tar =
           Process.runSync('/usr/bin/tar', [
@@ -1263,6 +1355,268 @@ void main() {
       expect(dependencyStatus(home, 'b', 'compiler', 'x86'), isTrue);
     });
 
+    group("a cabinet's folder, whole, and its registry values (DE14)", () {
+      const into = 'Program Files/Microsoft/WebView2 Fixed Version/1';
+      const top = 'Microsoft.WebView2.FixedVersionRuntime.1.x64';
+      const appDefaults = r'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe';
+      late String target;
+
+      /// What a runtime's cabinet holds as Microsoft packs WebView2: its files
+      /// in a tree under one top [folder], and one file beside it.
+      Map<String, List<int>> packed({String folder = top}) => {
+        '$folder/msedgewebview2.exe': dll(),
+        '$folder/EBWebView/x64/EmbeddedBrowserWebView.dll': dll('x64'),
+        '$folder/Locales/en-US.pak': latin1.encode('pak'),
+        'stray.txt': latin1.encode('not taken'),
+      };
+
+      /// That cabinet, or one holding [files] instead.
+      String runtime({String folder = top, Map<String, List<int>>? files}) =>
+          cabinet(
+            '$installers/wv.cab',
+            files ?? packed(folder: folder),
+            wrapped: false,
+          );
+
+      /// A test row like webview2 for [cab], its folder counted from the
+      /// whole tree of [packed] (or of [files]), as webview2's is from
+      /// Microsoft's cabinet.
+      Future<void> pinned(
+        String cab, {
+        String version = 'win7',
+        Map<String, List<int>>? files,
+      }) async {
+        final whole = [
+          for (final MapEntry(:key, :value) in (files ?? packed()).entries)
+            if (key.startsWith('$top/')) value.length,
+        ];
+        only(
+          'wv',
+          DependencyFile.cab(
+            [await download(cab)],
+            folder: (
+              name: top,
+              files: whole.length,
+              bytes: whole.fold(0, (sum, bytes) => sum + bytes),
+            ),
+            into: into,
+            marker: '$into/msedgewebview2.exe',
+            registry: [(key: appDefaults, name: 'Version', data: version)],
+          ),
+          arch: 'x64',
+        );
+      }
+
+      /// Every file under [dir], as the folder listings spell it: APFS finds
+      /// a path whatever its case.
+      List<String> tree(String dir) => [
+        for (final entry in Directory(
+          dir,
+        ).listSync(recursive: true, followLinks: false))
+          if (entry is File) entry.path.substring(dir.length + 1),
+      ]..sort();
+
+      const files = [
+        'EBWebView/x64/EmbeddedBrowserWebView.dll',
+        'Locales/en-US.pak',
+        'msedgewebview2.exe',
+      ];
+      const win7 = 'reg add $appDefaults /v Version /t REG_SZ /d win7 /f';
+
+      setUp(() => target = '$prefix/drive_c/$into');
+
+      test('moves the tree as it is, then writes the values', () async {
+        final cab = runtime();
+        await pinned(cab);
+        await installDependency(home, 'b', 'wv', 'x64', files: [cab]);
+        expect(tree(target), files);
+        expect(
+          File('$target/EBWebView/x64/EmbeddedBrowserWebView.dll')
+              .readAsBytesSync(),
+          dll('x64'),
+        );
+        expect(
+          Directory('$prefix/drive_c/windows/temp/bodega-wv').existsSync(),
+          isFalse,
+        );
+        expect(reg(), [win7]);
+        expect(dependencyStatus(home, 'b', 'wv', 'x64'), isTrue);
+      });
+
+      test('a second install replaces the old tree', () async {
+        File('$target/EBWebView/old.dll')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(dll());
+        final cab = runtime();
+        await pinned(cab);
+        await installDependency(home, 'b', 'wv', 'x64', files: [cab]);
+        expect(tree(target), files);
+      });
+
+      test('a link on the way is refused, and left as it was', () async {
+        final outside = Directory('$tmp/outside')..createSync();
+        File('${outside.path}/keep.txt').writeAsStringSync('keep');
+        final parent = '$prefix/drive_c/Program Files/Microsoft';
+        Directory(parent).createSync(recursive: true);
+        final cab = runtime();
+        await pinned(cab);
+        Link('$parent/WebView2 Fixed Version').createSync(outside.path);
+        await expectLater(
+          installDependency(home, 'b', 'wv', 'x64', files: [cab]),
+          throwsA(isA<UnexpectedLink>()),
+        );
+        expect(tree(outside.path), ['keep.txt']);
+
+        Link('$parent/WebView2 Fixed Version').deleteSync();
+        Directory('$parent/WebView2 Fixed Version').createSync();
+        Link(target).createSync(outside.path);
+        await expectLater(
+          installDependency(home, 'b', 'wv', 'x64', files: [cab]),
+          throwsA(isA<UnexpectedLink>()),
+        );
+        expect(tree(outside.path), ['keep.txt']);
+        expect(reg(), isEmpty);
+      });
+
+      test('an extraction cut short installs nothing, and the old tree '
+          'stays', () async {
+        // As a full disk leaves it: Wine's extrac32 goes on to the next
+        // file and exits 0, so a file is short or missing, and the
+        // marker, early in the cabinet, can be whole.
+        File('$target/msedgewebview2.exe')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(dll('old'));
+        final short = {
+          for (final MapEntry(:key, :value) in packed().entries)
+            key: key.endsWith('.dll') ? value.sublist(0, 40) : value,
+        };
+        final missing = {
+          for (final MapEntry(:key, :value) in packed().entries)
+            if (!key.endsWith('.pak')) key: value,
+        };
+        for (final files in [short, missing]) {
+          final cab = runtime(files: files);
+          await pinned(cab);
+          await expectLater(
+            installDependency(home, 'b', 'wv', 'x64', files: [cab]),
+            throwsA(isA<DependencyNotInstalled>()),
+          );
+          expect(tree(target), ['msedgewebview2.exe']);
+          expect(
+            File('$target/msedgewebview2.exe').readAsBytesSync(),
+            dll('old'),
+          );
+          expect(reg(), isEmpty);
+          expect(
+            Directory('$prefix/drive_c/windows/temp/bodega-wv').existsSync(),
+            isFalse,
+          );
+        }
+      });
+
+      test("a tree whose marker is Wine's keeps the old one", () async {
+        File('$target/msedgewebview2.exe')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(dll('old'));
+        final placeholder = {
+          ...packed(),
+          '$top/msedgewebview2.exe': dll('Wine placeholder DLL'),
+        };
+        final cab = runtime(files: placeholder);
+        await pinned(cab, files: placeholder);
+        await expectLater(
+          installDependency(home, 'b', 'wv', 'x64', files: [cab]),
+          throwsA(isA<DependencyNotInstalled>()),
+        );
+        expect(tree(target), ['msedgewebview2.exe']);
+        expect(
+          File('$target/msedgewebview2.exe').readAsBytesSync(),
+          dll('old'),
+        );
+        expect(reg(), isEmpty);
+      });
+
+      test("a value reg can't write leaves no tree, and the old one as it "
+          'was', () async {
+        final cab = runtime();
+        // The fake reg fails on FAIL.
+        await pinned(cab, version: 'FAIL');
+        await expectLater(
+          installDependency(home, 'b', 'wv', 'x64', files: [cab]),
+          throwsA(isA<WineToolFailed>()),
+        );
+        expect(
+          FileSystemEntity.typeSync(target, followLinks: false),
+          FileSystemEntityType.notFound,
+        );
+
+        File('$target/EBWebView/old.dll')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(dll());
+        await expectLater(
+          installDependency(home, 'b', 'wv', 'x64', files: [cab]),
+          throwsA(isA<WineToolFailed>()),
+        );
+        expect(tree(target), ['EBWebView/old.dll']);
+        expect(
+          Directory('$prefix/drive_c/windows/temp/bodega-wv').existsSync(),
+          isFalse,
+        );
+      });
+
+      test('a reinstall deletes a link inside the old tree, never what it '
+          'leads to', () async {
+        final outside = Directory('$tmp/outside')..createSync();
+        File('${outside.path}/keep.txt').writeAsStringSync('keep');
+        Directory('$target/EBWebView').createSync(recursive: true);
+        Link('$target/EBWebView/out').createSync(outside.path);
+        final cab = runtime();
+        await pinned(cab);
+        await installDependency(home, 'b', 'wv', 'x64', files: [cab]);
+        expect(tree(outside.path), ['keep.txt']);
+        expect(tree(target), files);
+        expect(
+          FileSystemEntity.typeSync(
+            '$target/EBWebView/out',
+            followLinks: false,
+          ),
+          FileSystemEntityType.notFound,
+        );
+      });
+
+      test('a cabinet extrac32 opens to nothing installs nothing', () async {
+        // Wine's extrac32 makes its folder only for a file it writes.
+        File('$prefix/no-extract').createSync();
+        final cab = runtime();
+        await pinned(cab);
+        await expectLater(
+          installDependency(home, 'b', 'wv', 'x64', files: [cab]),
+          throwsA(isA<DependencyNotInstalled>()),
+        );
+        expect(Directory(target).existsSync(), isFalse);
+        expect(reg(), isEmpty);
+        expect(
+          Directory('$prefix/drive_c/windows/temp/bodega-wv').existsSync(),
+          isFalse,
+        );
+      });
+
+      test('a cabinet without the folder installs nothing', () async {
+        final cab = runtime(folder: 'Something.Else');
+        await pinned(cab);
+        await expectLater(
+          installDependency(home, 'b', 'wv', 'x64', files: [cab]),
+          throwsA(isA<DependencyNotInstalled>()),
+        );
+        expect(Directory(target).existsSync(), isFalse);
+        expect(reg(), isEmpty);
+        expect(
+          Directory('$prefix/drive_c/windows/temp/bodega-wv').existsSync(),
+          isFalse,
+        );
+      });
+    });
+
     test(
       '.NET: Wine Mono leaves, Windows 7 for the run, then back (S3)',
       () async {
@@ -1342,6 +1696,7 @@ void main() {
         ['install', 'b', 'vcrun2008', 'x86'],
         ['install', 'b', 'vcrun2008', 'x64', '/f.exe'],
         ['install', 'b', 'corefonts', 'all', '/a.exe', '/b.exe'],
+        ['install', 'b', 'webview2', 'x64', '/w.cab'],
       ]) {
         expect(depsVerb(args, out), isNotNull, reason: '$args');
       }
@@ -1361,8 +1716,9 @@ void main() {
       final out = StringBuffer();
       expect(await depsVerb(['list', 'b'], out)!(home), 0);
       final lines = out.toString().trim().split('\n');
-      expect(lines, hasLength(25));
+      expect(lines, hasLength(26));
       expect(lines[2], 'vcrun2008 x86 not installed 4.5 MB');
+      expect(lines.last, 'webview2 x64 not installed 438.7 MB');
       final exe = File('$tmp/Blur/Blur.exe')
         ..createSync(recursive: true)
         ..writeAsBytesSync(pe(imports: ['MSVCR90.dll']));

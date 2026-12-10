@@ -431,6 +431,25 @@ class MacPlatform extends HostPlatform {
     ];
   }
 
+  /// One lsof for every pid (AP3). It exits 1 when one of them has no
+  /// socket or has ended, and still prints the others', so its exit code
+  /// says nothing.
+  @override
+  Map<int, List<NetSocket>> processSockets(List<int> pids) {
+    if (pids.isEmpty) return const {};
+    final run = Process.runSync('/usr/sbin/lsof', [
+      '-nP',
+      '-w',
+      '-a',
+      '-p',
+      pids.join(','),
+      '-i',
+      '-F',
+      'pdPnTt',
+    ]);
+    return parseLsofSockets('${run.stdout}');
+  }
+
   /// IOKit's own counter, readable without sudo (ER8).
   @override
   int? gpuUtilization() => parseGpuUtilization(

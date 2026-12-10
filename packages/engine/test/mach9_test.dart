@@ -1458,6 +1458,39 @@ void installTests(({String tmp, String home}) Function() paths) {
       );
     });
 
+    test('a runtime that lives in its own folder stays behind, to install '
+        'again (DE17)', () async {
+      mach9Runtime();
+      final dir = rosetta('Games');
+      const webview2 =
+          'Program Files/Microsoft/WebView2 Fixed Version/158.0.4370.61';
+      final c = '$dir/prefix/drive_c';
+      fakePe('$c/$webview2/msedgewebview2.exe', 0x8664, '');
+      File('$c/$webview2/EBWebView/x64/EmbeddedBrowserWebView.dll')
+          .createSync(recursive: true);
+      File('$c/Program Files/Microsoft/Other/keep.txt')
+          .createSync(recursive: true);
+      expect(dependencyStatus(home, 'Games', 'webview2', 'x64'), isTrue);
+      final again = await moveToNative(home, 'Games');
+      // The move carries no registry, so WebView2's win7 value would be
+      // lost: the folder stays behind too, and an install brings both.
+      expect(again, ['webview2 x64']);
+      expect(dependencyStatus(home, 'Games', 'webview2', 'x64'), isFalse);
+      expect(
+        FileSystemEntity.typeSync('$c/$webview2', followLinks: false),
+        FileSystemEntityType.notFound,
+      );
+      expect(
+        File('$c/Program Files/Microsoft/Other/keep.txt').existsSync(),
+        isTrue,
+      );
+      expect(
+        File('$c/Program Files (x86)/Steam/steamapps/common/G/g.exe')
+            .existsSync(),
+        isTrue,
+      );
+    });
+
     test('a failed copy leaves the old bottle as it was', () async {
       mach9Runtime();
       final dir = rosetta('Games');

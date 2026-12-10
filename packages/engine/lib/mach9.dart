@@ -872,7 +872,9 @@ Future<List<String>> moveToNative(
 /// and filled with what the old one's user and programs wrote; only then is
 /// the old one deleted and the new one renamed, so a failure leaves the old
 /// one as it was. Settings that fit [to] come along (EM2). Returns the
-/// runtimes (`<id> <arch>`) the old bottle had installed, which do not move.
+/// runtimes (`<id> <arch>`) the old bottle had installed, which do not move:
+/// not even one that lives whole in its own folder (WebView2's), whose
+/// registry values would stay behind (DE17).
 Future<List<String>> moveBottle(
   String home,
   String name, {
@@ -926,7 +928,12 @@ Future<List<String>> moveBottle(
     await _mergeInto(
       '$dir/prefix/drive_c',
       '$target/prefix/drive_c',
-      skip: const {'windows'},
+      skip: {
+        'windows',
+        for (final row in dependencyTable)
+          for (final file in row.files.values)
+            if (file.folder != null) file.into.toLowerCase(),
+      },
     );
     // apps.json holds the apps, and what the user hid, took off the library
     // or edited (EM2); icons/ the pictures those edits name.
@@ -994,23 +1001,34 @@ Future<List<String>> moveBottle(
 /// with [HostPlatform.copyTree], which keeps links as links; a folder both
 /// have is merged the same way; any other entry [to] has stays as it is. A
 /// link in [to] is never followed, so nothing is written through the links a
-/// prefix keeps to the Mac's own folders. [skip] is matched without case.
+/// prefix keeps to the Mac's own folders. [skip] holds paths under [from], in
+/// lowercase, left out with all they hold; a folder on the way to one is
+/// merged, made in [to] when missing, instead of copied whole.
 Future<void> _mergeInto(
   String from,
   String to, {
   Set<String> skip = const {},
+  String at = '',
 }) async {
   for (final entry in Directory(from).listSync(followLinks: false)) {
     final name = entry.path.split('/').last;
-    if (skip.contains(name.toLowerCase())) continue;
+    final path = '$at$name'.toLowerCase();
+    if (skip.contains(path)) continue;
     final target = '$to/$name';
     final there = FileSystemEntity.typeSync(target, followLinks: false);
-    if (there == FileSystemEntityType.notFound) {
-      await hostPlatform.copyTree(entry.path, target);
-    } else if (there == FileSystemEntityType.directory &&
+    final folder =
         FileSystemEntity.typeSync(entry.path, followLinks: false) ==
-            FileSystemEntityType.directory) {
-      await _mergeInto(entry.path, target);
+        FileSystemEntityType.directory;
+    final onTheWay = folder && skip.any((s) => s.startsWith('$path/'));
+    if (there == FileSystemEntityType.notFound && !onTheWay) {
+      await hostPlatform.copyTree(entry.path, target);
+    } else if (folder &&
+        (there == FileSystemEntityType.directory ||
+            there == FileSystemEntityType.notFound)) {
+      if (there == FileSystemEntityType.notFound) {
+        Directory(target).createSync();
+      }
+      await _mergeInto(entry.path, target, skip: skip, at: '$path/');
     }
   }
 }

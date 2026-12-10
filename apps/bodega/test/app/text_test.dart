@@ -4271,12 +4271,27 @@ void main() {
               'xact',
               'physx',
               'corefonts',
+              'webview2',
               'x',
             ])
               l10n.runtimeLine(id),
           };
           // The old Visual C++ share a line, as the three D3DX do.
-          expect(lines, hasLength(9), reason: l10n.localeName);
+          expect(lines, hasLength(10), reason: l10n.localeName);
+          // DA10: where a WebView2 app's page opens instead, in two steps
+          // named by the menu item's and the dialog button's own text.
+          final webview2 = l10n.runtimeLine('webview2');
+          expect(webview2, contains(l10n.portsMenu), reason: l10n.localeName);
+          expect(
+            webview2,
+            contains(l10n.portsOpenBrowser),
+            reason: l10n.localeName,
+          );
+          expect(
+            webview2.indexOf(l10n.portsMenu),
+            lessThan(webview2.indexOf(l10n.portsOpenBrowser)),
+            reason: l10n.localeName,
+          );
           expect(l10n.runtimeLine('d3dx10'), l10n.runtimeLine('d3dx9'));
           expect(l10n.runtimeLine('vcrun2013'), l10n.runtimeLine('vcrun2005'));
         }

@@ -3128,6 +3128,24 @@
   "@depsLineOther": {
     "description": "What a runtime with no line of its own is, in one line."
   },
+  "depsLineWebview2": "Apps whose window is a web page (WebView2). On the Mac that window stays black for now: if the app can also open in your browser, choose {ports} in its menu while it runs, then {browser}. About 1 GB in each bottle.",
+  "@depsLineWebview2": {
+    "description": "What needs the Microsoft Edge WebView2 runtime, in one line. On the Mac a WebView2 window stays black (seen on 2026-12-09 on both engines, in every configuration tried), so it says how such an app's page opens in the browser instead, in two steps, and what the runtime takes in each bottle (about 953 MB). It says 'the Mac' because Linux was not checked. ports is the app menu's item that lists the app's ports (portsMenu); browser is the button of that list that opens a port's page (portsOpenBrowser).",
+    "placeholders": {
+      "ports": {
+        "type": "String",
+        "example": "Ports…"
+      },
+      "browser": {
+        "type": "String",
+        "example": "Open in browser"
+      }
+    }
+  },
+  "depsInstallerFileType": "Installer files",
+  "@depsInstallerFileType": {
+    "description": "The kind of file the picker takes after a runtime failed to download (depsChooseFile): the installers, cabinets and DLLs runtimes come in."
+  },
   "errInstallTimedOut": "Installing {name} ({arch}) took too long, so Bodega stopped the bottle. Log: {log}",
   "@errInstallTimedOut": {
     "description": "Error, in the Dependencies section: a runtime's install ran past its time limit. name is the runtime, arch its bits (depsArch32, depsArch64 or depsArchAll), log the last step's log.",
@@ -4457,5 +4475,197 @@
         "example": "/Volumes/Games/Bodega"
       }
     }
+  },
+  "bottleFilesBrowse": "Browse files",
+  "@bottleFilesBrowse": {
+    "description": "Button in the bottle's panel that opens a browser of the bottle's C: drive, to find the programs installed in it and add or open them."
+  },
+  "bottleFilesTitle": "Files of {bottle}",
+  "@bottleFilesTitle": {
+    "description": "Title of the browser of a bottle's C: drive.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "Games"
+      }
+    }
+  },
+  "bottleFilesSubtitle": "Find a program installed in the bottle to add it as an app, or to open it once.",
+  "@bottleFilesSubtitle": {
+    "description": "Under the title of the bottle's file browser, opened from the bottle's panel."
+  },
+  "bottleFilesPickSubtitle": "Choose a program installed in the bottle.",
+  "@bottleFilesPickSubtitle": {
+    "description": "Under the title of the bottle's file browser, opened from the add-app dialog to choose a program."
+  },
+  "bottleFilesUp": "Up one folder",
+  "@bottleFilesUp": {
+    "description": "Button of the bottle's file browser that opens the folder above the current one."
+  },
+  "bottleFilesSearchHint": "Search programs in this folder, then press Enter",
+  "@bottleFilesSearchHint": {
+    "description": "Hint of the search field of the bottle's file browser: it finds .exe files by name in the current folder and the folders inside it."
+  },
+  "bottleFilesClearSearch": "Clear the search",
+  "@bottleFilesClearSearch": {
+    "description": "Button in the search field of the bottle's file browser that empties it and shows the folder again."
+  },
+  "bottleFilesSearching": "Searching programs…",
+  "@bottleFilesSearching": {
+    "description": "Shown in the bottle's file browser while a search runs."
+  },
+  "bottleFilesEmpty": "There are no folders or programs here.",
+  "@bottleFilesEmpty": {
+    "description": "Shown in the bottle's file browser when the folder holds no folder and no .exe file."
+  },
+  "bottleFilesNoResults": "No program in {folder} has \"{text}\" in its name.",
+  "@bottleFilesNoResults": {
+    "description": "Shown in the bottle's file browser when a search finds nothing.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "C:\\Program Files"
+      },
+      "text": {
+        "type": "String",
+        "example": "steam"
+      }
+    }
+  },
+  "bottleFilesCapped": "Only the first {count} are shown: type more of the name.",
+  "@bottleFilesCapped": {
+    "description": "Above the results of a search in the bottle's file browser that found more programs than it shows.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "200"
+      }
+    }
+  },
+  "bottleFilesLinkNote": "A folder of your computer, outside the bottle",
+  "@bottleFilesLinkNote": {
+    "description": "Under a link in the bottle's file browser (Documents, Desktop, Downloads…): it leads to the computer's own folder, and the browser does not open it."
+  },
+  "bottleFilesInBottle": "In the bottle",
+  "@bottleFilesInBottle": {
+    "description": "Tag on a program in the bottle's file browser that is already one of the bottle's apps."
+  },
+  "bottleFilesAdd": "Add to bottle",
+  "@bottleFilesAdd": {
+    "description": "Main button of a program in the bottle's file browser: opens the add-app dialog with that program chosen."
+  },
+  "bottleFilesChoose": "Choose",
+  "@bottleFilesChoose": {
+    "description": "Button of a program in the bottle's file browser opened from the add-app dialog: takes that program for the dialog."
+  },
+  "bottleFilesChooseFromBottle": "Choose from the bottle…",
+  "@bottleFilesChooseFromBottle": {
+    "description": "Button of the add-app dialog that opens the bottle's file browser to choose a program installed in the bottle."
+  },
+  "portsMenu": "Ports…",
+  "@portsMenu": {
+    "description": "Item of an app's menu, in the library and on a bottle's page, enabled while the app runs: opens the list of the network ports the bottle's programs have open (AP8)."
+  },
+  "portsTitle": "Ports of {app}",
+  "@portsTitle": {
+    "description": "Title of the dialog that lists the network ports of a running app and the other programs of its bottle.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Player"
+      }
+    }
+  },
+  "portsLanTitle": "This computer on the network",
+  "@portsLanTitle": {
+    "description": "Header of the ports dialog, before this computer's network addresses (IPv4, with the interface name, such as en0 or ZeroTier's), which friends connect to. Not 'Mac': the app also runs on Linux."
+  },
+  "portsLanHint": "Friends on your network or on ZeroTier connect to one of these addresses, with the port.",
+  "@portsLanHint": {
+    "description": "Under this computer's network addresses in the ports dialog: what the addresses are for."
+  },
+  "portsNoLan": "This computer has no network address right now.",
+  "@portsNoLan": {
+    "description": "In the ports dialog, in place of the network addresses, when the computer has none (no Wi-Fi or cable)."
+  },
+  "portsProcess": "{name} · process {pid}",
+  "@portsProcess": {
+    "description": "Heading of one program in the ports dialog: its file name and its process number.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Player.exe"
+      },
+      "pid": {
+        "type": "int",
+        "example": "30039"
+      }
+    }
+  },
+  "portsListening": "Listening",
+  "@portsListening": {
+    "description": "Section of a program in the ports dialog: the TCP ports it waits on and its UDP ports, which a browser or friends can connect to."
+  },
+  "portsConnections": "Connections",
+  "@portsConnections": {
+    "description": "Section of a program in the ports dialog: its TCP connections, open or closing."
+  },
+  "portsProcessNone": "No ports open.",
+  "@portsProcessNone": {
+    "description": "Under the app's own program in the ports dialog, when it has no network port open."
+  },
+  "portsNoneTitle": "No ports open",
+  "@portsNoneTitle": {
+    "description": "Title of the empty ports dialog: no program of the bottle has a network port open."
+  },
+  "portsNoneMessage": "{app} and the other programs of {bottle} have no network ports open right now. The list updates by itself.",
+  "@portsNoneMessage": {
+    "description": "Message of the empty ports dialog.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Player"
+      },
+      "bottle": {
+        "type": "String",
+        "example": "Media"
+      }
+    }
+  },
+  "portsNotRunningTitle": "{app} is not running",
+  "@portsNotRunningTitle": {
+    "description": "Title shown in the ports dialog once the app it was opened for has closed.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Player"
+      }
+    }
+  },
+  "portsNotRunningMessage": "Open it again to see its ports.",
+  "@portsNotRunningMessage": {
+    "description": "Message under portsNotRunningTitle."
+  },
+  "portsOpenBrowser": "Open in browser",
+  "@portsOpenBrowser": {
+    "description": "Button of a listening TCP port in the ports dialog: opens the port's local web page (on 127.0.0.1) in the browser, for an app that serves a web page."
+  },
+  "portsCopy": "Copy {address}",
+  "@portsCopy": {
+    "description": "Tooltip and accessible name of the copy button of a listening TCP port in the ports dialog: copies the address and port to give to friends.",
+    "placeholders": {
+      "address": {
+        "type": "String",
+        "example": "192.168.1.20:51557"
+      }
+    }
+  },
+  "portsServerHint": "Wine's server keeps these for the bottle's programs, without saying which program has each.",
+  "@portsServerHint": {
+    "description": "Under the wineserver's heading in the ports dialog: sockets that no Windows program of the bottle holds itself, which Wine's server keeps for one of them. The Native engine keeps most sockets this way."
+  },
+  "portsProcessNoneServer": "None of its own: Wine's server may keep its ports, below.",
+  "@portsProcessNoneServer": {
+    "description": "Under the app's own program in the ports dialog, in place of portsProcessNone, when the program holds no socket itself but Wine's server, listed below it, holds some."
   }
 }

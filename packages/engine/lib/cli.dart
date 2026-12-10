@@ -32,6 +32,7 @@ usage: bodega install <engine.tar.gz> <hostlibs.tar.gz>
        bodega native-move <bottle>
        bodega rosetta-move <bottle>
        bodega measure <bottle> [seconds]
+       bodega ports <bottle>
        bodega sdl install [file.dmg]
        bodega pads
        bodega catalog list [text]
@@ -48,6 +49,8 @@ usage: bodega install <engine.tar.gz> <hostlibs.tar.gz>
        bodega deps check <bottle> <key>
        bodega deps install <bottle> <id> <x86|x64|all> [file…]
        bodega apps
+       bodega files <bottle> [windows-path]
+       bodega files <bottle> --find <text> [windows-path]
        bodega probe <path>
        bodega open [--backend <b>] [--hud] <bottle> [key]
        bodega switch status

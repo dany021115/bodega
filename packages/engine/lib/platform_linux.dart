@@ -333,6 +333,11 @@ class LinuxPlatform extends HostPlatform {
   @override
   int? gpuUtilization() => null;
 
+  /// Linux may lack `lsof`: `/proc` has it all (AP3).
+  @override
+  Map<int, List<NetSocket>> processSockets(List<int> pids) =>
+      procSockets(pids);
+
   /// A prefix under [home] whose processes include no wineserver (D2).
   @override
   List<WineProcess> orphanWineProcesses(String home) {
