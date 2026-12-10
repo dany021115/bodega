@@ -401,6 +401,13 @@ class MacPlatform extends HostPlatform {
     await _run('/usr/bin/ditto', ['--noqtn', from, to]);
   }
 
+  /// `cp -c` clones on APFS and copies as usual where it cannot; `-R` keeps
+  /// links as links and does not follow them.
+  @override
+  Future<void> cloneTree(String from, String to) async {
+    await _run('/bin/cp', ['-cpR', from, to]);
+  }
+
   @override
   List<String> get applicationDirs => [
     '/Applications',

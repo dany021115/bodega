@@ -470,11 +470,18 @@ class BottleDetailView extends StatelessWidget {
                 );
               }
 
+              // The bottle that is being copied is left alone: renaming or
+              // deleting it now would break the copy.
+              final duplicating = context.select(
+                (BottlesBloc bloc) => bloc.state.duplicating,
+              );
+              final busy = state.isBusy || duplicating == detail.name;
               final column = BottleColumn(
                 detail: detail,
-                isBusy: state.isBusy,
+                isBusy: busy,
                 isOpen: isOpen,
                 hints: hints,
+                duplicating: duplicating,
               );
 
               return LayoutBuilder(
@@ -486,7 +493,7 @@ class BottleDetailView extends StatelessWidget {
                       children: [
                         Padding(
                           padding: const EdgeInsets.all(AppSpacing.xxl),
-                          child: _center(context, detail, isBusy: state.isBusy),
+                          child: _center(context, detail, isBusy: busy),
                         ),
                         if (!panelHidden) ...[
                           const SizedBox(height: AppSpacing.xl),
@@ -501,7 +508,7 @@ class BottleDetailView extends StatelessWidget {
                     // KA7: what the page keys scroll; the panel keeps its own.
                     primary: true,
                     padding: const EdgeInsets.all(AppSpacing.xxl),
-                    child: _center(context, detail, isBusy: state.isBusy),
+                    child: _center(context, detail, isBusy: busy),
                   );
                   if (panelHidden) return center;
                   return ResizablePanel(

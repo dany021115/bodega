@@ -1128,6 +1128,107 @@ Future<void> renameBottle(String home, String from, String to) async {
   await _prepareBottle(home, to);
 }
 
+/// Copies `bottles/<from>` as the new bottle `bottles/<to>` (M13).
+///
+/// An open bottle is refused with [BottleOpen], as [renameBottle] refuses it;
+/// with [stop] it is closed first, which ends what runs in it. The copy is
+/// made in a folder of its own, `bottles/.tmp-duplicate-<random>`, so that
+/// two copies never share one, and renamed at the end: a failure leaves
+/// nothing behind. Links stay links and are not followed: `dosdevices/z:`
+/// still points to `/`, and what a link names outside the bottle (a Mac
+/// folder, a disk) is shared with the source, not copied. The run logs stay
+/// with the source. A bottle folder that is itself a link is refused.
+///
+/// Nothing locks the source while it is copied. If a wineserver runs in it
+/// when the copy is done, or Wine saved its registry meanwhile, the copy is
+/// thrown away with [BottleOpen]: it may mix old and new files.
+Future<void> duplicateBottle(
+  String home,
+  String from,
+  String to, {
+  bool stop = false,
+}) async {
+  final target = bottleDir(home, to);
+  final dir = _existing(home, from);
+  if (FileSystemEntity.isLinkSync(dir)) throw UnexpectedLink(dir);
+  if (Directory(target).existsSync()) throw BottleExists(to);
+  final rt = _installedRuntime(home, dir);
+  if (rt != null) {
+    if (!stop && await _serverRunning(rt, dir)) throw BottleOpen(from);
+    await _wineserver(rt, '$dir/prefix', '-k');
+    await _wineserver(rt, '$dir/prefix', '-w');
+  }
+  await _reap('$dir/prefix');
+  _removeStaleCopies(home);
+  final work = Directory('$home/bottles').createTempSync('.tmp-duplicate-');
+  final tmp = '${work.path}/bottle';
+  final saved = _registryTimes(dir);
+  try {
+    await hostPlatform.cloneTree(dir, tmp);
+    if (rt != null && await _serverRunning(rt, dir) ||
+        !_sameTimes(saved, _registryTimes(dir))) {
+      throw BottleOpen(from);
+    }
+    if (!_isRealDirectory(tmp)) throw UnexpectedLink(tmp);
+    final logs = '$tmp/logs';
+    if (FileSystemEntity.isLinkSync(logs)) {
+      Link(logs).deleteSync();
+    } else if (Directory(logs).existsSync()) {
+      Directory(logs).deleteSync(recursive: true);
+    }
+    Directory(logs).createSync();
+    // A bottle made with this name while the copy ran.
+    if (Directory(target).existsSync()) throw BottleExists(to);
+    Directory(tmp).renameSync(target);
+  } finally {
+    _discard(work);
+  }
+  try {
+    await _prepareBottle(home, to);
+  } on EngineFailure {
+    // The copy is whole. Every launch prepares its bottle again (R13).
+  }
+}
+
+/// Deletes [folder] without letting a failure hide the error that comes with
+/// it, since a half-made copy is only waste.
+void _discard(Directory folder) {
+  try {
+    if (folder.existsSync()) folder.deleteSync(recursive: true);
+  } on FileSystemException {
+    // The next copy clears it (see [_removeStaleCopies]).
+  }
+}
+
+/// Removes the folders of copies a crash cut short: a day old is long past
+/// any copy still running.
+void _removeStaleCopies(String home) {
+  for (final entry in Directory('$home/bottles').listSync(followLinks: false)) {
+    if (entry is! Directory) continue;
+    if (!entry.path.split('/').last.startsWith('.tmp-duplicate-')) continue;
+    if (DateTime.now().difference(entry.statSync().modified) >
+        const Duration(days: 1)) {
+      _discard(entry);
+    }
+  }
+}
+
+/// When Wine last saved each registry file of the bottle in [dir].
+List<DateTime?> _registryTimes(String dir) => [
+  for (final file in ['system.reg', 'user.reg', 'userdef.reg'])
+    switch (File('$dir/prefix/$file')) {
+      final f when f.existsSync() => f.lastModifiedSync(),
+      _ => null,
+    },
+];
+
+bool _sameTimes(List<DateTime?> a, List<DateTime?> b) {
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
 /// The bottle's runtime, or null when it is not installed (MB3).
 String? _installedRuntime(String home, String dir) {
   try {

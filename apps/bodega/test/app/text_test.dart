@@ -57,6 +57,7 @@ import 'package:bodega/app/shared/widgets/shell_body.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/backend_info.dart';
 import 'package:bodega/domain/entities/backend_role.dart';
+import 'package:bodega/domain/entities/bottle.dart';
 import 'package:bodega/domain/entities/bottle_detail.dart';
 import 'package:bodega/domain/entities/bottle_step.dart';
 import 'package:bodega/domain/entities/catalog_app.dart';
@@ -1254,6 +1255,7 @@ void main() {
   // them (L11, L12, L15).
   group("a bottle's panel", () {
     late _MockBottleDetail bottle;
+    late _MockBottles bottles;
     late _MockLibrary library;
     late _MockSetup setup;
     late _MockSections sections;
@@ -1262,6 +1264,15 @@ void main() {
 
     setUp(() {
       bottle = _MockBottleDetail();
+      bottles = _MockBottles();
+      whenListen(
+        bottles,
+        const Stream<BottlesState>.empty(),
+        initialState: const BottlesState(
+          isLoading: false,
+          bottles: [Bottle(name: _bottle, ready: true)],
+        ),
+      );
       library = _MockLibrary();
       setup = _MockSetup();
       sections = _MockSections();
@@ -1301,6 +1312,7 @@ void main() {
       Locale locale, {
       BottleDetail? detail,
       bool isOpen = false,
+      String? duplicating,
     }) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(600, 3000);
@@ -1310,6 +1322,7 @@ void main() {
           MultiBlocProvider(
             providers: [
               BlocProvider<BottleDetailBloc>.value(value: bottle),
+              BlocProvider<BottlesBloc>.value(value: bottles),
               BlocProvider<LibraryBloc>.value(value: library),
               BlocProvider<SetupBloc>.value(value: setup),
               BlocProvider<SectionsBloc>.value(value: sections),
@@ -1325,6 +1338,7 @@ void main() {
                   isBusy: false,
                   isOpen: isOpen,
                   hints: const [],
+                  duplicating: duplicating,
                 ),
               ),
             ),
@@ -1531,6 +1545,88 @@ void main() {
           await tester.pumpAndSettle();
           verify(() => bottle.add(const BottleDetailEvent.setSync('none')))
               .called(1);
+        });
+
+        testWidgets('duplicating asks the name of the copy $lang', (
+          tester,
+        ) async {
+          final l10n = lookupAppL10n(locale);
+          await pumpColumn(tester, locale);
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text(l10n.duplicateBottleTitle), findsOneWidget);
+          expect(find.text('$_bottle-copy'), findsOneWidget);
+          await tester.tap(
+            find.widgetWithText(FilledButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+          // Closed, so nothing else was asked, and nothing is stopped.
+          verify(
+            () => bottles.add(
+              const BottlesEvent.duplicate(_bottle, '$_bottle-copy'),
+            ),
+          ).called(1);
+        });
+
+        testWidgets('duplicating an open bottle says it closes $lang', (
+          tester,
+        ) async {
+          final l10n = lookupAppL10n(locale);
+          await pumpColumn(tester, locale, isOpen: true);
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.widgetWithText(FilledButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text(l10n.bottleStopConfirm(_bottle)), findsOneWidget);
+          for (final stop in [false, true]) {
+            verifyNever(
+              () => bottles.add(
+                BottlesEvent.duplicate(_bottle, '$_bottle-copy', stop: stop),
+              ),
+            );
+          }
+          await tester.tap(
+            find.widgetWithText(FilledButton, l10n.commonDuplicate),
+          );
+          await tester.pumpAndSettle();
+          verify(
+            () => bottles.add(
+              const BottlesEvent.duplicate(
+                _bottle,
+                '$_bottle-copy',
+                stop: true,
+              ),
+            ),
+          ).called(1);
+        });
+
+        testWidgets('a copy that runs says so and blocks another $lang', (
+          tester,
+        ) async {
+          final l10n = lookupAppL10n(locale);
+          await pumpColumn(tester, locale, duplicating: _bottle);
+          final copying = find.widgetWithText(
+            OutlinedButton,
+            l10n.bottleDuplicating,
+          );
+          expect(copying, findsOneWidget);
+          expect(tester.widget<OutlinedButton>(copying).onPressed, isNull);
+
+          // Another bottle's page: not the one copied, but one copy at a time.
+          await pumpColumn(tester, locale, duplicating: 'other');
+          final other = find.widgetWithText(
+            OutlinedButton,
+            l10n.commonDuplicate,
+          );
+          expect(tester.widget<OutlinedButton>(other).onPressed, isNull);
         });
 
         testWidgets('deleting it asks with its own confirmation $lang', (
@@ -2702,6 +2798,17 @@ void main() {
                 ),
                 BlocProvider<InstallBloc>.value(value: install),
                 BlocProvider<SwitchBloc>.value(value: switchGames),
+                BlocProvider<BottlesBloc>.value(
+                  value: () {
+                    final bottles = _MockBottles();
+                    whenListen(
+                      bottles,
+                      const Stream<BottlesState>.empty(),
+                      initialState: const BottlesState(),
+                    );
+                    return bottles;
+                  }(),
+                ),
                 BlocProvider<AppGamesBloc>.value(value: _quietAppGames()),
                 BlocProvider<DependenciesBloc>.value(
                   value: _quietDependencies(),
