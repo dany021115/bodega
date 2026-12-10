@@ -14,6 +14,7 @@ import 'package:bodega/app/presentation/bottles/widgets/library_toggle.dart';
 import 'package:bodega/app/presentation/bottles/widgets/run_options_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/edit_app_dialog.dart';
 import 'package:bodega/app/presentation/library/widgets/native_options_dialog.dart';
+import 'package:bodega/app/presentation/library/widgets/ports_dialog.dart';
 import 'package:bodega/app/router.dart';
 import 'package:bodega/app/shared/graphics_of.dart';
 import 'package:bodega/app/shared/text/app_text.dart';
@@ -97,6 +98,13 @@ class BottleDetailView extends StatelessWidget {
       hud: app.hud,
       native: app.nativeEngine,
       rosetta: app.nativeEngine && app.outsideBottle,
+      running:
+          anchor
+              .read<LibraryBloc>()
+              .state
+              .running[detail.name]
+              ?.contains(app.key) ??
+          false,
     );
     if (action == null || !anchor.mounted) return;
 
@@ -116,6 +124,8 @@ class BottleDetailView extends StatelessWidget {
           env: app.env,
           title: app.title,
         );
+      case AppMenuAction.ports:
+        await showPorts(anchor, app);
       case AppMenuAction.hud:
         anchor.read<BottleDetailBloc>().add(
           BottleDetailEvent.setHud(app.key, !app.hud),

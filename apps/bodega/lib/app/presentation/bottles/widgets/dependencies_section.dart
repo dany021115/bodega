@@ -52,13 +52,15 @@ class _DependenciesSectionState extends State<DependenciesSection> {
     }
   }
 
+  /// DA11: what the runtimes come in, an installer, a cabinet (WebView2) or
+  /// a DLL (D3DCompiler); the engine checks the file against its pin anyway.
   Future<void> _pickInstaller(RuntimeItem item) async {
     final bloc = context.read<DependenciesBloc>();
-    final programs = XTypeGroup(
-      label: context.l10n.commonProgramsFileType,
-      extensions: ['exe', 'EXE'],
+    final installers = XTypeGroup(
+      label: context.l10n.depsInstallerFileType,
+      extensions: const ['exe', 'EXE', 'cab', 'CAB', 'dll', 'DLL'],
     );
-    final file = await openFile(acceptedTypeGroups: [programs]);
+    final file = await openFile(acceptedTypeGroups: [installers]);
     if (file != null) {
       bloc.add(DependenciesEvent.installFile(widget.bottle, item, file.path));
     }

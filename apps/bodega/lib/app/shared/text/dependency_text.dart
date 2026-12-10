@@ -32,6 +32,9 @@ extension DependencyText on AppL10n {
     'xact' => depsLineXact,
     'physx' => depsLinePhysx,
     'corefonts' => depsLineCorefonts,
+    // DA10: by the app menu's item and the ports list's button, so the
+    // line can't drift from what they say.
+    'webview2' => depsLineWebview2(portsMenu, portsOpenBrowser),
     _ => depsLineOther,
   };
 

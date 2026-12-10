@@ -11,11 +11,15 @@ class AppSearchField extends StatefulWidget {
   final String initial;
   final ValueChanged<String> onChanged;
 
+  /// Enter in the field, for a search too slow to run on every key (BF8).
+  final ValueChanged<String>? onSubmitted;
+
   const AppSearchField({
     super.key,
     required this.hint,
     this.initial = '',
     required this.onChanged,
+    this.onSubmitted,
   });
 
   @override
@@ -84,6 +88,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
                 cursorWidth: 1.5,
                 cursorHeight: 15,
                 onChanged: _change,
+                onSubmitted: widget.onSubmitted,
                 decoration: InputDecoration(
                   filled: false,
                   isCollapsed: true,

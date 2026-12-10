@@ -24,6 +24,17 @@ typedef Dependency = ({
 /// One file to download: [file] is its name in `downloads/`.
 typedef Download = ({String url, String sha256, int bytes, String file});
 
+/// A `REG_SZ` value an install writes with `reg add` (DE14): [key] starts
+/// with its hive, as `reg` takes it (`HKCU\Software\…`).
+typedef RegistryValue = ({String key, String name, String data});
+
+/// A cabinet's top folder that an install moves whole (DE14): its [name],
+/// matched without case, and what it holds once open, counted from the
+/// cabinet's own file table: [files] regular files of [bytes] together.
+/// Wine's `extrac32` exits 0 whatever it wrote, so this is how a cut-short
+/// extraction (a full disk) is told from a good one.
+typedef CabFolder = ({String name, int files, int bytes});
+
 /// How an install puts a runtime in the bottle (design §4).
 enum DependencyKind {
   /// Runs each download headless with `args`.
@@ -55,22 +66,28 @@ final class DependencyFile {
     this.replacesMono = false,
     this.netRelease,
     this.minutes = 10,
+    this.registry = const [],
+    this.env = const {},
   }) : kind = DependencyKind.run,
        cabs = const [],
        take = const [],
+       folder = null,
        into = '',
        register = const [],
        fonts = const {};
 
   const DependencyFile.cab(
     this.downloads, {
-    required this.take,
+    this.take = const [],
+    this.folder,
     required this.into,
     required this.marker,
     this.cabs = const [],
     this.register = const [],
     this.fonts = const {},
     this.minutes = 10,
+    this.registry = const [],
+    this.env = const {},
   }) : kind = DependencyKind.cab,
        args = const [],
        repairArgs = const [],
@@ -79,20 +96,25 @@ final class DependencyFile {
        replacesMono = false,
        netRelease = null;
 
-  const DependencyFile.copy(this.downloads, {required this.marker})
-    : kind = DependencyKind.copy,
-      args = const [],
-      repairArgs = const [],
-      wineManifests = const [],
-      windowsDuring = null,
-      replacesMono = false,
-      netRelease = null,
-      cabs = const [],
-      take = const [],
-      into = '',
-      register = const [],
-      fonts = const {},
-      minutes = 10;
+  const DependencyFile.copy(
+    this.downloads, {
+    required this.marker,
+    this.registry = const [],
+    this.env = const {},
+  }) : kind = DependencyKind.copy,
+       args = const [],
+       repairArgs = const [],
+       wineManifests = const [],
+       windowsDuring = null,
+       replacesMono = false,
+       netRelease = null,
+       cabs = const [],
+       take = const [],
+       folder = null,
+       into = '',
+       register = const [],
+       fonts = const {},
+       minutes = 10;
 
   final DependencyKind kind;
   final List<Download> downloads;
@@ -125,6 +147,10 @@ final class DependencyFile {
   /// cab: patterns of the files to copy, into [into] in lowercase.
   final List<String> take;
 
+  /// cab: the cabinet's top folder that takes [into]'s place whole, with its
+  /// subfolders and names as they are, instead of [take]'s files (DE14).
+  final CabFolder? folder;
+
   /// cab: the folder under `drive_c` they go to.
   final String into;
 
@@ -137,6 +163,13 @@ final class DependencyFile {
 
   /// The time limit for the whole install.
   final int minutes;
+
+  /// Values written after a good install, beside the row's overrides (DE14).
+  final List<RegistryValue> registry;
+
+  /// Variables every launch in the bottle gets while this install is there,
+  /// under every variable the user sets (DE15).
+  final Map<String, String> env;
 
   /// What its downloads weigh together.
   int get bytes => downloads.fold(0, (sum, d) => sum + d.bytes);
@@ -265,6 +298,14 @@ const _fontFaces = {
   'verdanaz.ttf': 'Verdana Bold Italic',
   'webdings.ttf': 'Webdings',
 };
+
+/// The WebView2 runtime Bodega pins: Microsoft's x64 Fixed Version (DE13).
+const _webView2Version = '158.0.4370.61';
+
+/// Where it goes under `drive_c`: one folder per version, apart from where
+/// Microsoft's Evergreen installer writes (design §12.2).
+const _webView2Folder =
+    'Program Files/Microsoft/WebView2 Fixed Version/$_webView2Version';
 
 const _xactFiles = [
   'xactengine*.dll',
@@ -803,6 +844,55 @@ const dependencies = <Dependency>[
       ),
     },
   ),
+  // Design §12, checked on 2026-12-09 with a .NET WPF app on both engines.
+  // The cabinet is linked from developer.microsoft.com/microsoft-edge/webview2
+  // ("Fixed Version"); Wine's extrac32 keeps its tree of 258 files.
+  (
+    id: 'webview2',
+    name: 'Microsoft Edge WebView2',
+    // Apps carry WebView2Loader.dll beside them, and .NET ones load it by name.
+    imports: [],
+    dlls: [],
+    windows: null,
+    files: {
+      'x64': DependencyFile.cab(
+        [
+          (
+            url:
+                'https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/fb04cb1e-4719-4b6d-adbd-c0733f160944/Microsoft.WebView2.FixedVersionRuntime.$_webView2Version.x64.cab',
+            sha256: '46f5d06fa2d0709513f0e92df5ece1d95acd22b2748bb17385bd35e8b0514567',
+            bytes: 438710732,
+            file: 'webview2-$_webView2Version-x64.cab',
+          ),
+        ],
+        // Counted from the cabinet's file table (lsar, and a parse of it):
+        // one top folder, 258 files, 991,506,725 bytes.
+        folder: (
+          name: 'Microsoft.WebView2.FixedVersionRuntime.$_webView2Version.x64',
+          files: 258,
+          bytes: 991506725,
+        ),
+        into: _webView2Folder,
+        marker: '$_webView2Folder/msedgewebview2.exe',
+        // Wine's dcomp is a stub: on Windows 7 the GPU process never asks
+        // for DirectComposition, so it does not die when it fails.
+        registry: [
+          (
+            key: r'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe',
+            name: 'Version',
+            data: 'win7',
+          ),
+        ],
+        env: {
+          'WEBVIEW2_BROWSER_EXECUTABLE_FOLDER':
+              'C:\\Program Files\\Microsoft\\WebView2 Fixed Version\\$_webView2Version',
+        },
+        // About 1.4 GB to cut and open: 7 s under Rosetta here, but not
+        // measured on a slow disk or on Linux.
+        minutes: 20,
+      ),
+    },
+  ),
 ];
 
 /// Where the runtimes come from. A test replaces it; the app never does.
@@ -843,6 +933,17 @@ bool? dependencyStatus(String home, String bottle, String id, String arch) {
     return null;
   }
 }
+
+/// The variables of every runtime installed in [bottle] (DE15), for a
+/// launch to put under all others; nothing for a runtime whose status is not
+/// `true`, so a bottle that can't be read launches as before.
+Map<String, String> _runtimeEnv(String home, String bottle) => {
+  for (final row in dependencyTable)
+    for (final MapEntry(key: arch, value: file) in row.files.entries)
+      if (file.env.isNotEmpty &&
+          dependencyStatus(home, bottle, row.id, arch) == true)
+        ...file.env,
+};
 
 /// Whether runtime [id] for [arch] is surely in the bottle.
 bool dependencyInstalled(String home, String bottle, String id, String arch) =>
@@ -1273,11 +1374,13 @@ Future<AppNeeds> appNeeds(String home, String bottle, String key) async {
   }
 
   /// The arch [id] installs for: `all`, or the program's; null for an id
-  /// that is not in the table, or a program that was not read.
+  /// that is not in the table, a program that was not read, or a program
+  /// whose arch the row has no install for, as WebView2's x86 (DE16).
   String? archFor(String id, String? program) {
     final row = dependencyTable.where((row) => row.id == id).firstOrNull;
     if (row == null) return null;
-    return row.files.containsKey('all') ? 'all' : program;
+    if (row.files.containsKey('all')) return 'all';
+    return row.files.containsKey(program) ? program : null;
   }
 
   String? arch;
@@ -1301,10 +1404,12 @@ Future<AppNeeds> appNeeds(String home, String bottle, String key) async {
             if (!_nameMatches(dll, pattern) || scan.besideIt.contains(dll)) {
               continue;
             }
+            final at = archFor(row.id, arch);
+            if (at == null) continue;
             final missing = wine != null && !File('$wine/$dll').existsSync();
             add(
               row.id,
-              archFor(row.id, arch)!,
+              at,
               missing ? Need.recommended : Need.optional,
               missing ? NeedReason.notInWine : NeedReason.imported,
               dll,
@@ -1448,6 +1553,40 @@ Future<String> installDependency(
     return code;
   }
 
+  /// The row's overrides, then the file's [DependencyFile.registry] values,
+  /// once its files are good.
+  Future<void> settings() async {
+    for (final dll in row.dlls) {
+      // A copy runs nothing in Wine: its log is the overrides'.
+      final regLog = await _reg(home, bottle, [
+        'add',
+        r'HKCU\Software\Wine\DllOverrides',
+        '/v',
+        dll,
+        '/t',
+        'REG_SZ',
+        '/d',
+        'native,builtin',
+        '/f',
+      ]);
+      if (log.isEmpty) log = regLog;
+    }
+    for (final value in pin.registry) {
+      final regLog = await _reg(home, bottle, [
+        'add',
+        value.key,
+        '/v',
+        value.name,
+        '/t',
+        'REG_SZ',
+        '/d',
+        value.data,
+        '/f',
+      ]);
+      if (log.isEmpty) log = regLog;
+    }
+  }
+
   final manifests = '$prefix/drive_c/windows/winsxs/manifests';
   final aside = Directory('$dir/wine-manifests');
   final moved = <String>[
@@ -1531,25 +1670,21 @@ Future<String> installDependency(
           }
         }
       case DependencyKind.cab:
-        await _installCab(prefix, id, arch, pin, paths, step, () => log);
+        await _installCab(
+          prefix,
+          id,
+          arch,
+          pin,
+          paths,
+          step,
+          () => log,
+          settings,
+        );
       case DependencyKind.copy:
         _writeOver(paths.single, '$prefix/drive_c/${pin.marker}');
     }
-    for (final dll in row.dlls) {
-      // A copy runs nothing in Wine: its log is the overrides'.
-      final regLog = await _reg(home, bottle, [
-        'add',
-        r'HKCU\Software\Wine\DllOverrides',
-        '/v',
-        dll,
-        '/t',
-        'REG_SZ',
-        '/d',
-        'native,builtin',
-        '/f',
-      ]);
-      if (log.isEmpty) log = regLog;
-    }
+    // A folder's are written before it takes its place (DE14).
+    if (pin.folder == null) await settings();
     if (!dependencyInstalled(home, bottle, id, arch)) {
       throw DependencyNotInstalled(id, arch, log);
     }
@@ -1590,9 +1725,11 @@ Future<String> installDependency(
 /// header into `windows/temp/bodega-<id>`, opened there by Wine's `extrac32`,
 /// then the inner cabinets that match `cabs`; the files that match `take` go
 /// into `into` in lowercase, `register` runs the arch's `regsvr32` on the DLLs
-/// that match it, and `fonts` are registered as winetricks does. Each Wine
-/// step is one batch file, so Wine starts once per step. The folder goes
-/// whatever happens.
+/// that match it, and `fonts` are registered as winetricks does. With
+/// `folder`, that folder of the cabinet takes `into`'s place whole instead,
+/// once it holds what the cabinet lists and [settings] are written (DE14).
+/// Each Wine step is one batch file, so Wine starts once per step. The
+/// temporary folder goes whatever happens.
 Future<void> _installCab(
   String prefix,
   String id,
@@ -1601,6 +1738,7 @@ Future<void> _installCab(
   List<String> paths,
   Future<int> Function(String, List<String>) step,
   String Function() log,
+  Future<void> Function() settings,
 ) async {
   final temp = Directory('$prefix/drive_c/windows/temp/bodega-$id');
   final win = 'C:\\windows\\temp\\bodega-$id';
@@ -1636,6 +1774,53 @@ Future<void> _installCab(
           'extrac32 /y /e /l $win\\inner $win\\outer\\$name',
       ]);
       from = '${temp.path}/inner';
+    }
+    if (pin.folder case final folder?) {
+      final found = [
+        // extrac32 makes its folder only for a file it writes.
+        if (_isRealDirectory(from))
+          for (final entry in Directory(from).listSync(followLinks: false))
+            if (_isRealDirectory(entry.path) &&
+                _nameMatches(entry.path.split('/').last, folder.name))
+              entry.path,
+      ];
+      if (found.length != 1) throw DependencyNotInstalled(id, arch, log());
+      final tree = found.single;
+      // extrac32 exits 0 whatever it wrote: a full disk leaves files short
+      // or missing, and the marker, early in the cabinet, can be whole.
+      if (_treeOf(tree) != (files: folder.files, bytes: folder.bytes) ||
+          !_markerFiles(
+            tree,
+            pin.marker.substring(pin.into.length + 1),
+          ).any(_isVendors)) {
+        throw DependencyNotInstalled(id, arch, log());
+      }
+      final into = _realParents('$prefix/drive_c', pin.into);
+      final there = FileSystemEntity.typeSync(into, followLinks: false);
+      if (there != FileSystemEntityType.notFound &&
+          there != FileSystemEntityType.directory &&
+          there != FileSystemEntityType.file) {
+        throw UnexpectedLink(into);
+      }
+      // The values first: a reg that fails leaves the old tree as it was.
+      await settings();
+      // The old tree waits in the temporary folder, and goes with it (links
+      // inside deleted, never followed), or comes back if the new one can't
+      // take its place.
+      final old = '${temp.path}/old';
+      void move(String from, String to) =>
+          there == FileSystemEntityType.directory
+          ? Directory(from).renameSync(to)
+          : File(from).renameSync(to);
+      if (there != FileSystemEntityType.notFound) move(into, old);
+      try {
+        // Both under drive_c: a move, not 953 MB more on the disk.
+        Directory(tree).renameSync(into);
+      } on FileSystemException {
+        if (there != FileSystemEntityType.notFound) move(old, into);
+        rethrow;
+      }
+      return;
     }
     final into = '$prefix/drive_c/${pin.into}';
     if (FileSystemEntity.typeSync(into, followLinks: false) ==
@@ -1723,6 +1908,42 @@ bool _cutCabinet(String path, String to) {
   } finally {
     input.closeSync();
   }
+}
+
+/// [path] under [drive], with every folder before its last part a real one,
+/// made when missing: a link on the way would lead out of the bottle.
+String _realParents(String drive, String path) {
+  var at = drive;
+  final parts = path.split('/');
+  for (final part in [null, ...parts.take(parts.length - 1)]) {
+    if (part != null) at = '$at/$part';
+    if (FileSystemEntity.typeSync(at, followLinks: false) ==
+        FileSystemEntityType.notFound) {
+      Directory(at).createSync();
+    }
+    if (!_isRealDirectory(at)) throw UnexpectedLink(at);
+  }
+  return '$at/${parts.last}';
+}
+
+/// How many regular files [dir] holds at any depth, and their bytes together;
+/// null when anything under it is a link, which is never followed.
+({int files, int bytes})? _treeOf(String dir) {
+  var files = 0, bytes = 0;
+  for (final entry in Directory(
+    dir,
+  ).listSync(recursive: true, followLinks: false)) {
+    switch (entry) {
+      case File():
+        files++;
+        bytes += entry.lengthSync();
+      case Directory():
+        break;
+      default:
+        return null;
+    }
+  }
+  return (files: files, bytes: bytes);
 }
 
 /// The names of the regular files in [dir], no link followed.

@@ -9,6 +9,7 @@ import 'package:bodega/app/shared/widgets/status_chip.dart';
 import 'package:bodega/domain/entities/dependency.dart';
 import 'package:bodega/domain/entities/wine_tool.dart';
 import 'package:bodega/l10n/l10n.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,24 @@ class _MockSections extends MockBloc<SectionsEvent, SectionsState>
 
 class _MockBottleDetail extends MockBloc<BottleDetailEvent, BottleDetailState>
     implements BottleDetailBloc {}
+
+/// file_selector's picker: what each call accepted, answered with [answer].
+class _Picker extends FileSelectorPlatform {
+  final String answer;
+  final groups = <List<XTypeGroup>>[];
+
+  _Picker(this.answer);
+
+  @override
+  Future<XFile?> openFile({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async {
+    groups.add(acceptedTypeGroups ?? const []);
+    return XFile(answer);
+  }
+}
 
 const _vc2008 = Dependency(
   id: 'vcrun2008',
@@ -340,6 +359,51 @@ void main() {
     );
     expect(find.text(en.depsChooseFile), findsOneWidget);
     expect(find.text(en.commonCopyDetails), findsOneWidget);
+  });
+
+  testWidgets('the picker takes the cabinet WebView2 downloads (DA11)', (
+    tester,
+  ) async {
+    const webview2 = Dependency(
+      id: 'webview2',
+      name: 'Microsoft Edge WebView2',
+      arch: Arch.x64,
+      bytes: 438710732,
+      status: DependencyStatus.notInstalled,
+    );
+    final real = FileSelectorPlatform.instance;
+    addTearDown(() => FileSelectorPlatform.instance = real);
+    final picker = _Picker('/Users/q/Downloads/webview2.cab');
+    FileSelectorPlatform.instance = picker;
+    await pump(
+      tester,
+      const DependenciesState(
+        bottles: {
+          'games': BottleDependencies(all: [webview2]),
+        },
+        error: AppError.network(detail: 'Connection reset by peer'),
+        failed: NeedItem.runtime('webview2', Arch.x64),
+        failedBottle: 'games',
+      ),
+    );
+    expect(find.text('Install 64-bit · 438.7 MB'), findsOneWidget);
+    await tester.tap(find.text(en.depsChooseFile));
+    await tester.pump();
+    final extensions = picker.groups.single.single.extensions;
+    // In both cases: GTK's file filter on Linux tells case apart.
+    expect(
+      extensions,
+      unorderedEquals(['cab', 'CAB', 'exe', 'EXE', 'dll', 'DLL']),
+    );
+    verify(
+      () => bloc.add(
+        const DependenciesEvent.installFile(
+          'games',
+          RuntimeItem('webview2', Arch.x64),
+          '/Users/q/Downloads/webview2.cab',
+        ),
+      ),
+    ).called(1);
   });
 
   testWidgets('every runtime, its state per arch, and its button (RA5)', (

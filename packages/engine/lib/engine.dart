@@ -15,6 +15,7 @@ import 'probe_data.dart';
 
 part 'apps.dart';
 part 'backends.dart';
+part 'bottle_files.dart';
 part 'catalog.dart';
 part 'cli.dart';
 part 'dependencies.dart';
@@ -28,6 +29,7 @@ part 'processes.dart';
 part 'platform.dart';
 part 'platform_linux.dart';
 part 'platform_mac.dart';
+part 'ports.dart';
 part 'gamepads.dart';
 part 'runtimes.dart';
 part 'switch.dart';
@@ -518,8 +520,10 @@ Future<String> _launchIn(
   final programEnv = settings.programs[key]?.env ?? const <String, String>{};
   final userEnv = {...settings.env, ...programEnv, ...env};
   if (mach9) Directory('$dir/cache/vkd3d').createSync(recursive: true);
-  // Backend, then the game's fix, then bottle, program and this launch (M8, F3).
+  // The installed runtimes' (DE15), backend, then the game's fix, then bottle,
+  // program and this launch (M8, F3).
   final launchEnv = {
+    if (!_ownRuns.contains(key)) ..._runtimeEnv(home, name),
     if (!mach9) ...backendEnv(home, choice.name, hud: hudOn),
     if (!mach9 && choice.name == 'dxvk')
       ...hostPlatform.dxvkEnv(dir, async: settings.dxvkAsync),

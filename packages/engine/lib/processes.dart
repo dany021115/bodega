@@ -8,10 +8,13 @@ typedef WineProcess = ({int pid, double cpu, String command});
 /// The program file name of a Wine process's [command], lower-cased, or null
 /// when it runs no `.exe`: `fifa22.exe` from `FIFA22.exe`,
 /// `Z:\Volumes\X\FIFA22.exe` or `C:\a b\FIFA22.exe -k x`.
-String? programName(String command) => RegExp(
+String? programName(String command) => programFile(command)?.toLowerCase();
+
+/// [programName] as the process has it: `FIFA22.exe`.
+String? programFile(String command) => RegExp(
   r'([^\\/]+?\.exe)(?=\s|$)',
   caseSensitive: false,
-).firstMatch(command)?.group(1)?.toLowerCase();
+).firstMatch(command)?.group(1);
 
 /// Whether [process] is a wineserver: its command ends in `/wineserver`,
 /// maybe with options.

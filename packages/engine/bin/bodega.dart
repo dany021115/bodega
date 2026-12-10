@@ -184,6 +184,7 @@ Future<void> main(List<String> args) async {
         return 0;
       },
     ['deps', ...final rest] => depsVerb(rest, stdout),
+    ['files', ...final rest] => filesVerb(rest, stdout),
     ['catalog', 'install', final id, ...final rest]
         when parseCatalogInstall(rest) != null =>
       (home) async {
@@ -198,6 +199,11 @@ Future<void> main(List<String> args) async {
         return 0;
       },
     ['wait', final bottle] => (home) => waitBottle(home, bottle),
+    // AP7: what the bottle's processes have open, one line per socket.
+    ['ports', final bottle] => (home) async {
+      portLines(bottlePorts(home, bottle)).forEach(stdout.writeln);
+      return 0;
+    },
     ['stop', final bottle] => (home) => stopBottle(home, bottle),
     ['rename', final from, final to] => (home) async {
       await renameBottle(home, from, to);

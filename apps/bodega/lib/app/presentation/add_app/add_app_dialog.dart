@@ -5,6 +5,7 @@ import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/presentation/add_app/widgets/installer_choice.dart';
 import 'package:bodega/app/presentation/add_app/widgets/popular_app_card.dart';
+import 'package:bodega/app/presentation/bottle_files/bottle_files_dialog.dart';
 import 'package:bodega/app/router.dart';
 import 'package:bodega/app/shared/text/error_text.dart';
 import 'package:bodega/app/shared/widgets/copy_details_button.dart';
@@ -28,15 +29,22 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 XTypeGroup _programs(AppL10n l10n) =>
     XTypeGroup(label: l10n.commonProgramsFileType, extensions: ['exe', 'EXE']);
 
-/// Returns the key of the app it added, or null.
+/// Returns the key of the app it added, or null. [exe] comes already chosen,
+/// as the file picker would choose it: the bottle's file browser's "Add to
+/// bottle" (BF9).
 Future<String?> showAddAppDialog(
   BuildContext context, {
   required String bottle,
   required bool native,
+  String? exe,
 }) => showDialog<String>(
   context: context,
   builder: (_) => BlocProvider(
-    create: (_) => getIt<AddAppBloc>()..add(AddAppEvent.load(bottle)),
+    create: (_) {
+      final bloc = getIt<AddAppBloc>()..add(AddAppEvent.load(bottle));
+      if (exe != null) bloc.add(AddAppEvent.exeChosen(exe));
+      return bloc;
+    },
     child: AddAppDialog(native: native),
   ),
 );
@@ -86,6 +94,26 @@ class _AddAppDialogState extends State<AddAppDialog> {
       acceptedTypeGroups: [programs],
     );
     if (file != null) bloc.add(AddAppEvent.installedChosen(file.path));
+  }
+
+  /// The bottle's own files, which the file picker hides in `~/Library`
+  /// (BF11): what is picked goes where the picker's choice goes.
+  Future<void> _pickFromBottle(
+    BuildContext context, {
+    required bool installed,
+  }) async {
+    final bloc = context.read<AddAppBloc>();
+    final file = await showBottleFilesDialog(
+      context,
+      bottle: bloc.state.bottle,
+      mode: BottleFilesMode.pick,
+    );
+    if (file == null) return;
+    bloc.add(
+      installed
+          ? AddAppEvent.installedChosen(file.path)
+          : AddAppEvent.exeChosen(file.path),
+    );
   }
 
   void _install(BuildContext context, CatalogApp app) {
@@ -324,7 +352,20 @@ class _AddAppDialogState extends State<AddAppDialog> {
           ],
         );
       case AddAppStep.pickInstalled:
-        return Text(l10n.addAppInstallerFinished, style: styles.body);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.addAppInstallerFinished, style: styles.body),
+            const SizedBox(height: AppSpacing.sm),
+            // BF11: the file picker, for a program that went where the
+            // bottle's browser does not go, as a folder of the computer.
+            OutlinedButton.icon(
+              onPressed: () => _pickInstalled(context, state.driveC),
+              icon: const Icon(Icons.folder_open_rounded, size: 18),
+              label: Text(l10n.addAppChooseExe),
+            ),
+          ],
+        );
       case AddAppStep.form || AddAppStep.done:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -357,21 +398,27 @@ class _AddAppDialogState extends State<AddAppDialog> {
             const SizedBox(height: AppSpacing.lg),
             Text(l10n.addAppProgram, style: styles.caption),
             const SizedBox(height: AppSpacing.xs),
-            Row(
+            Text(
+              state.exe?.split('/').last ?? l10n.addAppNoProgram,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: styles.body,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            // A Wrap: both fit side by side only in a wide window.
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
-                Expanded(
-                  child: Text(
-                    state.exe?.split('/').last ?? l10n.addAppNoProgram,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: styles.body,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
                 OutlinedButton.icon(
                   onPressed: () => _pickExe(context),
                   icon: const Icon(Icons.folder_open_rounded, size: 18),
                   label: Text(l10n.addAppChooseExe),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _pickFromBottle(context, installed: false),
+                  icon: const Icon(Icons.wine_bar_rounded, size: 18),
+                  label: Text(l10n.bottleFilesChooseFromBottle),
                 ),
               ],
             ),
@@ -433,11 +480,12 @@ class _AddAppDialogState extends State<AddAppDialog> {
           child: Text(l10n.addAppInstallerDone),
         ),
       ],
+      // BF11: the bottle's own browser; the file picker is in the body.
       AddAppStep.pickInstalled => [
         cancel,
         GradientButton(
           label: l10n.addAppChooseProgram,
-          onPressed: () => _pickInstalled(context, state.driveC),
+          onPressed: () => _pickFromBottle(context, installed: true),
         ),
       ],
       AddAppStep.form => [

@@ -51,8 +51,19 @@ void main() {
   test("a bottle's runtimes and its apps' needs become entities", () async {
     blurBottle();
     final data = (await repository.bottle('b')).getRight().toNullable()!;
-    expect(data.all, hasLength(25));
+    expect(data.all, hasLength(26));
     expect(data.checkedAt, isNotNull);
+    // DA10: one cabinet, for 64-bit only.
+    expect(
+      data.all.last,
+      const Dependency(
+        id: 'webview2',
+        name: 'Microsoft Edge WebView2',
+        arch: Arch.x64,
+        bytes: 438710732,
+        status: DependencyStatus.notInstalled,
+      ),
+    );
     expect(data.all.where((d) => d.installed), [
       const Dependency(
         id: 'vcrun2010',
@@ -232,7 +243,7 @@ void main() {
       (d) => d.id == 'vcrun2010' && d.arch == Arch.x86,
     );
     expect(vc2010.status, DependencyStatus.unknown);
-    expect(data.all, hasLength(25));
+    expect(data.all, hasLength(26));
     final dotnet = data.all.firstWhere((d) => d.id == 'dotnet48');
     expect((dotnet.arch, dotnet.files), (Arch.all, 2));
   });

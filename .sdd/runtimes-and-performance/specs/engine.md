@@ -5,13 +5,13 @@ Requirements RE1..RE10 cover the engine's side of `design.md` §2–§8, as amen
 **Where things run**
 - `engine/` is `packages/engine/`.
 - The test home, the bottle `b`, the fake Wine and the fake installer are those of `.sdd/dependencies/specs/engine.md`.
-- **The fake cabinet** is a few bytes standing for the self-extracting wrapper, then `MSCF\0\0\0\0`, then a tar archive. The fake Wine's `extrac32` drops the eight header bytes and untars what remains into `/l`'s folder. The engine never reads a cabinet itself, so this tests what the engine does: the cut, the commands, the picking, the copy, the clean-up. The real `extrac32` is RC1's job.
+- **The fake cabinet** is a few bytes standing for the self-extracting wrapper, then `MSCF\0\0\0\0`, then a tar archive. The fake Wine's `extrac32` drops the eight header bytes and untars what remains into `/l`'s folder; with `no-extract` in the prefix it writes nothing and exits 0, as Wine's does when it can't open a cabinet (added on 2026-12-09 for `.sdd/dependencies/specs/engine.md` DE14). The engine never reads a cabinet itself, so this tests what the engine does: the cut, the commands, the picking, the copy, the clean-up. The real `extrac32` is RC1's job.
 
 ## RE1 · The table's new shape
 `Dependency`, `DependencyFile` and `Download` shall have `design.md` §2's shape, and the six Visual C++ rows shall keep their values, moved into it. `dependencyArches` becomes a row's `files.keys`.
 - **Given** `dependencies`, **then**:
   - the test reads the fourteen ids in §3's order (the six Visual C++ ones first);
-  - every row's `files` keys are either `{x86, x64}` or `{all}`;
+  - every row's `files` keys are either `{x86, x64}` or `{all}`; amended on 2026-12-09 (`.sdd/dependencies/specs/engine.md` DE13): fifteen ids, `webview2` last, whose keys are `{x64}`;
   - every Visual C++ file is kind `run` with one download, whose `file` is `<id>-<arch>.exe`;
   - `vcrun2008` x86 is still `(…/5D8C65CB-…/vcredist_x86.exe, 8742bcbf…d92, 4483040, [/q])`.
 - **Check:** `dart test test/dependencies_test.dart`.
@@ -99,6 +99,6 @@ A `copy` row shall write its download at its marker through a temporary file ren
 - **Check:** `dart test`. The exploration's measurements are cited in `verify.md`.
 
 ## RE10 · CLI
-`deps list` shall print the fourteen rows with `installed`, `unknown` or their size. `deps install` shall take `all` and several files.
+`deps list` shall print the fourteen rows (fifteen since DE13) with `installed`, `unknown` or their size. `deps install` shall take `all` and several files.
 - **Given** `deps install b corefonts all`, **then** the usage accepts it. **Given** `deps install b d3dx9 all`, **then** it is `BadChoice` (exit 2, as today's bad choices).
 - **Check:** `dart test test/dependencies_test.dart`; `dart compile exe bin/bodega.dart -o ../../build/bodega` builds.

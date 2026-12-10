@@ -86,3 +86,49 @@ The engine shall hold the change in `engine/lib/dependencies.dart` (a `part`), `
 
 ## DE12 · Everything green
 - **Check:** `dart analyze && dart test` in `engine/`, output pasted in `verify.md`.
+
+## DE13 · The WebView2 row (design §12)
+`dependencies` shall end with `webview2`, as `design.md` §12.1–§12.6 says.
+- **Given** `dependencies`, **then**:
+  - the ids are the fourteen of RE1, then `webview2`;
+  - `webview2`'s name is `Microsoft Edge WebView2`, its `imports`, `dlls` are empty, `windows` is null, and its `files` keys are exactly `{x64}`, the only row whose keys are neither `{x86, x64}` nor `{all}`;
+  - its one file is kind `cab`, with the download `(https://msedge.sf.dl.delivery.mp.microsoft.com/…/Microsoft.WebView2.FixedVersionRuntime.158.0.4370.61.x64.cab, 46f5d06f…4567, 438710732, webview2-158.0.4370.61-x64.cab)`, `folder` `(Microsoft.WebView2.FixedVersionRuntime.158.0.4370.61.x64, 258 files, 991506725 bytes)`, counted from the cabinet's own file table, empty `take`, `into` `Program Files/Microsoft/WebView2 Fixed Version/158.0.4370.61`, marker `<into>/msedgewebview2.exe` (inside `into`), `minutes` 20, `registry` `[(HKCU\Software\Wine\AppDefaults\msedgewebview2.exe, Version, win7)]` and `env` `{WEBVIEW2_BROWSER_EXECUTABLE_FOLDER: C:\Program Files\Microsoft\WebView2 Fixed Version\158.0.4370.61}`, that is `C:\` and `into` with backslashes;
+  - `msedge.sf.dl.delivery.mp.microsoft.com` is an allowed host, for `webview2` only; no other row has `folder`, `registry` or `env`.
+- **Given** `BODEGA_NETWORK_TESTS=1`, **then** the network test also downloads the cabinet with its size and SHA-256.
+- **Given** the bottle, **then** `bottleDependencies` and `deps list` give 26 lines, `webview2 x64 not installed 438.7 MB` among them; `depsVerb` parses `['install', 'b', 'webview2', 'x64', '/w.cab']`.
+- **Check:** `dart test test/dependencies_test.dart`; once, `BODEGA_NETWORK_TESTS=1 dart test test/dependencies_test.dart -n "server"`.
+
+## DE14 · A cabinet's folder, whole, and registry values (design §12.2–§12.4)
+A `cab` file with `folder` shall move that folder of the cabinet whole into `into`, only once it holds the pinned count and bytes and a vendor's marker, after its settings are written and keeping the old tree until the new one is in place; every file's `registry` values shall be written after a good install, or for a `folder`, before it takes `into`'s place.
+- **Given** a test row like `webview2`, its `folder` counted from the fixture's tree, and a fake cabinet holding `Microsoft.WebView2.FixedVersionRuntime.1.x64/msedgewebview2.exe` (Microsoft-like), `…/EBWebView/x64/EmbeddedBrowserWebView.dll`, `…/Locales/en-US.pak` and a top-level `stray.txt`, **when** it installs, **then**:
+  - `into` holds exactly `msedgewebview2.exe`, `EBWebView/x64/EmbeddedBrowserWebView.dll` and `Locales/en-US.pak`, with that letter case (read from the folder listings, since APFS ignores case);
+  - no `stray.txt` in it, and `windows/temp/bodega-<id>` is gone;
+  - the fake Wine's `reg.log` holds `reg add HKCU\Software\Wine\AppDefaults\msedgewebview2.exe /v Version /t REG_SZ /d win7 /f`;
+  - the status is `true`.
+- **Given** an older tree in `into` holding an extra file, **when** it installs again, **then** the extra file is gone and the new tree is in place.
+- **Given** `into`'s parent a link to a folder outside the bottle, **then** `UnexpectedLink`, and the outside folder is left as it was; the same for `into` itself as a link.
+- **Given** a cabinet without that folder, **then** `DependencyNotInstalled`, nothing in `into`, no `reg add` of the row's values, and no temporary folder.
+- **Given** an old `msedgewebview2.exe` alone in `into`, and a cabinet whose tree is cut short as a full disk leaves it (one DLL with fewer bytes; or the `.pak` missing), **then** `DependencyNotInstalled` each time, `into` holds the old file with its bytes, no `reg add`, and no temporary folder.
+- **Given** the same old file, and a cabinet whose tree matches its pin but whose marker carries Wine's placeholder mark, **then** `DependencyNotInstalled`, the old file as it was, and no `reg add`.
+- **Given** a row value the fake `reg` fails on, **then** `WineToolFailed` and no `into`; given an old tree in `into`, the same, with the old tree as it was and no temporary folder.
+- **Given** an old tree in `into` holding a link to a folder outside the bottle, **when** it installs again, **then** the link is gone, never followed: the outside folder holds what it held, and `into` holds the new tree.
+- **Given** an `extrac32` that writes nothing and exits 0 (the fake's `no-extract`), **then** `DependencyNotInstalled`, not a file-system error, nothing in `into`, no `reg add`, and no temporary folder.
+- **Check:** `dart test test/dependencies_test.dart`.
+
+## DE15 · The launch's variables of an installed runtime (design §12.6)
+A launch through `_launchIn` that is not one of Bodega's own runs shall get the `env` of every install whose status is `true`, under every other variable.
+- **Given** the `webview2` row's marker in place as a Microsoft-like PE, **when** a program runs in the bottle, **then** its environment holds `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER=C:\Program Files\Microsoft\WebView2 Fixed Version\158.0.4370.61`: on Bodega's engine, on a Mach9 bottle, and with the Linux host.
+- **Given** no marker, or a marker that carries Wine's placeholder mark, or the runtime's folder a link to a real one, **then** the variable is absent.
+- **Given** the variable set by the bottle (`setBottleOptions(env:)`), by the program (`addApp(env:)`), by the app edit (`editApp(env:)`) or by the launch (`openApp(env:)`), **then** that value wins.
+- **Given** a `dependencyTable` without `webview2`, **then** a launch works as before.
+- **Given** the marker in place, **when** Bodega's own `regsvr32` runs in the bottle, **then** its environment has no such variable.
+- **Check:** `dart test test/webview2_test.dart`.
+
+## DE16 · A runtime without the program's arch is not proposed (design §12.7)
+- **Given** a test row with only `x64` that a fix `requires`, and a 32-bit program of that fix, **then** `appNeeds` proposes nothing for it and throws nothing; for a 64-bit program it proposes `x64`.
+- **Check:** `dart test test/dependencies_test.dart`.
+
+## DE17 · A move leaves a runtime's own folder behind (design §12, Risks; PE12, EM1)
+`moveBottle` shall leave out the `into` of every `folder` file of the table (matched without case) when it copies `drive_c`, and copy what sits beside it; the folders on the way are made in the new bottle when missing, never copied whole. A moved bottle then reads such a runtime as not installed, as the move's list and toast say, and the app's Install button brings back its files and its registry values together.
+- **Given** a Rosetta bottle with WebView2's marker (a vendor's PE) and a file under its folder, plus `Program Files/Microsoft/Other/keep.txt`, **when** it moves to the Native engine, **then** the move returns `[webview2 x64]`, the moved bottle's status for `webview2 x64` is `false`, its folder is not there, and `keep.txt` and the bottle's other files are.
+- **Check:** `dart test test/mach9_test.dart`.

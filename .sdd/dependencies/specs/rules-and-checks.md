@@ -29,3 +29,11 @@ With `Reverb=1` put back in the game's file, the user opens the Games bottle's p
 ## DN7 · Delivery
 The work stays uncommitted in the branch's working tree for the user to read and run; `../dependencies-commit.sh`, beside the repo, commits the bump, M1, M2 and M3's docs in four commits, stops if a check fails, runs `tool/version.sh check` before each code commit, pushes nothing, and has English messages with no AI attribution.
 - **Check:** `bash -n ../dependencies-commit.sh`; the user runs it.
+
+## DN8 · WebView2 for real, headless (agent)
+In a temporary `BODEGA_HOME` with a bottle on Bodega's engine (never the user's bottles), the agent runs `bodega deps install <bottle> webview2 x64 <the cabinet>`, then checks: 258 files under `drive_c/Program Files/Microsoft/WebView2 Fixed Version/158.0.4370.61`, `msedgewebview2.exe` at its top; `user.reg` holding `"Version"="win7"` under `[Software\\Wine\\AppDefaults\\msedgewebview2.exe]` once the bottle's server is gone; `deps list` saying `webview2 x64 installed`; and a launched non-Bodega program (a renamed copy of `cmd.exe` printing the variable) seeing `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER`. Then the temporary home is removed.
+- **Check:** the commands and their output in `verify.md`.
+
+## DN9 · WebView2 on Mach9 and with a real app (USER)
+The user installs WebView2 from the bottle's Dependencies section in a Mach9 bottle and in a bottle on Bodega's engine, opens a WebView2 app in each, and checks that it does not quit at start (its window stays black on the Mac); for an app that can also open in the browser, "Ports…" and then "Open in browser" open it there. They also move the bottle to the other engine and check that WebView2 reads "Not installed" there, with its Install button, as DE17 says.
+- **Check:** the user's account in `verify.md`.
