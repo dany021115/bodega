@@ -9,7 +9,8 @@ abstract class ExeGraphics with _$ExeGraphics {
   const factory ExeGraphics({
     required int bits,
 
-    /// `DX12`, `DX11`, `DX10`, `DX9`, or empty when the exe names none.
+    /// `DX12`, `DX11/12` (it names both), `DX11`, `DX10`, `DX9`, `DX8`, or
+    /// empty when the exe names none.
     required String directx,
     @Default([]) List<String> misfits,
   }) = _ExeGraphics;

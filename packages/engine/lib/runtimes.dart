@@ -160,13 +160,7 @@ List<String> backendNamesFor(RuntimeKind kind) => switch (kind) {
 
 /// Whether each Mach9 name has its modules in the installed runtime (MG2).
 Map<String, bool> _mach9Backends(String home) {
-  final link = Directory('$home/runtimes/mach9');
-  final root = link.existsSync()
-      ? '${link.resolveSymbolicLinksSync()}/engine/lib/wine'
-      : null;
-  bool has(String path) =>
-      root != null &&
-      FileSystemEntity.typeSync('$root/$path') != FileSystemEntityType.notFound;
+  bool has(String path) => _mach9Has(home, path);
   return {
     'wine': has('dxgi/wined3d') && has('d3d9/wined3d'),
     'dxmt': has('dxgi/dxmt'),
@@ -174,12 +168,27 @@ Map<String, bool> _mach9Backends(String home) {
   };
 }
 
-/// G3 per kind: on Mach9 only `wine` misfits, with a DX12 exe (MG2).
+/// Whether the installed Mach9 has [path] under `engine/lib/wine`.
+bool _mach9Has(String home, String path) {
+  final link = Directory('$home/runtimes/mach9');
+  return link.existsSync() &&
+      FileSystemEntity.typeSync(
+            '${link.resolveSymbolicLinksSync()}/engine/lib/wine/$path',
+          ) !=
+          FileSystemEntityType.notFound;
+}
+
+/// Whether the installed Mach9 draws D3D8 with mtld3d, as 0.7.0 does: only
+/// then does `mtld3d` set `d3d8` too, a key an older compatdb warns about (MG1).
+bool _mach9D3d8(String home) => _mach9Has(home, 'd3d8/mtld3d');
+
+/// G3 per kind: on Mach9 only `wine` misfits, with an exe that may draw with
+/// DX12 (MG2).
 bool backendFitsFor(RuntimeKind kind, String backend, ExeGraphics exe) =>
     switch (kind) {
       RuntimeKind.bodega => hostPlatform.backendFits(backend, exe),
       RuntimeKind.mach9 =>
-        exe.directx.isEmpty || !(backend == 'wine' && exe.directx == 'DX12'),
+        exe.directx.isEmpty || !(backend == 'wine' && mayBeDx12(exe.directx)),
     };
 
 /// A catalog entry's backend for a bottle of [kind] (MB9): on Mach9 `wine`
@@ -212,6 +221,7 @@ String? compatdbRules(
     optionGiven: backend != null,
     hud: hud || (settings.programs[key]?.hud ?? false),
     appKey: appKey,
+    d3d8: _mach9D3d8(home),
   );
   final user = {...settings.env, ...?settings.programs[key]?.env};
   return [...rules, ?user['WINE_COMPATDB']].join('\n');
@@ -221,13 +231,16 @@ String? compatdbRules(
 const _mach9MenuOverride = 'winemenubuilder.exe=';
 
 /// The fields a Mach9 graphics name sets (design §4.1): each sets only the
-/// DirectX family it names, `wine` both; `auto` (or null) none.
-List<(String, String)> _mach9Fields(String? backend) => switch (backend) {
-  'mtld3d' => const [('d3d9', 'mtld3d')],
-  'dxmt' => const [('dxgi', 'dxmt')],
-  'wine' => const [('dxgi', 'wined3d'), ('d3d9', 'wined3d')],
-  _ => const [],
-};
+/// DirectX family it names, `wine` both; `auto` (or null) none. With [d3d8],
+/// a runtime whose mtld3d draws D3D8, `mtld3d` sets `d3d8` too: Mach9 leaves
+/// D3D8 on wined3d until a game's rule asks for it.
+List<(String, String)> _mach9Fields(String? backend, {bool d3d8 = false}) =>
+    switch (backend) {
+      'mtld3d' => [('d3d9', 'mtld3d'), if (d3d8) ('d3d8', 'mtld3d')],
+      'dxmt' => const [('dxgi', 'dxmt')],
+      'wine' => const [('dxgi', 'wined3d'), ('d3d9', 'wined3d')],
+      _ => const [],
+    };
 
 /// S2 on Mach9, without a scan (MG3): the launch option, the program's
 /// exception, the bottle, then `auto`, which leaves the choice to Mach9. A
@@ -273,8 +286,9 @@ List<String> _mach9Rules(
   required bool hud,
   List<String> overrides = const [],
   String? appKey,
+  bool d3d8 = false,
 }) {
-  final fields = _mach9Fields(choice.name);
+  final fields = _mach9Fields(choice.name, d3d8: d3d8);
   // PE8: a Steam game's own line names its app id, not the store client.
   final steam = appKey != null && appKey.startsWith('steam:');
   final own = [
@@ -302,7 +316,7 @@ List<String> _mach9Rules(
       if (other != key)
         if ([
               if (!optionGiven)
-                ..._mach9Fields(settings.programs[other]!.backend),
+                ..._mach9Fields(settings.programs[other]!.backend, d3d8: d3d8),
               if (settings.programs[other]!.hud) ('metal_hud', 'true'),
             ]
             case final extra when extra.isNotEmpty)
@@ -325,14 +339,16 @@ String _compatdbLine(List<(String, String)> fields) {
   ].join(';');
 }
 
-/// compatdb's `Key::ALL` at Mach9 v0.4.0 (`compatdb/core/src/key.rs`).
+/// compatdb's `Key::ALL` at Mach9 v0.7.0 (`compatdb/core/src/key.rs`).
 const _compatdbKeys = [
   'exe',
   'company',
   'product',
   'original_filename',
+  'arch',
   'dxgi',
   'd3d9',
+  'd3d8',
   'wined3d',
   'opengl',
   'dpi_aware',
