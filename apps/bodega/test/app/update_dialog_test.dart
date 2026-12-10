@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bodega/app/bloc/backends/backends_bloc.dart';
+import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/install/install_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/switch/switch_bloc.dart';
@@ -33,6 +34,9 @@ class _MockInstall extends MockBloc<InstallEvent, InstallState>
 
 class _MockSwitch extends MockBloc<SwitchEvent, SwitchState>
     implements SwitchBloc {}
+
+class _MockBottles extends MockBloc<BottlesEvent, BottlesState>
+    implements BottlesBloc {}
 
 class _MockDependencies extends MockBloc<DependenciesEvent, DependenciesState>
     implements DependenciesBloc {}
@@ -132,6 +136,17 @@ void main() {
           ),
           BlocProvider<InstallBloc>.value(value: install),
           BlocProvider<SwitchBloc>.value(value: switchGames),
+          BlocProvider<BottlesBloc>.value(
+            value: () {
+              final bottles = _MockBottles();
+              whenListen(
+                bottles,
+                const Stream<BottlesState>.empty(),
+                initialState: const BottlesState(),
+              );
+              return bottles;
+            }(),
+          ),
           BlocProvider<DependenciesBloc>.value(value: _quietDependencies()),
         ],
         child: wrapApp(const ShellBody(child: SizedBox.expand())),

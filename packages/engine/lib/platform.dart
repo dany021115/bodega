@@ -164,6 +164,10 @@ abstract class HostPlatform {
   /// modes and dates and never following a link (MR6).
   Future<void> copyTree(String from, String to);
 
+  /// [copyTree] for a bottle (M13): where the disk can, a copy-on-write clone,
+  /// which is instant and takes no room until one side changes.
+  Future<void> cloneTree(String from, String to);
+
   /// The local, writable volume other than the startup disk that holds
   /// [path], or null (VD1).
   String? externalVolume(String path);

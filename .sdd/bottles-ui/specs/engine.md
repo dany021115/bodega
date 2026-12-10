@@ -102,10 +102,17 @@ Games in the libraries `steamapps/libraryfolders.vdf` lists show up as M5's, eac
 ## Milestone 3
 
 ### M13 · Duplicate and rename
-- `duplicateBottle(home, source, destination)`: stops the source and runs `cp -cR`. A destination that exists or has an invalid name, an error without touching anything.
+- `duplicateBottle(home, source, destination, {stop})`: copies the source with `HostPlatform.cloneTree` (`cp -cpR` on the Mac, `cp -a --reflink=auto` on Linux: a clone where the disk can, a plain copy where not) into a folder of its own, `bottles/.tmp-duplicate-<random>`, so that two copies never share one; empties the copy's `logs/` and renames it.
+  - An open bottle is refused with `BottleOpen`, as rename refuses it; with `stop` it is closed first.
+  - A destination that exists or has an invalid name, a missing source, or a source folder that is itself a link, is an error that touches nothing: the source is not stopped.
+  - Nothing locks the source during the copy. If a wineserver runs in it when the copy is made, or Wine saved a registry file meanwhile, the copy is thrown away with `BottleOpen`. The destination is checked again just before the rename.
+  - A copy that fails leaves nothing behind, and a failed cleanup never hides the error that came first. A `bottles/.tmp-duplicate-*` folder a day old, left by a crash, is removed by the next copy.
+  - A failing preparation of the new bottle (gamepads, layers) is not an error: every launch prepares its bottle again.
+  - `listBottles` ignores the folders that start with a dot, so the copy is not listed while it is made.
+  - CLI: `bodega duplicate <bottle> <name> [--stop]`.
 - `renameBottle(home, source, destination)`: stops the bottle and renames it.
 
-**Scenarios (test `duplicateBottle`, `renameBottle`):** links are still links and `z:` points where it pointed before; the copy is independent. **Real, headless:** a program runs in the copy and in the renamed bottle.
+**Scenarios (test `duplicateBottle`, `renameBottle`):** links are still links and `z:` points where it pointed before; the copy is independent and has none of the source's logs; an open bottle is refused, and with `stop` it is closed; a taken, invalid or missing name, or a linked bottle folder, touches nothing; two copies at once both work; a bottle started, or a registry saved, during the copy throws it away; a name taken during the copy is a clear error; a copy that fails, or one left by a crash, leaves nothing. **Real, headless:** a program runs in the copy and in the renamed bottle.
 
 ### M14 · Export and import
 - `exportBottle(home, bottle, file)`: stops the bottle and creates a `.tar.gz` with `tar`, without `logs` or `icons`.

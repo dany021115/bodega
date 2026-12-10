@@ -147,6 +147,8 @@ void main() {
           showBottleEnvDialog(context, const {'A': '1'}),
       'Report': (context) => showReportDialog(context, 'Blur'),
       'Rename bottle': (context) => showRenameBottleDialog(context, 'games'),
+      'Duplicate bottle': (context) =>
+          showDuplicateBottleDialog(context, 'games'),
       'Windows user': (context) => showWindowsUserDialog(
         context,
         current: 'me',
