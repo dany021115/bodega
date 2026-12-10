@@ -1359,6 +1359,23 @@ void main() {
         });
       }
 
+      // The Mac's disk ignores case, so `x` is the link `X`: only tar sees it.
+      test('something under a link that differs only in case', () async {
+        final outside = Directory('$tmp/outside')..createSync();
+        tarball(archive, [
+          folder('a/'),
+          folder('a/prefix/'),
+          symlink('a/prefix/X', outside.path),
+          file('a/prefix/x/escape', 'x'),
+        ]);
+        await expectLater(
+          importBottle(home, archive),
+          throwsA(isA<BadBottleArchive>()),
+        );
+        expect(outside.listSync(), isEmpty);
+        expect(bottlesDir(), ['b']);
+      }, testOn: 'mac-os');
+
       test('a file that is not an archive', () async {
         File(archive).writeAsStringSync('not a tarball');
         await expectLater(
