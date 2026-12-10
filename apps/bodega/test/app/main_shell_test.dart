@@ -11,6 +11,7 @@ import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/domain/entities/bottle.dart';
 import 'package:bodega/domain/entities/host_capabilities.dart';
 import 'package:bodega/l10n/l10n.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,19 @@ import '../support/pump.dart';
 
 class _MockBottles extends MockBloc<BottlesEvent, BottlesState>
     implements BottlesBloc {}
+
+/// file_selector's open dialog: it answers with [path], or cancels while that
+/// is null.
+class _OpenPicker extends FileSelectorPlatform {
+  String? path;
+
+  @override
+  Future<XFile?> openFile({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async => path == null ? null : XFile(path!);
+}
 
 class _MockLibrary extends MockBloc<LibraryEvent, LibraryState>
     implements LibraryBloc {}
@@ -37,6 +51,8 @@ void main() {
   late _MockLibrary library;
   late _MockLocale language;
   late _MockSetup setup;
+
+  setUpAll(() => registerFallbackValue(const BottlesEvent.load()));
 
   /// The host check has ended, on a host that can do what [capabilities]
   /// say.
@@ -392,6 +408,38 @@ void main() {
       for (final item in ['Library', 'Switch', 'Settings', 'Language']) {
         expect(find.text(item).hitTestable(), findsOneWidget, reason: item);
       }
+    });
+
+    testWidgets('Import asks for a file, then imports it', (tester) async {
+      FileSelectorPlatform.instance = _OpenPicker()..path = '/d/steam.tar.gz';
+      await pumpBar(tester, '/library');
+      await tester.tap(find.text(en.navImportBottle));
+      await tester.pumpAndSettle();
+      verify(
+        () => bottles.add(const BottlesEvent.import('/d/steam.tar.gz')),
+      ).called(1);
+    });
+
+    testWidgets('cancelling the file dialog imports nothing', (tester) async {
+      FileSelectorPlatform.instance = _OpenPicker();
+      await pumpBar(tester, '/library');
+      await tester.tap(find.text(en.navImportBottle));
+      await tester.pumpAndSettle();
+      verify(() => bottles.add(const BottlesEvent.load())).called(1);
+      verifyNever(() => bottles.add(any(that: isA<BottlesImportEvent>())));
+    });
+
+    testWidgets('Import waits while a job runs', (tester) async {
+      whenListen(
+        bottles,
+        const Stream<BottlesState>.empty(),
+        initialState: const BottlesState(isLoading: false, exporting: 'steam'),
+      );
+      FileSelectorPlatform.instance = _OpenPicker()..path = '/d/steam.tar.gz';
+      await pumpBar(tester, '/library');
+      await tester.tap(find.text(en.navImportBottle));
+      await tester.pumpAndSettle();
+      verifyNever(() => bottles.add(any(that: isA<BottlesImportEvent>())));
     });
 
     testWidgets('asks for the bottles when it appears', (tester) async {

@@ -182,6 +182,66 @@ class _FailingClone extends TestMac {
   }
 }
 
+/// Runs [during] once `tar` has made its archive, as a bottle started
+/// meanwhile would.
+class _TarThen extends TestMac {
+  _TarThen(this.script);
+
+  final String script;
+
+  @override
+  String tool(String name) => name == 'tar' ? script : super.tool(name);
+}
+
+/// One entry of [tarball]: a file with [body], a folder, a link to [link], or
+/// a hard link to [link] (type `1`).
+typedef Entry = ({String name, String type, String link, String body});
+
+Entry file(String name, [String body = '']) =>
+    (name: name, type: '0', link: '', body: body);
+Entry folder(String name) => (name: name, type: '5', link: '', body: '');
+Entry symlink(String name, String to) =>
+    (name: name, type: '2', link: to, body: '');
+Entry hardlink(String name, String to) =>
+    (name: name, type: '1', link: to, body: '');
+
+/// A `.tar.gz` of [entries] written byte by byte, so that a test can make the
+/// archives `tar` itself would not: a `..` path, an absolute one.
+void tarball(String path, List<Entry> entries) {
+  final out = BytesBuilder();
+  List<int> field(String text, int size) =>
+      utf8.encode(text).followedBy(List.filled(size, 0)).take(size).toList();
+  for (final e in entries) {
+    final body = utf8.encode(e.body);
+    final header = Uint8List(512)
+      ..setRange(0, 100, field(e.name, 100))
+      ..setRange(100, 108, field('0000755', 8))
+      ..setRange(108, 116, field('0000000', 8))
+      ..setRange(116, 124, field('0000000', 8))
+      ..setRange(
+        124,
+        136,
+        field(body.length.toRadixString(8).padLeft(11, '0'), 12),
+      )
+      ..setRange(136, 148, field('00000000000', 12))
+      ..setRange(148, 156, List.filled(8, 0x20))
+      ..[156] = e.type.codeUnitAt(0)
+      ..setRange(157, 257, field(e.link, 100))
+      ..setRange(257, 265, field('ustar', 6) + field('00', 2));
+    final sum = header.fold<int>(0, (a, b) => a + b);
+    header.setRange(
+      148,
+      156,
+      field('${sum.toRadixString(8).padLeft(6, '0')}\u0000 ', 8),
+    );
+    out.add(header);
+    out.add(body);
+    out.add(List.filled((512 - body.length % 512) % 512, 0));
+  }
+  out.add(List.filled(1024, 0));
+  File(path).writeAsBytesSync(GZipCodec().encode(out.toBytes()));
+}
+
 void main() {
   useMac();
   late String tmp, home;
@@ -1107,6 +1167,257 @@ void main() {
 
     test('the usage lists the verb', () {
       expect(bodegaUsage, contains('bodega duplicate <bottle> <new-name>'));
+    });
+  });
+
+  group('exportBottle and importBottle', () {
+    late String archive;
+
+    List<String> bottlesDir() => [
+      for (final e in Directory('$home/bottles').listSync())
+        e.path.split('/').last,
+    ]..sort();
+
+    setUp(() async {
+      final (engine, hostlibs) = await fakeRuntime(tmp, 'engine');
+      await installRuntime(home, engine, hostlibs);
+      await createBottle(home, 'b');
+      final dosdevices = '$home/bottles/b/prefix/dosdevices';
+      Directory(dosdevices).createSync();
+      Link('$dosdevices/z:').createSync('/');
+      File('$home/bottles/b/settings.json')
+          .writeAsStringSync('{"sync":"msync"}');
+      File('$home/bottles/b/icons/edit-1.png')
+        ..parent.createSync()
+        ..writeAsStringSync('png');
+      archive = '$tmp/b.tar.gz';
+    });
+
+    Future<List<String>> listing(String file) async => (await Process.run(
+      '/usr/bin/tar',
+      ['-tzf', file],
+    )).stdout.toString().trim().split('\n');
+
+    test(
+      'a round trip keeps z:, the settings and the icons, not the logs',
+      () async {
+        File('$home/bottles/b/logs/old.log').writeAsStringSync('log');
+        await exportBottle(home, 'b', archive);
+        expect(await listing(archive), isNot(contains(startsWith('b/logs/'))));
+
+        final other = bodegaHome({'BODEGA_HOME': '$tmp/other'});
+        expect(await importBottle(other, archive), 'b');
+        final z = '$other/bottles/b/prefix/dosdevices/z:';
+        expect(
+          FileSystemEntity.typeSync(z, followLinks: false),
+          FileSystemEntityType.link,
+        );
+        expect(Link(z).targetSync(), '/');
+        expect(bottleSettings(other, 'b').sync, 'msync');
+        expect(
+          File('$other/bottles/b/icons/edit-1.png').readAsStringSync(),
+          'png',
+        );
+        expect(Directory('$other/bottles/b/logs').listSync().isEmpty, isTrue);
+        expect([for (final b in listBottles(other)) b.name], ['b']);
+        expect(
+          Directory('$other/bottles')
+              .listSync()
+              .map((e) => e.path.split('/').last),
+          ['b'],
+        );
+      },
+    );
+
+    test('a name that is taken gets -2, then -3', () async {
+      await exportBottle(home, 'b', archive);
+      expect(await importBottle(home, archive), 'b-2');
+      expect(await importBottle(home, archive), 'b-3');
+      expect([for (final b in listBottles(home)) b.name], ['b', 'b-2', 'b-3']);
+    });
+
+    test('a long name keeps room for its number', () async {
+      final long = 'a' * 64;
+      tarball(archive, [folder('$long/'), folder('$long/prefix/')]);
+      expect(await importBottle(home, archive), long);
+      final second = await importBottle(home, archive);
+      expect(second, '${'a' * 62}-2');
+      expect(second.length, 64);
+    });
+
+    test('export refuses an open bottle, and with stop it closes it', () async {
+      final hang = File('$home/bottles/b/prefix/hang')..writeAsStringSync('');
+      await expectLater(
+        exportBottle(home, 'b', archive),
+        throwsA(isA<BottleOpen>()),
+      );
+      expect(hang.existsSync(), isTrue);
+      expect(File(archive).existsSync(), isFalse);
+      await exportBottle(home, 'b', archive, stop: true);
+      expect(hang.existsSync(), isFalse);
+      expect(File(archive).existsSync(), isTrue);
+    });
+
+    test(
+      'export of a missing bottle or into a missing folder leaves nothing',
+      () async {
+        await expectLater(
+          exportBottle(home, 'none', archive),
+          throwsA(isA<BottleNotFound>()),
+        );
+        await expectLater(
+          exportBottle(home, 'b', '$tmp/nowhere/b.tar.gz'),
+          throwsA(isA<MissingFile>()),
+        );
+        expect(
+          Directory(tmp).listSync().map((e) => e.path.split('/').last),
+          isNot(contains(endsWith('.part'))),
+        );
+      },
+    );
+
+    test(
+      'export replaces a file that was there, whole or not at all',
+      () async {
+        File(archive).writeAsStringSync('old');
+        await exportBottle(home, 'b', archive);
+        expect(await listing(archive), contains('b/prefix/'));
+        // A bottle that is a link is refused, and the old file stays.
+        Link('$home/bottles/l').createSync('$home/bottles/b');
+        File(archive).writeAsStringSync('old');
+        await expectLater(
+          exportBottle(home, 'l', archive),
+          throwsA(isA<UnexpectedLink>()),
+        );
+        expect(File(archive).readAsStringSync(), 'old');
+      },
+    );
+
+    test(
+      'a bottle started while it is archived throws the archive away',
+      () async {
+        final script = File('$tmp/tar-then-start')
+          ..writeAsStringSync(
+            '#!/bin/sh\n/usr/bin/tar "\$@"\nstatus=\$?\n'
+            'touch "$home/bottles/b/prefix/hang"\nexit \$status\n',
+          );
+        await Process.run('/bin/chmod', ['+x', script.path]);
+        hostPlatform = _TarThen(script.path);
+        await expectLater(
+          exportBottle(home, 'b', archive),
+          throwsA(isA<BottleOpen>()),
+        );
+        expect(
+          Directory(tmp).listSync().map((e) => e.path.split('/').last),
+          isNot(anyOf(contains('b.tar.gz'), contains(endsWith('.part')))),
+        );
+      },
+    );
+
+    group('import refuses what is not safe, and leaves nothing', () {
+      final bad = <String, List<Entry>>{
+        'two folders': [
+          folder('a/'),
+          folder('a/prefix/'),
+          folder('c/'),
+          folder('c/prefix/'),
+        ],
+        'a path with ..': [
+          folder('a/'),
+          folder('a/prefix/'),
+          file('a/../../escape', 'x'),
+        ],
+        'an absolute path': [
+          folder('a/'),
+          folder('a/prefix/'),
+          file('/tmp/escape', 'x'),
+        ],
+        'a hard link': [
+          folder('a/'),
+          folder('a/prefix/'),
+          hardlink('a/prefix/h', '/etc/hosts'),
+        ],
+        'something under one of its own links': [
+          folder('a/'),
+          folder('a/prefix/'),
+          symlink('a/prefix/out', '/tmp'),
+          file('a/prefix/out/escape', 'x'),
+        ],
+        'a link as its folder': [symlink('a', '/tmp'), file('a/prefix/x', 'x')],
+        'an empty archive': [],
+      };
+      for (final MapEntry(key: why, value: entries) in bad.entries) {
+        test(why, () async {
+          tarball(archive, entries);
+          final before = bottlesDir();
+          await expectLater(
+            importBottle(home, archive),
+            throwsA(isA<BadBottleArchive>()),
+          );
+          expect(bottlesDir(), before);
+          expect(File('/tmp/escape').existsSync(), isFalse);
+        });
+      }
+
+      test('a file that is not an archive', () async {
+        File(archive).writeAsStringSync('not a tarball');
+        await expectLater(
+          importBottle(home, archive),
+          throwsA(isA<BadBottleArchive>()),
+        );
+        expect(bottlesDir(), ['b']);
+      });
+
+      test('a folder without prefix', () async {
+        tarball(archive, [folder('a/'), file('a/settings.json', '{}')]);
+        await expectLater(
+          importBottle(home, archive),
+          throwsA(isA<IncompleteArchive>()),
+        );
+        expect(bottlesDir(), ['b']);
+      });
+
+      test('a folder that is not a bottle name', () async {
+        tarball(archive, [folder('.hidden/'), folder('.hidden/prefix/')]);
+        await expectLater(
+          importBottle(home, archive),
+          throwsA(isA<BadBottleName>()),
+        );
+        expect(bottlesDir(), ['b']);
+      });
+
+      test('a file that is not there', () async {
+        await expectLater(
+          importBottle(home, '$tmp/none.tar.gz'),
+          throwsA(isA<MissingFile>()),
+        );
+      });
+    });
+
+    test('a leading ./ is fine', () async {
+      tarball(archive, [
+        folder('./'),
+        folder('./a/'),
+        folder('./a/prefix/'),
+        file('./a/prefix/system.reg'),
+      ]);
+      expect(await importBottle(home, archive), 'a');
+      expect(File('$home/bottles/a/prefix/system.reg').existsSync(), isTrue);
+    });
+
+    test('an import a crash cut short is cleared by the next one', () async {
+      final old = Directory('$home/bottles/.tmp-import-old')..createSync();
+      await Process.run('touch', ['-t', '202001010000', old.path]);
+      Directory('$home/bottles/.tmp-import-now').createSync();
+      await exportBottle(home, 'b', archive);
+      await importBottle(home, archive);
+      expect(old.existsSync(), isFalse);
+      expect(Directory('$home/bottles/.tmp-import-now').existsSync(), isTrue);
+    });
+
+    test('the usage lists both verbs', () {
+      expect(bodegaUsage, contains('bodega export <bottle> <file.tar.gz>'));
+      expect(bodegaUsage, contains('bodega import <file.tar.gz>'));
     });
   });
 

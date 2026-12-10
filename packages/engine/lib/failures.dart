@@ -240,6 +240,18 @@ final class IncompleteArchive extends EngineFailure {
   String get message => '$archive is incomplete: $missing is missing';
 }
 
+/// An archive that is not a bottle [exportBottle] made, or that is not safe
+/// to open: it holds more than one folder, a path outside its folder, a hard
+/// link or a device, or something under one of its own links (M14).
+final class BadBottleArchive extends EngineFailure {
+  const BadBottleArchive(this.archive);
+
+  final String archive;
+
+  @override
+  String get message => '$archive is not a bottle archive that is safe to open';
+}
+
 /// A file of the engine's that it cannot read: `apps.json`, `settings.json`
 /// or the fixes data.
 final class CorruptData extends EngineFailure {

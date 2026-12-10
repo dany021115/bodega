@@ -209,6 +209,20 @@ class BottleRepositoryImpl implements BottleRepository {
       });
 
   @override
+  Future<Either<AppError, Unit>> exportBottle(
+    String name,
+    String file, {
+    bool stop = false,
+  }) => repositoryCall(() async {
+    await engine.exportBottle(_home.path, name, file, stop: stop);
+    return unit;
+  });
+
+  @override
+  Future<Either<AppError, String>> importBottle(String file) =>
+      repositoryCall(() => engine.importBottle(_home.path, file));
+
+  @override
   Future<Either<AppError, Unit>> duplicateBottle(
     String name,
     String newName, {

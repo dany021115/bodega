@@ -81,6 +81,17 @@ abstract class BottleRepository {
     bool stop = false,
   });
 
+  /// Saves the bottle as the archive [file] (M14). An open bottle is refused,
+  /// unless [stop] says it may be closed first.
+  Future<Either<AppError, Unit>> exportBottle(
+    String name,
+    String file, {
+    bool stop = false,
+  });
+
+  /// Makes a bottle of the archive [file], and returns its name (M14).
+  Future<Either<AppError, String>> importBottle(String file);
+
   /// Shows or hides an application in the library, without touching its bottle.
   Future<Either<AppError, Unit>> setInLibrary(
     String name,

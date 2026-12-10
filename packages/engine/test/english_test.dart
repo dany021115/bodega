@@ -123,6 +123,8 @@ final dependencyFailures = <EngineFailure, String>{
     '/h/bottles/steam/prefix/drive_c/users/q/Documents/x.ini',
   ): 'a link in /h/bottles/steam/prefix/drive_c/users/q/Documents/x.ini '
       'leads outside the bottle and the home folder',
+  const BadBottleArchive('/Users/q/steam.tar.gz'):
+      '/Users/q/steam.tar.gz is not a bottle archive that is safe to open',
 };
 
 /// The six Switch failures, each with its message as SE20 gives it.
@@ -191,6 +193,7 @@ String? hintOf(EngineFailure failure) => switch (failure) {
   InstallTimedOut() ||
   UnexpectedLink() ||
   IncompleteArchive() ||
+  BadBottleArchive() ||
   CorruptData() ||
   NotAvailable() ||
   NotDownloadable() ||
@@ -250,10 +253,10 @@ void main() {
     }
   });
 
-  test('the list holds each of the 50 failures', () {
+  test('the list holds each of the 51 failures', () {
     expect(
       failures.map((failure) => failure.runtimeType).toSet(),
-      hasLength(50),
+      hasLength(51),
     );
   });
 

@@ -49,8 +49,11 @@ class BottleColumn extends StatelessWidget {
   final bool isOpen;
   final List<RunHint> hints;
 
-  /// The bottle being copied, if one is: only one copy runs at a time.
+  /// The bottle being copied, and the one being saved as a file, if there is
+  /// one: only one job runs at a time, and an import is one too.
   final String? duplicating;
+  final String? exporting;
+  final bool importing;
 
   const BottleColumn({
     super.key,
@@ -59,7 +62,11 @@ class BottleColumn extends StatelessWidget {
     required this.isOpen,
     required this.hints,
     this.duplicating,
+    this.exporting,
+    this.importing = false,
   });
+
+  bool get _working => duplicating != null || exporting != null || importing;
 
   static const windowsNames = {
     'win11': 'Windows 11',
@@ -131,6 +138,33 @@ class BottleColumn extends StatelessWidget {
     // Asked, the engine closes the bottle; unasked, it refuses an open one,
     // which the list this page reads may not know yet.
     bottles.add(BottlesEvent.duplicate(detail.name, copy, stop: isOpen));
+  }
+
+  /// V14: where to save it first, then, if the bottle looks open, closing it.
+  Future<void> _export(BuildContext context) async {
+    final l10n = context.l10n;
+    final bottles = context.read<BottlesBloc>();
+    final target = await getSaveLocation(
+      suggestedName: '${detail.name}.tar.gz',
+      acceptedTypeGroups: [
+        XTypeGroup(label: l10n.exportBottleFileType, extensions: const ['gz']),
+      ],
+    );
+    if (target == null || !context.mounted) return;
+    if (isOpen &&
+        !await confirm(
+          context,
+          title: l10n.commonExport,
+          message: l10n.bottleStopConfirm(detail.name),
+          action: l10n.commonExport,
+        )) {
+      return;
+    }
+    // A name without the extension would be an archive nothing recognises.
+    final file = target.path.endsWith('.gz')
+        ? target.path
+        : '${target.path}.tar.gz';
+    bottles.add(BottlesEvent.export(detail.name, file, stop: isOpen));
   }
 
   Future<void> _delete(BuildContext context) async {
@@ -565,9 +599,7 @@ class BottleColumn extends StatelessWidget {
   Widget _duplicateButton(BuildContext context) {
     final copying = duplicating == detail.name;
     return OutlinedButton.icon(
-      onPressed: isBusy || duplicating != null
-          ? null
-          : () => _duplicate(context),
+      onPressed: isBusy || _working ? null : () => _duplicate(context),
       icon: copying
           ? const SizedBox.square(
               dimension: 16,
@@ -576,6 +608,22 @@ class BottleColumn extends StatelessWidget {
           : const Icon(Icons.copy_rounded, size: 18),
       label: Text(
         copying ? context.l10n.bottleDuplicating : context.l10n.commonDuplicate,
+      ),
+    );
+  }
+
+  Widget _exportButton(BuildContext context) {
+    final saving = exporting == detail.name;
+    return OutlinedButton.icon(
+      onPressed: isBusy || _working ? null : () => _export(context),
+      icon: saving
+          ? const SizedBox.square(
+              dimension: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.ios_share_rounded, size: 18),
+      label: Text(
+        saving ? context.l10n.bottleExporting : context.l10n.commonExport,
       ),
     );
   }
@@ -965,7 +1013,11 @@ class BottleColumn extends StatelessWidget {
                 child: Wrap(
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
-                  children: [_duplicateButton(context), _deleteButton(context)],
+                  children: [
+                    _duplicateButton(context),
+                    _exportButton(context),
+                    _deleteButton(context),
+                  ],
                 ),
               ),
             ),

@@ -101,6 +101,10 @@ sealed class AppError with _$AppError implements Exception {
     String? detail,
   }) = IncompleteArchiveError;
 
+  /// [archive] is not a bottle Bodega can import, or is not safe to open (M14).
+  const factory AppError.badBottleArchive(String archive, {String? detail}) =
+      BadBottleArchiveError;
+
   /// A file of the engine's that it cannot read: [source]. Why is in
   /// [detail].
   const factory AppError.corruptData(String source, {String? detail}) =

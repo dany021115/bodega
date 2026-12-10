@@ -94,16 +94,19 @@ With an existing bottle, it warns if the entry asks for a different sync. Coming
 ## Milestone 3
 
 ### V13 · New bottle and import
-At the foot of the bottle list: `+` with `Nueva botella…` ("New bottle…") (name and Windows version, with the name validated while typing) and `Importar…` ("Import…").
+At the foot of the bottle list: `+` with `Nueva botella…` ("New bottle…") (name and Windows version, with the name validated while typing) and under it `Importar botella…` ("Import bottle…"). Import asks for the file with the system's dialog (a `.gz`); like a copy, it belongs to `BottlesBloc`, so it goes on if the user changes page: the button says it is working and waits while any copy, export or import runs, and when it ends a message gives the new bottle's name, or says that the file is not a bottle Bodega can import safely. The app does not go to the new bottle, and the sidebar and the library are read again.
 
-**Scenarios (test `NewBottleBloc`):** creates it and navigates to it; an invalid or repeated name, nothing is created.
+**Scenarios (test `NewBottleBloc`):** creates it and navigates to it; an invalid or repeated name, nothing is created. **(test `BottlesBloc`, `SideBar`, `ShellBody`):** an import shows it is running and then the bottle in the list; a file that is not a bottle is told and the list stays; one job at a time; the button asks for the file, does nothing if the dialog is cancelled, and waits while a job runs.
 
 ### V14 · Duplicate, rename and export
 In Actions. All three warn that they close the bottle, and show that they are working without blocking the interface. Export asks where to save. On rename, the app goes to the new route.
 
 **Duplicate:** a button in the Manage group, beside Delete. It asks the name of the copy, starting with the first free `<name>-copy`, `<name>-copy2`, …, cut so that it fits the 64 letters of R8; a name that is taken is flagged and cannot be saved. If the bottle looks open it then asks to close it, with the text every other change that stops a bottle uses, and only then lets the engine close it; a bottle that was started since is refused with the open-bottle error. The copy belongs to `BottlesBloc`, which outlives the pages: while it runs the button says so and no other copy starts, and when it ends a message says it, or why not, on whatever page the user is on, and the sidebar and the library are read again. The app does not go to the copy.
 
-**Scenarios (test `BottlesBloc`, `BottleColumn`, `ShellBody`):** the bloc shows the copy running and then the new bottle in the list; a failure is told and the list stays; a second copy is ignored while one runs; the button asks first for an open bottle and passes `stop` only then; the message shows from the shell. The rest of V14 (rename, export) is as before.
+**Scenarios (test `BottlesBloc`, `BottleColumn`, `ShellBody`):** the bloc shows the copy running and then the new bottle in the list; a failure is told and the list stays; a second copy is ignored while one runs; the button asks first for an open bottle and passes `stop` only then; the message shows from the shell. 
+**Export:** a button in the Manage group, between Duplicate and Delete. It asks where to save first, with the system's dialog, suggesting `<name>.tar.gz` (a name without `.gz` gets `.tar.gz`); if the bottle looks open it then asks to close it, with the same text as Duplicate, and only then lets the engine close it. It belongs to `BottlesBloc` too: while it runs the button says so, the bottle is left alone and no other job starts; when it ends a message names the file, or says why not.
+
+**Scenarios (test `BottleColumn`, `BottlesBloc`):** it asks where, then exports; cancelling does nothing; an open bottle asks first and passes `stop` only then; it shows it is working and is blocked by any other job. The rest of V14 (rename) is as before.
 
 ### V15 · Storage in Settings
 The Settings page already holds the app's own settings, so there is no separate Preferences entry. A `Storage` group under `General`:

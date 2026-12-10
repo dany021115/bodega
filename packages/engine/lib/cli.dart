@@ -14,6 +14,8 @@ usage: bodega install <engine.tar.gz> <hostlibs.tar.gz>
        bodega stop <bottle>
        bodega rename <bottle> <new-name>
        bodega duplicate <bottle> <new-name> [--stop]
+       bodega export <bottle> <file.tar.gz> [--stop]
+       bodega import <file.tar.gz>
        bodega downloads [clear]
        bodega folder [<path>|default]
        bodega library <bottle> <key> on|off
