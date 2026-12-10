@@ -159,6 +159,20 @@ Uint8List pe(List<(int, List<int>)> icons) {
   return out.toBytes();
 }
 
+/// What happens to the source while a bottle is copied: [during] runs once
+/// the copy is made, as a launch from another window would do.
+class _Busy extends TestMac {
+  _Busy(this.during);
+
+  final void Function(String from, String to) during;
+
+  @override
+  Future<void> cloneTree(String from, String to) async {
+    await super.cloneTree(from, to);
+    during(from, to);
+  }
+}
+
 /// A disk that fills up while a bottle is copied: some of it is there.
 class _FailingClone extends TestMac {
   @override
@@ -958,32 +972,109 @@ void main() {
       expect([for (final e in logs.listSync()) name(e)], source);
     });
 
-    test('stops the source first', () async {
-      File('$home/bottles/b/prefix/hang').writeAsStringSync('');
-      await duplicateBottle(home, 'b', 'c');
-      expect(File('$home/bottles/b/prefix/hang').existsSync(), isFalse);
+    test('refuses an open bottle, and touches nothing', () async {
+      final hang = File('$home/bottles/b/prefix/hang')..writeAsStringSync('');
+      await expectLater(
+        duplicateBottle(home, 'b', 'c'),
+        throwsA(isA<BottleOpen>().having((f) => f.bottle, 'bottle', 'b')),
+      );
+      expect(hang.existsSync(), isTrue);
+      expect([for (final b in listBottles(home)) b.name], ['b']);
+      expect(Directory('$home/bottles').listSync(), hasLength(1));
     });
 
-    test('refuses a name that exists, an invalid one or a missing bottle, and touches nothing', () async {
-      await createBottle(home, 'c');
+    test('with stop it closes the bottle first', () async {
       File('$home/bottles/b/prefix/hang').writeAsStringSync('');
+      await duplicateBottle(home, 'b', 'c', stop: true);
+      expect(File('$home/bottles/b/prefix/hang').existsSync(), isFalse);
+      expect([for (final b in listBottles(home)) b.name], ['b', 'c']);
+    });
+
+    test(
+      'refuses a name that exists, an invalid one or a missing bottle, and touches nothing',
+      () async {
+        await createBottle(home, 'c');
+        await expectLater(
+          duplicateBottle(home, 'b', 'c'),
+          throwsA(isA<BottleExists>().having((f) => f.bottle, 'bottle', 'c')),
+        );
+        await expectLater(
+          duplicateBottle(home, 'b', 'a b'),
+          throwsA(isA<BadBottleName>().having((f) => f.name, 'name', 'a b')),
+        );
+        await expectLater(
+          duplicateBottle(home, 'none', 'x'),
+          throwsA(
+            isA<BottleNotFound>().having((f) => f.bottle, 'bottle', 'none'),
+          ),
+        );
+      },
+    );
+
+    test('two copies at once do not share a folder', () async {
+      await Future.wait([
+        duplicateBottle(home, 'b', 'c'),
+        duplicateBottle(home, 'b', 'd'),
+      ]);
+      expect([for (final b in listBottles(home)) b.name], ['b', 'c', 'd']);
+      for (final name in ['c', 'd']) {
+        expect(
+          File('$home/bottles/$name/prefix/system.reg').existsSync(),
+          isTrue,
+        );
+      }
+      expect(
+        Directory('$home/bottles').listSync().map((e) => e.path.split('/').last),
+        isNot(contains(startsWith('.'))),
+      );
+    });
+
+    test('a bottle folder that is a link is refused, and its logs stay', () async {
+      final real = Directory('$tmp/elsewhere')..createSync();
+      Directory('$home/bottles/b').renameSync('${real.path}/b');
+      Link('$home/bottles/b').createSync('${real.path}/b');
+      final logs = Directory('${real.path}/b/logs').listSync().length;
+      await expectLater(
+        duplicateBottle(home, 'b', 'c'),
+        throwsA(isA<UnexpectedLink>()),
+      );
+      expect(Directory('${real.path}/b/logs').listSync(), hasLength(logs));
+      expect(Directory('$home/bottles/c').existsSync(), isFalse);
+    });
+
+    test('a bottle started during the copy throws the copy away', () async {
+      hostPlatform = _Busy(
+        (from, to) => File('$from/prefix/hang').writeAsStringSync(''),
+      );
+      await expectLater(
+        duplicateBottle(home, 'b', 'c'),
+        throwsA(isA<BottleOpen>()),
+      );
+      File('$home/bottles/b/prefix/hang').deleteSync();
+      expect(Directory('$home/bottles').listSync(), hasLength(1));
+    });
+
+    test('a registry Wine saved during the copy throws it away', () async {
+      hostPlatform = _Busy(
+        (from, to) => File('$from/prefix/system.reg')
+            .setLastModifiedSync(DateTime.now().add(const Duration(hours: 1))),
+      );
+      await expectLater(
+        duplicateBottle(home, 'b', 'c'),
+        throwsA(isA<BottleOpen>()),
+      );
+      expect(Directory('$home/bottles').listSync(), hasLength(1));
+    });
+
+    test('a name taken during the copy is a clear error', () async {
+      hostPlatform = _Busy(
+        (from, to) => Directory('$home/bottles/c').createSync(),
+      );
       await expectLater(
         duplicateBottle(home, 'b', 'c'),
         throwsA(isA<BottleExists>().having((f) => f.bottle, 'bottle', 'c')),
       );
-      await expectLater(
-        duplicateBottle(home, 'b', 'a b'),
-        throwsA(isA<BadBottleName>().having((f) => f.name, 'name', 'a b')),
-      );
-      await expectLater(
-        duplicateBottle(home, 'none', 'x'),
-        throwsA(
-          isA<BottleNotFound>().having((f) => f.bottle, 'bottle', 'none'),
-        ),
-      );
-      // The source was not stopped either.
-      expect(File('$home/bottles/b/prefix/hang').existsSync(), isTrue);
-      File('$home/bottles/b/prefix/hang').deleteSync();
+      expect(Directory('$home/bottles').listSync(), hasLength(2));
     });
 
     test('a copy that fails leaves nothing behind', () async {
@@ -993,23 +1084,30 @@ void main() {
         throwsA(isA<ProcessFailed>()),
       );
       expect(
-        Directory('$home/bottles')
-            .listSync()
-            .map((e) => e.path.split('/').last),
+        Directory('$home/bottles').listSync().map((e) => e.path.split('/').last),
         ['b'],
       );
     });
 
-    test(
-      'a copy cut short before is cleaned, and is not listed while made',
-      () async {
-        Directory('$home/bottles/.tmp-duplicate/prefix')
-            .createSync(recursive: true);
-        expect([for (final b in listBottles(home)) b.name], ['b']);
-        await duplicateBottle(home, 'b', 'c');
-        expect(Directory('$home/bottles/.tmp-duplicate').existsSync(), isFalse);
-      },
-    );
+    test('a copy cut short is cleaned a day later, and is not listed', () async {
+      final old = Directory('$home/bottles/.tmp-duplicate-old/bottle/prefix')
+        ..createSync(recursive: true);
+      Process.runSync('touch', [
+        '-t',
+        '202001010000',
+        '$home/bottles/.tmp-duplicate-old',
+      ]);
+      // One that is being made now stays: another copy may be writing to it.
+      Directory('$home/bottles/.tmp-duplicate-now').createSync();
+      expect([for (final b in listBottles(home)) b.name], ['b']);
+      await duplicateBottle(home, 'b', 'c');
+      expect(old.existsSync(), isFalse);
+      expect(Directory('$home/bottles/.tmp-duplicate-now').existsSync(), isTrue);
+    });
+
+    test('the usage lists the verb', () {
+      expect(bodegaUsage, contains('bodega duplicate <bottle> <new-name>'));
+    });
   });
 
   group('appIcon', () {

@@ -101,9 +101,9 @@ At the foot of the bottle list: `+` with `Nueva botella…` ("New bottle…") (n
 ### V14 · Duplicate, rename and export
 In Actions. All three warn that they close the bottle, and show that they are working without blocking the interface. Export asks where to save. On rename, the app goes to the new route.
 
-**Duplicate:** a button in the Manage group, beside Delete. It asks the name of the copy, starting with `<name>-copy`, cut so that it fits the 64 letters of R8. If the bottle is open it then asks to close it, with the text every other change that stops a bottle uses. When it is done the app goes to the copy.
+**Duplicate:** a button in the Manage group, beside Delete. It asks the name of the copy, starting with the first free `<name>-copy`, `<name>-copy2`, …, cut so that it fits the 64 letters of R8; a name that is taken is flagged and cannot be saved. If the bottle looks open it then asks to close it, with the text every other change that stops a bottle uses, and only then lets the engine close it; a bottle that was started since is refused with the open-bottle error. The copy belongs to `BottlesBloc`, which outlives the pages: while it runs the button says so and no other copy starts, and when it ends a message says it, or why not, on whatever page the user is on, and the sidebar and the library are read again. The app does not go to the copy.
 
-**Scenarios (test `BottleDetailBloc`):** each one calls the repository and navigates; an error is shown and the bottle stays as it was.
+**Scenarios (test `BottlesBloc`, `BottleColumn`, `ShellBody`):** the bloc shows the copy running and then the new bottle in the list; a failure is told and the list stays; a second copy is ignored while one runs; the button asks first for an open bottle and passes `stop` only then; the message shows from the shell. The rest of V14 (rename, export) is as before.
 
 ### V15 · Storage in Settings
 The Settings page already holds the app's own settings, so there is no separate Preferences entry. A `Storage` group under `General`:

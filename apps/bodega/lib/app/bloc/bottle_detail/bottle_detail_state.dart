@@ -23,9 +23,6 @@ abstract class BottleDetailState with _$BottleDetailState {
 
     /// The new name, once a rename has succeeded.
     String? renamedTo,
-
-    /// The new bottle, once a duplicate has succeeded.
-    String? duplicatedTo,
     BottleDetail? detail,
     String? logPath,
     @Default([]) List<String> logLines,

@@ -1,4 +1,5 @@
 import 'package:bodega/app/bloc/bottle_detail/bottle_detail_bloc.dart';
+import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/presentation/bottles/widgets/bottle_env_dialog.dart';
@@ -45,12 +46,16 @@ class BottleColumn extends StatelessWidget {
   final bool isOpen;
   final List<RunHint> hints;
 
+  /// The bottle being copied, if one is: only one copy runs at a time.
+  final String? duplicating;
+
   const BottleColumn({
     super.key,
     required this.detail,
     required this.isBusy,
     required this.isOpen,
     required this.hints,
+    this.duplicating,
   });
 
   static const windowsNames = {
@@ -101,11 +106,15 @@ class BottleColumn extends StatelessWidget {
     if (newName != null) bloc.add(BottleDetailEvent.rename(newName));
   }
 
-  /// V14: the copy closes the bottle, so a bottle that is open asks first.
+  /// V14: closing the bottle for the copy is asked first.
   Future<void> _duplicate(BuildContext context) async {
-    final bloc = context.read<BottleDetailBloc>();
     final l10n = context.l10n;
-    final copy = await showDuplicateBottleDialog(context, detail.name);
+    final bottles = context.read<BottlesBloc>();
+    final copy = await showDuplicateBottleDialog(
+      context,
+      detail.name,
+      taken: [for (final bottle in bottles.state.bottles) bottle.name],
+    );
     if (copy == null || !context.mounted) return;
     if (isOpen &&
         !await confirm(
@@ -116,7 +125,9 @@ class BottleColumn extends StatelessWidget {
         )) {
       return;
     }
-    bloc.add(BottleDetailEvent.duplicate(copy));
+    // Asked, the engine closes the bottle; unasked, it refuses an open one,
+    // which the list this page reads may not know yet.
+    bottles.add(BottlesEvent.duplicate(detail.name, copy, stop: isOpen));
   }
 
   Future<void> _delete(BuildContext context) async {
@@ -525,11 +536,23 @@ class BottleColumn extends StatelessWidget {
     );
   }
 
-  Widget _duplicateButton(BuildContext context) => OutlinedButton.icon(
-    onPressed: isBusy ? null : () => _duplicate(context),
-    icon: const Icon(Icons.copy_rounded, size: 18),
-    label: Text(context.l10n.commonDuplicate),
-  );
+  Widget _duplicateButton(BuildContext context) {
+    final copying = duplicating == detail.name;
+    return OutlinedButton.icon(
+      onPressed: isBusy || duplicating != null
+          ? null
+          : () => _duplicate(context),
+      icon: copying
+          ? const SizedBox.square(
+              dimension: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.copy_rounded, size: 18),
+      label: Text(
+        copying ? context.l10n.bottleDuplicating : context.l10n.commonDuplicate,
+      ),
+    );
+  }
 
   Widget _deleteButton(BuildContext context) {
     final colors = Theme.of(context).colorScheme;

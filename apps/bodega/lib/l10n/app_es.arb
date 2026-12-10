@@ -248,6 +248,8 @@
   "newBottleCreate": "Crear botella",
   "newBottleNameTaken": "Ya tienes una botella con ese nombre.",
   "renameBottleTitle": "Renombrar botella",
+  "bottleDuplicating": "Duplicando…",
+  "bottleDuplicated": "Botella {bottle} duplicada.",
   "duplicateBottleTitle": "Duplicar botella",
   "runOptionsTitle": "Ejecutar con opciones",
   "editAppArgsHint": "p. ej. -windowed",

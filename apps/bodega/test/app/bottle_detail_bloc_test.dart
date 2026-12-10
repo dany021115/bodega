@@ -326,48 +326,6 @@ void main() {
   );
 
   blocTest<BottleDetailBloc, BottleDetailState>(
-    'duplicating says the new bottle and keeps this one open on screen',
-    build: () {
-      when(() => repository.duplicateBottle('steam', 'steam-copy'))
-          .thenAnswer((_) async => right(unit));
-      return build();
-    },
-    act: (bloc) async {
-      bloc.add(load);
-      await bloc.stream.first;
-      bloc.add(const BottleDetailEvent.duplicate('steam-copy'));
-    },
-    wait: const Duration(milliseconds: 10),
-    verify: (bloc) {
-      verify(() => repository.duplicateBottle('steam', 'steam-copy')).called(1);
-      expect(bloc.state.duplicatedTo, 'steam-copy');
-      expect(bloc.state.detail, _detail);
-      expect(bloc.state.isBusy, isFalse);
-    },
-  );
-
-  blocTest<BottleDetailBloc, BottleDetailState>(
-    'a failed duplicate says why and the bottle stays as it was',
-    build: () {
-      when(() => repository.duplicateBottle('steam', 'games'))
-          .thenAnswer((_) async => left(const AppError.bottleExists('games')));
-      return build();
-    },
-    act: (bloc) async {
-      bloc.add(load);
-      await bloc.stream.first;
-      bloc.add(const BottleDetailEvent.duplicate('games'));
-    },
-    wait: const Duration(milliseconds: 10),
-    verify: (bloc) {
-      expect(bloc.state.error, const AppError.bottleExists('games'));
-      expect(bloc.state.duplicatedTo, isNull);
-      expect(bloc.state.detail, _detail);
-      expect(bloc.state.isBusy, isFalse);
-    },
-  );
-
-  blocTest<BottleDetailBloc, BottleDetailState>(
     'a failed rename keeps the name and says why',
     build: () {
       when(() => repository.renameBottle('steam', 'games'))

@@ -13,13 +13,16 @@ Future<String?> showRenameBottleDialog(BuildContext context, String current) =>
       builder: (_) => RenameBottleDialog(current: current),
     );
 
-/// The name of the copy of [current], or null if it was cancelled.
+/// The name of the copy of [current], or null if it was cancelled. [taken]
+/// are the bottles there already.
 Future<String?> showDuplicateBottleDialog(
   BuildContext context,
-  String current,
-) => showDialog<String>(
+  String current, {
+  List<String> taken = const [],
+}) => showDialog<String>(
   context: context,
-  builder: (_) => RenameBottleDialog(current: current, duplicate: true),
+  builder: (_) =>
+      RenameBottleDialog(current: current, duplicate: true, taken: taken),
 );
 
 /// Asks a bottle's name: the new one of [current], or, with [duplicate], the
@@ -28,10 +31,14 @@ class RenameBottleDialog extends StatefulWidget {
   final String current;
   final bool duplicate;
 
+  /// The bottles that exist, for a copy to take none of their names.
+  final List<String> taken;
+
   const RenameBottleDialog({
     super.key,
     required this.current,
     this.duplicate = false,
+    this.taken = const [],
   });
 
   @override
@@ -39,11 +46,23 @@ class RenameBottleDialog extends StatefulWidget {
 }
 
 class _RenameBottleDialogState extends State<RenameBottleDialog> {
-  /// What the field starts with: the name itself, or for a copy a name that
-  /// is free to take (64 letters at most, as R8 says).
-  late final _initial = widget.duplicate
-      ? '${widget.current.substring(0, widget.current.length.clamp(0, 59))}-copy'
-      : widget.current;
+  bool _isTaken(String name) =>
+      widget.taken.any((other) => other.toLowerCase() == name.toLowerCase());
+
+  /// What the field starts with: the name itself, or for a copy the first
+  /// `-copy`, `-copy2`, … that is free (64 letters at most, as R8 says).
+  late final _initial = widget.duplicate ? _freeCopyName() : widget.current;
+
+  String _freeCopyName() {
+    for (var n = 1; ; n++) {
+      final suffix = n == 1 ? '-copy' : '-copy$n';
+      final base = widget.current.length > 64 - suffix.length
+          ? widget.current.substring(0, 64 - suffix.length)
+          : widget.current;
+      if (!_isTaken('$base$suffix')) return '$base$suffix';
+    }
+  }
+
   late final _name = TextEditingController(text: _initial);
 
   @override
@@ -58,7 +77,8 @@ class _RenameBottleDialogState extends State<RenameBottleDialog> {
     final name = _name.text.trim();
     final valid = _validName.hasMatch(name);
     final changed = name != widget.current;
-    final canSave = valid && changed;
+    final taken = widget.duplicate && _isTaken(name);
+    final canSave = valid && changed && !taken;
 
     return DiscardGuard(
       dirty: _name.text != _initial,
@@ -70,7 +90,13 @@ class _RenameBottleDialogState extends State<RenameBottleDialog> {
           width: 360,
           child: BottleNameField(
             controller: _name,
-            error: name.isEmpty || valid ? null : l10n.bottleNameRule,
+            error: name.isEmpty
+                ? null
+                : !valid
+                ? l10n.bottleNameRule
+                : taken
+                ? l10n.newBottleNameTaken
+                : null,
             onChanged: (_) => setState(() {}),
             onSubmitted: canSave
                 ? (_) => Navigator.of(context).pop(name)

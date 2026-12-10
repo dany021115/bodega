@@ -146,6 +146,20 @@ class _ShellBodyState extends State<ShellBody> {
           listener: (context, state) =>
               AppToast.error(context, state.error!.localized(context.l10n)),
         ),
+        // A copy of a bottle ends wherever the user is: the page it began on
+        // may be gone.
+        BlocListener<BottlesBloc, BottlesState>(
+          listenWhen: (previous, current) =>
+              previous.duplicateId != current.duplicateId,
+          listener: (context, state) {
+            if (state.duplicated case final copy?) {
+              context.read<LibraryBloc>().add(const LibraryEvent.load());
+              AppToast.success(context, context.l10n.bottleDuplicated(copy));
+            } else if (state.duplicateError case final error?) {
+              AppToast.error(context, error.localized(context.l10n));
+            }
+          },
+        ),
         BlocListener<InstallBloc, InstallState>(
           listenWhen: (previous, current) =>
               previous.phase != current.phase &&

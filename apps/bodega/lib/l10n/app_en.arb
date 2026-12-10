@@ -1305,6 +1305,20 @@
   "@renameBottleTitle": {
     "description": "Title of the dialog that renames a bottle."
   },
+  "bottleDuplicating": "Duplicating…",
+  "@bottleDuplicating": {
+    "description": "Label of the Duplicate button of the bottle that is being copied, beside a progress circle."
+  },
+  "bottleDuplicated": "Bottle {bottle} duplicated.",
+  "@bottleDuplicated": {
+    "description": "Message, in a toast, once a bottle has been copied: bottle is the name of the new one, which is in the sidebar by then.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "steam-copy"
+      }
+    }
+  },
   "duplicateBottleTitle": "Duplicate bottle",
   "@duplicateBottleTitle": {
     "description": "Title of the dialog that asks the name of the copy of a bottle, and of the confirmation that comes first when the bottle is open."
