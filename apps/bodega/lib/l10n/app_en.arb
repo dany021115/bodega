@@ -4326,9 +4326,9 @@
   "@backendPlainD3dmetal": {
     "description": "Plain name after the backend code d3dmetal in pickers and chips (PW4): Apple's own translation. DirectX is a name."
   },
-  "backendPlainMtld3d": "DirectX 9 on Metal",
+  "backendPlainMtld3d": "DirectX 8–9 on Metal",
   "@backendPlainMtld3d": {
-    "description": "Plain name after the backend code mtld3d in pickers and chips (PW4). DirectX and Metal are names."
+    "description": "Plain name after the backend code mtld3d in pickers and chips (PW4): Mach9 0.7.0 and later draw DirectX 8 with it too. DirectX and Metal are names."
   },
   "settingsStorage": "Storage",
   "@settingsStorage": {

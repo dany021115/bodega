@@ -4,7 +4,9 @@ Requirements MG1..MG13: graphics names per runtime kind, how a launch's choice b
 
 ## MG1 · Names per kind
 `backendNamesFor(bodega)` shall be today's `backendNames`; `backendNamesFor(mach9)` `['wine','dxmt','mtld3d']`. Each mach9 name sets only the DirectX family it names, `wine` both (design §4.1). dxvk, dxvk9 and d3dmetal are not offered on Mach9, and mtld3d is not offered on bodega.
+- D3D8 (2026-12-09): Mach9 0.7.0 draws D3D8 with mtld3d, but only for a game whose rule says `d3d8=mtld3d`. So `mtld3d` sets `d3d8=mtld3d` as well as `d3d9`, but only when the installed runtime has `lib/wine/d3d8/mtld3d`: an older compatdb would warn about a key it does not know, and the launch would show MG11's `rulesIgnored` hint. `wine` and `auto` leave `d3d8` unset, which is wined3d.
 - **Given** each kind, **then** `backendNamesFor` gives that list. (test)
+- **Given** a Mach9 runtime with `lib/wine/d3d8/mtld3d`, **when** mtld3d is the choice, **then** its fields are `d3d9=mtld3d;d3d8=mtld3d`; without that folder, `d3d9=mtld3d` alone. (test)
 - **Check:** `fvm dart test test/runtimes_test.dart`.
 
 ## MG2 · Installed, fits and catalog mapping per kind
@@ -21,7 +23,7 @@ Requirements MG1..MG13: graphics names per runtime kind, how a launch's choice b
 - **Check:** `fvm dart test test/mach9_test.dart`.
 
 ## MG4 · The canonical rule writer
-The writer shall join fields with `;` and lines with `\n`, with nothing after the last line; order fields exe, dxgi, d3d9, metal_hud, dll_overrides; and write `%` as `%25`, `;` as `%3B` and bytes 0x00–0x1F and 0x7F as uppercase `%XX` in every value, exe keys and override elements included, leaving everything else as is.
+The writer shall join fields with `;` and lines with `\n`, with nothing after the last line; order fields exe, dxgi, d3d9, d3d8, metal_hud, dll_overrides; and write `%` as `%25`, `;` as `%3B` and bytes 0x00–0x1F and 0x7F as uppercase `%XX` in every value, exe keys and override elements included, leaving everything else as is.
 - **Given** an exe key `a;b%c.exe` and a tab in an override, **then** `exe=a%3Bb%25c.exe` and `%09`. (test)
 - **Given** any value, **then** it does not end with `\n`. (test)
 - **Check:** `fvm dart test test/compatdb_test.dart`.

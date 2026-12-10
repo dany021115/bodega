@@ -3436,6 +3436,14 @@ void main() {
           const both = ExeGraphics(bits: 64, directx: 'DX11/12');
           expect(graphicsLabelText(en, both), 'DX11/12 · 64 bits');
           expect(
+            graphicsLabelText(en, const ExeGraphics(bits: 32, directx: 'DX8')),
+            'DX8 · 32 bits',
+          );
+          expect(
+            backendLabelText(en, 'mtld3d'),
+            'mtld3d · DirectX 8–9 on Metal',
+          );
+          expect(
             graphicsLabelText(es, _blurGraphics),
             es.graphicsLabel('DX9', 32),
           );

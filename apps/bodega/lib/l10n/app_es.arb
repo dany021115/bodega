@@ -717,7 +717,7 @@
   "backendPlainDxvk": "DirectX sobre Vulkan",
   "backendPlainDxvk9": "DirectX 9 sobre Vulkan",
   "backendPlainD3dmetal": "el de Apple, DirectX 11–12",
-  "backendPlainMtld3d": "DirectX 9 sobre Metal",
+  "backendPlainMtld3d": "DirectX 8–9 sobre Metal",
   "settingsStorage": "Almacenamiento",
   "settingsDataFolder": "Carpeta de datos",
   "settingsDataFolderOpen": "Abrir",

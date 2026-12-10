@@ -59,6 +59,33 @@ void main() {
       );
     });
 
+    test('mtld3d sets d3d8 too on a runtime that draws D3D8 (MG1)', () {
+      mach9Bottle(
+        home,
+        'b',
+        '{"programs": {"gta3.exe": {"backend": "mtld3d"}}}',
+      );
+      Directory(
+        '$home/runtimes/mach9-0.4.0/engine/lib/wine/d3d8/mtld3d',
+      ).createSync(recursive: true);
+      expect(
+        compatdbRules(home, 'b', 'iw5mp.exe', backend: 'mtld3d'),
+        'exe=*;d3d9=mtld3d;d3d8=mtld3d;$menu\n'
+        'exe=iw5mp.exe;d3d9=mtld3d;d3d8=mtld3d',
+      );
+      expect(
+        compatdbRules(home, 'b', 'iw5mp.exe'),
+        'exe=*;$menu\n'
+        'exe=gta3.exe;d3d9=mtld3d;d3d8=mtld3d',
+      );
+      // wine leaves D3D8 unset, which is wined3d.
+      expect(
+        compatdbRules(home, 'b', 'iw5mp.exe', backend: 'wine'),
+        'exe=*;dxgi=wined3d;d3d9=wined3d;$menu\n'
+        'exe=iw5mp.exe;dxgi=wined3d;d3d9=wined3d',
+      );
+    });
+
     test('the launched program keeps its own exception', () {
       mach9Bottle(
         home,

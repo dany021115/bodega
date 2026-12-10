@@ -501,6 +501,7 @@ Future<String> _launchIn(
           hud: hudOn,
           overrides: [...overrides, ...dllOverrides],
           appKey: appKey,
+          d3d8: _mach9D3d8(home),
         )
       : null;
   final log = _newLog(

@@ -112,7 +112,7 @@
   | `dxvk` | "DirectX on Vulkan": 10–11 on the Mac, 8–12 on Linux |
   | `dxvk9` | "DirectX 9 on Vulkan" |
   | `d3dmetal` | "Apple's, DirectX 11–12" |
-  | `mtld3d` | "DirectX 9 on Metal" |
+  | `mtld3d` | "DirectX 8–9 on Metal" (DirectX 8 from Mach9 0.7.0 on, MG1) |
   | anything else | the code alone |
 
   - Pickers and chips show `<code> · <plain name>`.

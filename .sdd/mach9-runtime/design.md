@@ -136,7 +136,7 @@ List<String> get applicationDirs;                              // Mac: /Applicat
 | Name | Fields | Result | Misfit |
 |---|---|---|---|
 | auto | none | Mach9's built-ins: D3D9 mtld3d, D3D10/11 DXMT, D3D12 vkd3d-proton, D3D8/DirectDraw wined3d, OpenGL EGL; Mach9's per-game rules | none |
-| mtld3d | `d3d9=mtld3d` | D3D9 on mtld3d; DXGI family untouched | none |
+| mtld3d | `d3d9=mtld3d`, plus `d3d8=mtld3d` on a runtime with `lib/wine/d3d8/mtld3d` (Mach9 0.7.0 on) | D3D9, and there D3D8, on mtld3d; DXGI family untouched | none |
 | dxmt | `dxgi=dxmt` | D3D10/11 on DXMT, D3D12 on vkd3d-proton; D3D9 untouched | none |
 | wine | `dxgi=wined3d;d3d9=wined3d` | wined3d for D3D9–11; no D3D12 | DX12 |
 
