@@ -13,6 +13,7 @@ import 'package:bodega/app/presentation/switch/switch_page.dart';
 import 'package:bodega/app/shared/widgets/custom_loading.dart';
 import 'package:bodega/app/shared/widgets/empty_state.dart';
 import 'package:bodega/app/shared/widgets/main_shell.dart';
+import 'package:bodega/app/shared/widgets/program_drop.dart';
 import 'package:bodega/app/shared/widgets/shell_body.dart';
 import 'package:bodega/device/router/manager.dart';
 import 'package:bodega/device/router/observer.dart';
@@ -85,7 +86,9 @@ GoRouter createRouter(SetupBloc setup) {
       ShellRoute(
         navigatorKey: shellNavigatorKey,
         pageBuilder: (context, state, child) => PageTransitions.fadeTransition(
-          child: MainShell(child: ShellBody(child: child)),
+          child: ProgramDrop(
+            child: MainShell(child: ShellBody(child: child)),
+          ),
           state: state,
         ),
         routes: [

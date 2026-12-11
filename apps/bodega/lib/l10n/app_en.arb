@@ -733,6 +733,28 @@
       }
     }
   },
+  "dropHint": "Drop a Windows program to add it",
+  "@dropHint": {
+    "description": "Shown over the whole window while a file is dragged onto it."
+  },
+  "dropNotAProgram": "Only Windows programs (.exe) can be dropped here.",
+  "@dropNotAProgram": {
+    "description": "Message after dropping files onto the window, none of them a Windows program."
+  },
+  "dropNoBottle": "Create a bottle first: the program goes into one.",
+  "@dropNoBottle": {
+    "description": "Message after dropping a program onto the window when there is no ready bottle to add it to."
+  },
+  "dropChooseBottle": "Which bottle is {program} for?",
+  "@dropChooseBottle": {
+    "description": "Title of the dialog that asks for the bottle after a program is dropped onto the window; {program} is the file's name.",
+    "placeholders": {
+      "program": {
+        "type": "String",
+        "example": "setup.exe"
+      }
+    }
+  },
   "addAppTitle": "Add an app to {bottle}",
   "@addAppTitle": {
     "description": "Title of the dialog that adds an app to a bottle.",

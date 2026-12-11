@@ -31,18 +31,21 @@ XTypeGroup _programs(AppL10n l10n) =>
 
 /// Returns the key of the app it added, or null. [exe] comes already chosen,
 /// as the file picker would choose it: the bottle's file browser's "Add to
-/// bottle" (BF9).
+/// bottle" (BF9). [installer] comes already marked, as a dropped program
+/// does (DP3).
 Future<String?> showAddAppDialog(
   BuildContext context, {
   required String bottle,
   required bool native,
   String? exe,
+  bool installer = false,
 }) => showDialog<String>(
   context: context,
   builder: (_) => BlocProvider(
     create: (_) {
       final bloc = getIt<AddAppBloc>()..add(AddAppEvent.load(bottle));
       if (exe != null) bloc.add(AddAppEvent.exeChosen(exe));
+      if (installer) bloc.add(const AddAppEvent.installerToggled(true));
       return bloc;
     },
     child: AddAppDialog(native: native),
