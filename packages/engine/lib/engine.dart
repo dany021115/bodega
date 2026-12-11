@@ -1156,13 +1156,7 @@ Future<void> duplicateBottle(
   final dir = _existing(home, from);
   if (FileSystemEntity.isLinkSync(dir)) throw UnexpectedLink(dir);
   if (Directory(target).existsSync()) throw BottleExists(to);
-  final rt = _installedRuntime(home, dir);
-  if (rt != null) {
-    if (!stop && await _serverRunning(rt, dir)) throw BottleOpen(from);
-    await _wineserver(rt, '$dir/prefix', '-k');
-    await _wineserver(rt, '$dir/prefix', '-w');
-  }
-  await _reap('$dir/prefix');
+  final rt = await _closeForCopy(home, from, dir, stop);
   _removeStaleCopies(home);
   final work = Directory('$home/bottles').createTempSync('.tmp-duplicate-');
   final tmp = '${work.path}/bottle';
@@ -1194,6 +1188,182 @@ Future<void> duplicateBottle(
   }
 }
 
+/// Closes the bottle [name] in [dir] for a copy, or refuses with [BottleOpen]
+/// if it is open and [stop] does not allow closing it. Returns its runtime,
+/// which is null when that is not installed (nothing can be running then).
+Future<String?> _closeForCopy(
+  String home,
+  String name,
+  String dir,
+  bool stop,
+) async {
+  final rt = _installedRuntime(home, dir);
+  if (rt != null) {
+    if (!stop && await _serverRunning(rt, dir)) throw BottleOpen(name);
+    await _wineserver(rt, '$dir/prefix', '-k');
+    await _wineserver(rt, '$dir/prefix', '-w');
+  }
+  await _reap('$dir/prefix');
+  return rt;
+}
+
+/// Saves `bottles/<name>` as the archive [file], a `.tar.gz`, without its run
+/// logs (M14). Its icons stay: the ones the user chose are not made again.
+///
+/// An open bottle is refused with [BottleOpen]; with [stop] it is closed
+/// first. The archive is written beside [file] and moved into place at the
+/// end, so a failure leaves nothing, and a [file] that was there is replaced
+/// only by a whole archive. Links go in as links and are not followed:
+/// `dosdevices/z:` still points to `/`. As with [duplicateBottle], nothing
+/// locks the bottle meanwhile: if it was started or saved its registry, the
+/// archive is thrown away with [BottleOpen].
+Future<void> exportBottle(
+  String home,
+  String name,
+  String file, {
+  bool stop = false,
+}) async {
+  final dir = _existing(home, name);
+  if (FileSystemEntity.isLinkSync(dir)) throw UnexpectedLink(dir);
+  final folder = File(file).absolute.parent;
+  if (!folder.existsSync()) throw MissingFile(folder.path);
+  final rt = await _closeForCopy(home, name, dir, stop);
+  final part = '.${name}-${DateTime.now().microsecondsSinceEpoch}.part';
+  final saved = _registryTimes(dir);
+  try {
+    // The part's own name is left out, in case [file] is inside the bottle.
+    await _run(hostPlatform.tool('tar'), [
+      '-czf',
+      '${folder.path}/$part',
+      '--no-xattrs',
+      '--exclude=$name/logs',
+      '--exclude=$part',
+      '-C',
+      '$home/bottles',
+      name,
+    ]);
+    if (rt != null && await _serverRunning(rt, dir) ||
+        !_sameTimes(saved, _registryTimes(dir))) {
+      throw BottleOpen(name);
+    }
+    File('${folder.path}/$part').renameSync(file);
+  } finally {
+    final left = File('${folder.path}/$part');
+    try {
+      if (left.existsSync()) left.deleteSync();
+    } on FileSystemException {
+      // Only waste; the error that came first is the one to show.
+    }
+  }
+}
+
+/// Makes a bottle of the archive [file] that [exportBottle] made, and returns
+/// its name: the archive's folder, or that with `-2`, `-3`, … if a bottle has
+/// it already (M14).
+///
+/// The archive is read before anything is extracted, and refused with
+/// [BadBottleArchive] unless it is safe: a single folder with a valid bottle
+/// name, no absolute path or `..`, nothing but files, folders and links (no
+/// hard links or devices), and nothing under a link of its own, which would
+/// write through it. It must hold `prefix/`, else [IncompleteArchive]. It is
+/// extracted in `bottles/.tmp-import-<random>` and renamed at the end: a
+/// failure leaves nothing behind. Links come as they are, like the programs
+/// in the bottle: an archive from someone else is as safe as they are.
+Future<String> importBottle(String home, String file) async {
+  if (!File(file).existsSync()) throw MissingFile(file);
+  final tar = hostPlatform.tool('tar');
+  final String names, kinds;
+  try {
+    names = await _run(tar, ['-tzf', file]);
+    kinds = await _run(tar, ['-tvzf', file]);
+  } on ProcessFailed {
+    throw BadBottleArchive(file);
+  }
+  final root = _checkArchive(file, names, kinds);
+  bottleDir(home, root);
+  Directory('$home/bottles').createSync(recursive: true);
+  _removeStaleCopies(home);
+  final work = Directory('$home/bottles').createTempSync('.tmp-import-');
+  try {
+    try {
+      await _run(tar, [
+        '-xzf',
+        file,
+        '-C',
+        work.path,
+        '--no-same-owner',
+        '--no-xattrs',
+      ]);
+    } on ProcessFailed {
+      throw BadBottleArchive(file);
+    }
+    if (!_isRealDirectory('${work.path}/$root') ||
+        !_isRealDirectory('${work.path}/$root/prefix')) {
+      throw BadBottleArchive(file);
+    }
+    var name = root;
+    for (var n = 2; Directory(bottleDir(home, name)).existsSync(); n++) {
+      final suffix = '-$n';
+      name =
+          '${root.substring(0, root.length.clamp(0, 64 - suffix.length))}$suffix';
+    }
+    Directory('${work.path}/$root/logs').createSync();
+    Directory('${work.path}/$root').renameSync(bottleDir(home, name));
+    try {
+      await _prepareBottle(home, name);
+    } on EngineFailure {
+      // The bottle is whole. Every launch prepares it again (R13).
+    }
+    return name;
+  } finally {
+    _discard(work);
+  }
+}
+
+/// The folder an archive holds, once its [names] and [kinds] (one line per
+/// entry, in the same order, from `tar -tzf` and `tar -tvzf`) are safe.
+String _checkArchive(String file, String names, String kinds) {
+  final paths = names.split('\n')..removeLast();
+  final lines = kinds.split('\n')..removeLast();
+  final kind = RegExp(r'^([-dlhcbps])[-rwxsStT]{9}');
+  if (paths.isEmpty || paths.length != lines.length)
+    throw BadBottleArchive(file);
+  String? root;
+  final links = <String>{};
+  final entries = <String>[];
+  for (var i = 0; i < paths.length; i++) {
+    final type = kind.firstMatch(lines[i])?.group(1);
+    if (type == null || !'-dl'.contains(type)) throw BadBottleArchive(file);
+    var path = paths[i];
+    if (path.startsWith('./')) path = path.substring(2);
+    if (path.endsWith('/')) path = path.substring(0, path.length - 1);
+    if (path.isEmpty || path == '.') continue;
+    final parts = path.split('/');
+    if (path.startsWith('/') || parts.any((p) => p.isEmpty || p == '..')) {
+      throw BadBottleArchive(file);
+    }
+    root ??= parts.first;
+    if (parts.first != root) throw BadBottleArchive(file);
+    if (type == 'l') links.add(path);
+    entries.add(path);
+  }
+  if (root == null) throw BadBottleArchive(file);
+  for (final path in entries) {
+    final parts = path.split('/');
+    for (var n = 1; n < parts.length; n++) {
+      if (links.contains(parts.sublist(0, n).join('/'))) {
+        throw BadBottleArchive(file);
+      }
+    }
+  }
+  if (!entries.any(
+    (p) => p == '$root/prefix' || p.startsWith('$root/prefix/'),
+  )) {
+    throw IncompleteArchive(file, 'prefix');
+  }
+  return root;
+}
+
 /// Deletes [folder] without letting a failure hide the error that comes with
 /// it, since a half-made copy is only waste.
 void _discard(Directory folder) {
@@ -1209,7 +1379,11 @@ void _discard(Directory folder) {
 void _removeStaleCopies(String home) {
   for (final entry in Directory('$home/bottles').listSync(followLinks: false)) {
     if (entry is! Directory) continue;
-    if (!entry.path.split('/').last.startsWith('.tmp-duplicate-')) continue;
+    final name = entry.path.split('/').last;
+    if (!name.startsWith('.tmp-duplicate-') &&
+        !name.startsWith('.tmp-import-')) {
+      continue;
+    }
     if (DateTime.now().difference(entry.statSync().modified) >
         const Duration(days: 1)) {
       _discard(entry);

@@ -160,6 +160,24 @@ class _ShellBodyState extends State<ShellBody> {
             }
           },
         ),
+        BlocListener<BottlesBloc, BottlesState>(
+          listenWhen: (previous, current) =>
+              previous.transferId != current.transferId,
+          listener: (context, state) {
+            final l10n = context.l10n;
+            if (state.exported case final done?) {
+              AppToast.success(
+                context,
+                l10n.bottleExported(done.bottle, done.file),
+              );
+            } else if (state.imported case final name?) {
+              context.read<LibraryBloc>().add(const LibraryEvent.load());
+              AppToast.success(context, l10n.bottleImported(name));
+            } else if (state.transferError case final error?) {
+              AppToast.error(context, error.localized(l10n));
+            }
+          },
+        ),
         BlocListener<InstallBloc, InstallState>(
           listenWhen: (previous, current) =>
               previous.phase != current.phase &&

@@ -226,6 +226,37 @@ void main() {
     );
   });
 
+  test(
+    'exporting then importing makes the bottle again, never over one',
+    () async {
+      Directory('${bottle.path}/prefix').createSync();
+      final out = Directory.systemTemp.createTempSync('bodega-export');
+      addTearDown(() => out.deleteSync(recursive: true));
+      final file = '${out.path}/steam.tar.gz';
+      (await repository.exportBottle(
+        'steam',
+        file,
+      )).getOrElse((error) => fail('$error'));
+      expect(File(file).existsSync(), isTrue);
+
+      final name = (await repository.importBottle(file))
+          .getOrElse((error) => fail('$error'));
+      expect(name, 'steam-2');
+      expect(Directory('${home.path}/bottles/steam').existsSync(), isTrue);
+      expect(
+        Directory('${home.path}/bottles/steam-2/prefix').existsSync(),
+        isTrue,
+      );
+
+      File(file).writeAsStringSync('not an archive');
+      final bad = await repository.importBottle(file);
+      expect(
+        bad.match((error) => error, (_) => fail('it is not a bottle')),
+        isA<BadBottleArchiveError>(),
+      );
+    },
+  );
+
   group('MA4 Mach9 bottles', () {
     useHost(() => const Mach9Mac());
 

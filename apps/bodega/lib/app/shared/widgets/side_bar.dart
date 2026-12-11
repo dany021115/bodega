@@ -14,6 +14,7 @@ import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
 import 'package:bodega/l10n/l10n.dart';
 import 'package:bodega/resources/assets_images.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -49,6 +50,20 @@ class _SideBarState extends State<SideBar> {
         ),
       );
 
+  /// V13: the file first; a file that is not a bottle is told by the shell.
+  Future<void> _import(BuildContext context) async {
+    final bottles = context.read<BottlesBloc>();
+    final file = await openFile(
+      acceptedTypeGroups: [
+        XTypeGroup(
+          label: context.l10n.exportBottleFileType,
+          extensions: const ['gz'],
+        ),
+      ],
+    );
+    if (file != null) bottles.add(BottlesEvent.import(file.path));
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -57,6 +72,10 @@ class _SideBarState extends State<SideBar> {
     final expanded = widget.expanded;
     final isMac = Theme.of(context).platform == TargetPlatform.macOS;
     final bottles = context.select((BottlesBloc bloc) => bloc.state.bottles);
+    final importing = context.select(
+      (BottlesBloc bloc) => bloc.state.importing,
+    );
+    final working = context.select((BottlesBloc bloc) => bloc.state.working);
     final apps = context.select((LibraryBloc bloc) => bloc.state.apps);
     final loading = context.select((LibraryBloc bloc) => bloc.state.isLoading);
     final open = context.select((LibraryBloc bloc) => bloc.state.open);
@@ -143,50 +162,18 @@ class _SideBarState extends State<SideBar> {
                 const Divider(),
               // The same dialog as the library's empty state: a bottle is
               // always created the same way.
-              // KA2, KA3: a named button; a tooltip only when no text shows.
-              TapTarget(
+              _FooterButton(
+                icon: Icons.add_rounded,
                 label: l10n.navNewBottle,
+                expanded: expanded,
                 onTap: () => showNewBottleDialog(context),
-                tooltip: !expanded,
-                // Ink paints on the nearest Material, which would sit under the
-                // sidebar's own background and be hidden by it.
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    borderRadius: AppRadius.mdBorder,
-                    onTap: () => showNewBottleDialog(context),
-                    child: Ink(
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: colors.onSurface.withValues(alpha: 0.1),
-                        borderRadius: AppRadius.mdBorder,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_rounded,
-                            size: 16,
-                            color: colors.onSurface,
-                          ),
-                          if (expanded) ...[
-                            const SizedBox(width: AppSpacing.xs),
-                            Flexible(
-                              child: Text(
-                                l10n.navNewBottle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: styles.body?.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _FooterButton(
+                icon: Icons.file_download_outlined,
+                label: importing ? l10n.bottleImporting : l10n.navImportBottle,
+                expanded: expanded,
+                onTap: importing || working ? null : () => _import(context),
               ),
               const SizedBox(height: AppSpacing.sm),
               Expanded(
@@ -227,6 +214,74 @@ class _SideBarState extends State<SideBar> {
               const SizedBox(height: AppSpacing.xs),
               AppVersion(compact: !expanded),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A button at the foot of the bottle list, as wide as the list.
+class _FooterButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool expanded;
+
+  /// Null while it cannot be used.
+  final VoidCallback? onTap;
+
+  const _FooterButton({
+    required this.icon,
+    required this.label,
+    required this.expanded,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final styles = AppTextStyle(context);
+    final color = onTap == null
+        ? colors.onSurface.withValues(alpha: 0.4)
+        : colors.onSurface;
+    // KA2, KA3: a named button; a tooltip only when no text shows.
+    return TapTarget(
+      label: label,
+      onTap: onTap,
+      tooltip: !expanded,
+      // Ink paints on the nearest Material, which would sit under the
+      // sidebar's own background and be hidden by it.
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: AppRadius.mdBorder,
+          onTap: onTap,
+          child: Ink(
+            height: 28,
+            decoration: BoxDecoration(
+              color: colors.onSurface.withValues(alpha: 0.1),
+              borderRadius: AppRadius.mdBorder,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 16, color: color),
+                if (expanded) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: styles.body?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

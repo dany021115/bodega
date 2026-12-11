@@ -80,6 +80,10 @@ AppError appErrorOf(engine.EngineFailure failure) {
         nativeEngine: engine.nativeEngineHere(),
         detail: detail,
       ),
+    engine.BadBottleArchive(:final archive) => AppError.badBottleArchive(
+      archive,
+      detail: detail,
+    ),
     engine.MissingFile(:final path) => AppError.badPath(
       PathProblem.missing(path),
       detail: detail,

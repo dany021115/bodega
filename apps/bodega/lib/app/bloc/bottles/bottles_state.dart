@@ -16,5 +16,23 @@ abstract class BottlesState with _$BottlesState {
     String? duplicated,
     AppError? duplicateError,
     @Default(0) int duplicateId,
+
+    /// The bottle being saved as a file, and whether one is being made of a
+    /// file. One job runs at a time, whichever it is.
+    String? exporting,
+    @Default(false) bool importing,
+
+    /// How the last export or import ended, told once per [transferId]: the
+    /// bottle and the file's name of an export, the new bottle's name of an
+    /// import, or why it failed.
+    ({String bottle, String file})? exported,
+    String? imported,
+    AppError? transferError,
+    @Default(0) int transferId,
   }) = _BottlesState;
+
+  const BottlesState._();
+
+  /// Whether a copy, an export or an import runs: only one does at a time.
+  bool get working => duplicating != null || exporting != null || importing;
 }

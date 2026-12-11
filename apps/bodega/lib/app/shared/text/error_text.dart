@@ -51,6 +51,9 @@ extension AppErrorText on AppError {
     ChecksumMismatchError(:final file) => l10n.errChecksumMismatch(file),
     IncompleteArchiveError(:final archive, :final missing) =>
       l10n.errIncompleteArchive(archive, missing),
+    BadBottleArchiveError(:final archive) => l10n.errBadBottleArchive(
+      archive.split('/').last,
+    ),
     CorruptDataError(:final source) => l10n.errCorruptData(source),
     BackendNotInstalledError(:final backend) => l10n.errBackendNotInstalled(
       backend,

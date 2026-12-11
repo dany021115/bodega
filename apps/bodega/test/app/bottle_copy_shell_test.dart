@@ -150,4 +150,51 @@ void main() {
     );
     await _closeToast(tester);
   });
+
+  testWidgets('an export that ends names the file', (tester) async {
+    await pump(tester);
+    bottleStates.add(
+      const BottlesState(
+        isLoading: false,
+        exported: (bottle: 'steam', file: 'steam.tar.gz'),
+        transferId: 1,
+      ),
+    );
+    await _showToast(tester);
+
+    expect(find.text('Bottle steam exported as steam.tar.gz.'), findsOneWidget);
+    await _closeToast(tester);
+  });
+
+  testWidgets('an import that ends says so, and the library is read again', (
+    tester,
+  ) async {
+    await pump(tester);
+    bottleStates.add(
+      const BottlesState(isLoading: false, imported: 'steam-2', transferId: 1),
+    );
+    await _showToast(tester);
+
+    expect(find.text('Bottle steam-2 imported.'), findsOneWidget);
+    verify(() => library.add(const LibraryEvent.load())).called(1);
+    await _closeToast(tester);
+  });
+
+  testWidgets('a file that is not a bottle tells so', (tester) async {
+    await pump(tester);
+    bottleStates.add(
+      const BottlesState(
+        isLoading: false,
+        transferError: AppError.badBottleArchive('/d/x.tar.gz'),
+        transferId: 1,
+      ),
+    );
+    await _showToast(tester);
+
+    expect(
+      find.text('x.tar.gz is not a bottle that Bodega can import safely.'),
+      findsOneWidget,
+    );
+    await _closeToast(tester);
+  });
 }

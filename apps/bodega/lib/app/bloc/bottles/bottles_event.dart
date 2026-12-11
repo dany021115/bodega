@@ -10,4 +10,15 @@ sealed class BottlesEvent with _$BottlesEvent {
     String newName, {
     @Default(false) bool stop,
   }) = BottlesDuplicateEvent;
+
+  /// Saves [name] as the archive [file]. With [stop], an open bottle is closed
+  /// first.
+  const factory BottlesEvent.export(
+    String name,
+    String file, {
+    @Default(false) bool stop,
+  }) = BottlesExportEvent;
+
+  /// Makes a bottle of the archive [file].
+  const factory BottlesEvent.import(String file) = BottlesImportEvent;
 }

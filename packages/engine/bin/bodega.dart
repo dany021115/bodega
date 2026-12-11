@@ -217,6 +217,17 @@ Future<void> main(List<String> args) async {
         stdout.writeln('bottle duplicated: $to');
         return 0;
       },
+    ['export', final bottle, final file, ...final flags]
+        when flags.isEmpty || flags.length == 1 && flags.single == '--stop' =>
+      (home) async {
+        await exportBottle(home, bottle, file, stop: flags.isNotEmpty);
+        stdout.writeln('bottle exported: $file');
+        return 0;
+      },
+    ['import', final file] => (home) async {
+      stdout.writeln('bottle imported: ${await importBottle(home, file)}');
+      return 0;
+    },
     ['downloads'] => (home) async {
       final mb = (downloadsSize(home) / 1000000).toStringAsFixed(1);
       stdout.writeln('downloads: $mb MB');

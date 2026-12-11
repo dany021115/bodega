@@ -480,18 +480,21 @@ class BottleDetailView extends StatelessWidget {
                 );
               }
 
-              // The bottle that is being copied is left alone: renaming or
-              // deleting it now would break the copy.
-              final duplicating = context.select(
-                (BottlesBloc bloc) => bloc.state.duplicating,
-              );
-              final busy = state.isBusy || duplicating == detail.name;
+              // The bottle that is being copied or saved is left alone: renaming
+              // or deleting it now would break that.
+              final jobs = context.select((BottlesBloc bloc) => bloc.state);
+              final busy =
+                  state.isBusy ||
+                  jobs.duplicating == detail.name ||
+                  jobs.exporting == detail.name;
               final column = BottleColumn(
                 detail: detail,
                 isBusy: busy,
                 isOpen: isOpen,
                 hints: hints,
-                duplicating: duplicating,
+                duplicating: jobs.duplicating,
+                exporting: jobs.exporting,
+                importing: jobs.importing,
               );
 
               return LayoutBuilder(

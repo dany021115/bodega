@@ -16,9 +16,62 @@ class BottlesBloc extends Bloc<BottlesEvent, BottlesState> {
   final BottleRepository _repository;
 
   BottlesBloc(this._repository) : super(const BottlesState()) {
+    on<BottlesExportEvent>((event, emit) async {
+      if (state.working) return;
+      emit(
+        state.copyWith(exporting: event.name, exported: null, imported: null),
+      );
+      final result = await _repository.exportBottle(
+        event.name,
+        event.file,
+        stop: event.stop,
+      );
+      final id = state.transferId + 1;
+      emit(
+        result.match(
+          (error) => state.copyWith(
+            exporting: null,
+            transferError: error,
+            transferId: id,
+          ),
+          (_) => state.copyWith(
+            exporting: null,
+            transferError: null,
+            exported: (bottle: event.name, file: event.file.split('/').last),
+            transferId: id,
+          ),
+        ),
+      );
+    });
+    on<BottlesImportEvent>((event, emit) async {
+      if (state.working) return;
+      emit(state.copyWith(importing: true, exported: null, imported: null));
+      final result = await _repository.importBottle(event.file);
+      final id = state.transferId + 1;
+      if (result case Left(value: final error)) {
+        return emit(
+          state.copyWith(
+            importing: false,
+            transferError: error,
+            transferId: id,
+          ),
+        );
+      }
+      // The list first, so that the bottle is in the sidebar when it is told.
+      final listed = await _repository.list();
+      emit(
+        state.copyWith(
+          importing: false,
+          transferError: null,
+          imported: result.getOrElse((_) => ''),
+          transferId: id,
+          bottles: listed.getOrElse((_) => state.bottles),
+        ),
+      );
+    });
     on<BottlesDuplicateEvent>((event, emit) async {
       // One at a time: the page shows it busy.
-      if (state.duplicating != null) return;
+      if (state.working) return;
       emit(
         state.copyWith(
           duplicating: event.name,

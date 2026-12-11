@@ -1305,6 +1305,50 @@
   "@renameBottleTitle": {
     "description": "Title of the dialog that renames a bottle."
   },
+  "commonExport": "Export",
+  "@commonExport": {
+    "description": "Button: saves a bottle as a file."
+  },
+  "bottleExporting": "Exporting…",
+  "@bottleExporting": {
+    "description": "Label of the Export button of the bottle that is being saved as a file, beside a progress circle."
+  },
+  "bottleExported": "Bottle {bottle} exported as {file}.",
+  "@bottleExported": {
+    "description": "Message, in a toast, once a bottle has been saved as a file: bottle is its name and file the name of the file.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "steam"
+      },
+      "file": {
+        "type": "String",
+        "example": "steam.tar.gz"
+      }
+    }
+  },
+  "exportBottleFileType": "Bottle",
+  "@exportBottleFileType": {
+    "description": "Name of the kind of file in the dialog that asks where to save an exported bottle, and in the one that asks for a bottle to import."
+  },
+  "navImportBottle": "Import bottle…",
+  "@navImportBottle": {
+    "description": "Button at the foot of the bottle list: makes a bottle of a file that was exported from Bodega. Opens the system's dialog to choose the file."
+  },
+  "bottleImporting": "Importing a bottle…",
+  "@bottleImporting": {
+    "description": "Label of the Import button of the bottle list while a bottle is being made of a file."
+  },
+  "bottleImported": "Bottle {bottle} imported.",
+  "@bottleImported": {
+    "description": "Message, in a toast, once a bottle has been made of a file: bottle is the name of the new one, which is in the sidebar by then.",
+    "placeholders": {
+      "bottle": {
+        "type": "String",
+        "example": "steam"
+      }
+    }
+  },
   "bottleDuplicating": "Duplicating…",
   "@bottleDuplicating": {
     "description": "Label of the Duplicate button of the bottle that is being copied, beside a progress circle."
@@ -1578,6 +1622,16 @@
       "file": {
         "type": "String",
         "example": "/Users/me/Downloads/engine-11.0.tar.gz"
+      }
+    }
+  },
+  "errBadBottleArchive": "{archive} is not a bottle that Bodega can import safely.",
+  "@errBadBottleArchive": {
+    "description": "Error, in a toast: the file chosen to import as a bottle is not a bottle that Bodega exported, or it holds something that is not safe to open, such as a path outside its own folder. archive is the file's name.",
+    "placeholders": {
+      "archive": {
+        "type": "String",
+        "example": "steam.tar.gz"
       }
     }
   },

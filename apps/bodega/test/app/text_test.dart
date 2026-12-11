@@ -88,6 +88,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:bodega/app/shared/text/game_text.dart';
 import 'package:bodega/domain/entities/game.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -98,6 +99,22 @@ class _MockBackends extends MockBloc<BackendsEvent, BackendsState>
 
 class _MockBottleDetail extends MockBloc<BottleDetailEvent, BottleDetailState>
     implements BottleDetailBloc {}
+
+/// file_selector's save dialog: it records what it was asked and answers
+/// with [path], or cancels while that is null.
+class _SavePicker extends FileSelectorPlatform {
+  String? path;
+  final asked = <List<XTypeGroup>?>[];
+
+  @override
+  Future<FileSaveLocation?> getSaveLocation({
+    List<XTypeGroup>? acceptedTypeGroups,
+    SaveDialogOptions options = const SaveDialogOptions(),
+  }) async {
+    asked.add(acceptedTypeGroups);
+    return path == null ? null : FileSaveLocation(path!);
+  }
+}
 
 class _MockBottles extends MockBloc<BottlesEvent, BottlesState>
     implements BottlesBloc {}
@@ -427,6 +444,8 @@ _MockDependencies _quietDependencies() {
 void main() {
   final en = lookupAppL10n(const Locale('en'));
   final es = lookupAppL10n(_es);
+
+  setUpAll(() => registerFallbackValue(const BottlesEvent.load()));
 
   // T6: the library's count, one message with two plurals (L10), and the
   // placeholders that carry a version or a path.
@@ -1313,6 +1332,8 @@ void main() {
       BottleDetail? detail,
       bool isOpen = false,
       String? duplicating,
+      String? exporting,
+      bool importing = false,
     }) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(600, 3000);
@@ -1339,6 +1360,8 @@ void main() {
                   isOpen: isOpen,
                   hints: const [],
                   duplicating: duplicating,
+                  exporting: exporting,
+                  importing: importing,
                 ),
               ),
             ),
@@ -1627,6 +1650,114 @@ void main() {
             l10n.commonDuplicate,
           );
           expect(tester.widget<OutlinedButton>(other).onPressed, isNull);
+        });
+
+        testWidgets('exporting asks where to save, then saves $lang', (
+          tester,
+        ) async {
+          final l10n = lookupAppL10n(locale);
+          final picker = _SavePicker()..path = '/Users/me/steam.tar.gz';
+          FileSelectorPlatform.instance = picker;
+          await pumpColumn(tester, locale);
+          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.pumpAndSettle();
+
+          expect(picker.asked, hasLength(1));
+          // Closed, so nothing else was asked, and nothing is stopped.
+          verify(
+            () => bottles.add(
+              const BottlesEvent.export(_bottle, '/Users/me/steam.tar.gz'),
+            ),
+          ).called(1);
+        });
+
+        testWidgets('a name without .gz gets .tar.gz $lang', (tester) async {
+          final l10n = lookupAppL10n(locale);
+          FileSelectorPlatform.instance = _SavePicker()..path = '/Users/me/steam';
+          await pumpColumn(tester, locale);
+          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.pumpAndSettle();
+
+          verify(
+            () => bottles.add(
+              const BottlesEvent.export(_bottle, '/Users/me/steam.tar.gz'),
+            ),
+          ).called(1);
+        });
+
+        testWidgets('cancelling the save dialog does nothing $lang', (
+          tester,
+        ) async {
+          final l10n = lookupAppL10n(locale);
+          FileSelectorPlatform.instance = _SavePicker();
+          await pumpColumn(tester, locale);
+          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.pumpAndSettle();
+
+          verifyNever(() => bottles.add(any()));
+        });
+
+        testWidgets('exporting an open bottle asks to close it first $lang', (
+          tester,
+        ) async {
+          final l10n = lookupAppL10n(locale);
+          FileSelectorPlatform.instance = _SavePicker()
+            ..path = '/Users/me/steam.tar.gz';
+          await pumpColumn(tester, locale, isOpen: true);
+          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.pumpAndSettle();
+
+          expect(find.text(l10n.bottleStopConfirm(_bottle)), findsOneWidget);
+          for (final stop in [false, true]) {
+            verifyNever(
+              () => bottles.add(
+                BottlesEvent.export(
+                  _bottle,
+                  '/Users/me/steam.tar.gz',
+                  stop: stop,
+                ),
+              ),
+            );
+          }
+          await tester.tap(find.widgetWithText(FilledButton, l10n.commonExport));
+          await tester.pumpAndSettle();
+          verify(
+            () => bottles.add(
+              const BottlesEvent.export(
+                _bottle,
+                '/Users/me/steam.tar.gz',
+                stop: true,
+              ),
+            ),
+          ).called(1);
+        });
+
+        testWidgets('a job that runs blocks the export, and says so $lang', (
+          tester,
+        ) async {
+          final l10n = lookupAppL10n(locale);
+          await pumpColumn(tester, locale, exporting: _bottle);
+          final saving = find.widgetWithText(
+            OutlinedButton,
+            l10n.bottleExporting,
+          );
+          expect(saving, findsOneWidget);
+          expect(tester.widget<OutlinedButton>(saving).onPressed, isNull);
+
+          // An import, or a copy of another bottle, blocks it too.
+          for (final (duplicating, importing) in [
+            ('other', false),
+            (null, true),
+          ]) {
+            await pumpColumn(
+              tester,
+              locale,
+              duplicating: duplicating,
+              importing: importing,
+            );
+            final export = find.widgetWithText(OutlinedButton, l10n.commonExport);
+            expect(tester.widget<OutlinedButton>(export).onPressed, isNull);
+          }
         });
 
         testWidgets('deleting it asks with its own confirmation $lang', (
