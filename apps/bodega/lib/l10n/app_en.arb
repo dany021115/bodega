@@ -1155,6 +1155,10 @@
   "@bottleDlssNote": {
     "description": "Note under the DLSS switch in the bottle's settings."
   },
+  "bottleDlssNoteNative": "With DXMT, in 64-bit DirectX 11 games: the game sees an NVIDIA card. Untested.",
+  "@bottleDlssNoteNative": {
+    "description": "Note under the DLSS switch of a Native engine bottle: Mach9 0.8.0 runs DLSS on MetalFX for 64-bit Direct3D 11 games."
+  },
   "bottleAvx": "Advertise AVX",
   "@bottleAvx": {
     "description": "Switch that has Rosetta tell programs the processor has AVX: in the bottle's settings, and for one run in the run-with-options dialog."

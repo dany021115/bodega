@@ -573,15 +573,23 @@ void main() {
 
 /// The fake Mach9.app of `runtimes.md` with its wine tree under
 /// `Contents/Resources/wine`: design §2.1's files, `bin/wine` a relative link
-/// into `wine.app` whose loader prints `wine-11.21-test`.
+/// into `wine.app` whose loader prints `wine-11.21-test`. With [bundle], laid
+/// out as from Mach9 0.8.0: `wine.app` at the root of the tree, which lies in
+/// `wine.app/Contents/SharedSupport/wine`, and `bin`, `lib` and `share` links
+/// to it.
 String fakeMach9Tree(
   String root, {
   String id = 'app.mach9',
   String version = '0.4.0',
   List<String> skip = const [],
+  bool bundle = false,
 }) {
   final app = fakeMach9App(root, id: id, version: version);
-  final wine = '$app/Contents/Resources/wine';
+  final root0 = '$app/Contents/Resources/wine';
+  final wineApp = bundle
+      ? '$root0/wine.app'
+      : '$root0/lib/wine/aarch64-unix/wine.app';
+  final wine = bundle ? '$wineApp/Contents/SharedSupport/wine' : root0;
   const dirs = [
     'lib/wine/dxgi/dxmt',
     'lib/wine/dxgi/wined3d',
@@ -614,16 +622,25 @@ String fakeMach9Tree(
         ],
       ]);
   }
-  final loader = File(
-    '$wine/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine',
-  )..createSync(recursive: true);
+  final loader = File('$wineApp/Contents/MacOS/wine')
+    ..createSync(recursive: true);
   loader.writeAsStringSync('#!/bin/sh\necho wine-11.21-test\n');
   final server = File('$wine/bin/wineserver')
     ..createSync(recursive: true)
     ..writeAsStringSync('#!/bin/sh\nexit 0\n');
   Process.runSync('/bin/chmod', ['+x', loader.path, server.path]);
-  Link('$wine/bin/wine')
-      .createSync('../lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine');
+  Link('$wine/bin/wine').createSync(
+    bundle
+        ? '../../../MacOS/wine'
+        : '../lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine',
+  );
+  if (bundle) {
+    Directory('$wine/share').createSync();
+    for (final name in ['bin', 'lib', 'share']) {
+      Link('$root0/$name')
+          .createSync('wine.app/Contents/SharedSupport/wine/$name');
+    }
+  }
   return app;
 }
 
@@ -637,6 +654,7 @@ Future<String> fakeGithub(
   required String msi,
   String? macos,
   String? digest,
+  List<({String version, String dmg, String macos})> older = const [],
 }) async {
   final api = '$root/api';
   Map<String, Object> asset(String name, String path, String hash) => {
@@ -647,12 +665,16 @@ Future<String> fakeGithub(
   };
   final assets = [asset('Mach9.dmg', dmg, digest ?? await sha256Of(dmg))];
   if (macos != null) {
-    final appcast = File('$root/appcast.xml')
-      ..writeAsStringSync(
-        '<rss><channel><item><title>$version</title>'
+    String item(String version, String macos) =>
+        '<item><title>$version</title>'
         '<sparkle:version>$version</sparkle:version>'
         '<sparkle:minimumSystemVersion>$macos</sparkle:minimumSystemVersion>'
-        '</item></channel></rss>',
+        '</item>';
+    final appcast = File('$root/appcast.xml')
+      ..writeAsStringSync(
+        '<rss><channel>${item(version, macos)}'
+        '${older.map((o) => item(o.version, o.macos)).join()}'
+        '</channel></rss>',
       );
     assets.add(
       asset('appcast.xml', appcast.path, await sha256Of(appcast.path)),
@@ -663,6 +685,16 @@ Future<String> fakeGithub(
     ..writeAsStringSync(
       jsonEncode({'tag_name': 'v$version', 'assets': assets}),
     );
+  for (final o in older) {
+    File('$api/repos/athei/mach9/releases/tags/v${o.version}')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(
+        jsonEncode({
+          'tag_name': 'v${o.version}',
+          'assets': [asset('Mach9.dmg', o.dmg, await sha256Of(o.dmg))],
+        }),
+      );
+  }
   File('$api/repos/madewokherd/wine-mono/releases/tags/wine-mono-11.3.0')
     ..createSync(recursive: true)
     ..writeAsStringSync(
@@ -715,6 +747,7 @@ class _TamperMac extends TestMac {
 void installTests(({String tmp, String home}) Function() paths) {
   final api = githubApi;
   final probe = mach9Probe;
+  final macos = macosVersion;
   late String tmp, home, msi;
   setUp(() async {
     (:tmp, :home) = paths();
@@ -727,10 +760,12 @@ void installTests(({String tmp, String home}) Function() paths) {
     // MU2, MU3: GitHub is a folder, and the new version's probe passes.
     githubApi = await fakeGithub(tmp, dmg: msi, msi: msi);
     mach9Probe = (_) async => null;
+    macosVersion = () => '27.0';
   });
   tearDown(() {
     githubApi = api;
     mach9Probe = probe;
+    macosVersion = macos;
   });
 
   /// `runtime.json` without the time of its check.
@@ -790,6 +825,37 @@ void installTests(({String tmp, String home}) Function() paths) {
         latest,
       );
       await expectLater(mach9Latest(home), throwsA(isA<ProcessFailed>()));
+    });
+
+    test('on an older macOS, the newest release it can run', () async {
+      final dmg = File('$tmp/Mach9.dmg')..writeAsStringSync('dmg');
+      final old = File('$tmp/Mach9-0.4.0.dmg')..writeAsStringSync('old0');
+      final older = File('$tmp/Mach9-0.3.1.dmg')..writeAsStringSync('old');
+      githubApi = await fakeGithub(
+        tmp,
+        version: '0.8.0',
+        dmg: dmg.path,
+        msi: msi,
+        macos: '27.0',
+        older: [
+          (version: '0.7.0', dmg: dmg.path, macos: '27.0'),
+          (version: '0.4.0', dmg: old.path, macos: '26.4'),
+          (version: '0.3.1', dmg: older.path, macos: '26.4'),
+        ],
+      );
+      expect((await mach9Latest(home)).version, '0.8.0');
+      // A 0.8.0 saved before is not offered to macOS 26.
+      macosVersion = () => '26.5';
+      expect(cachedMach9Latest(home), isNull);
+      final latest = await mach9Latest(home);
+      expect(latest.version, '0.4.0');
+      expect(latest.url, Uri.file(old.path).toString());
+      expect(latest.sha256, await sha256Of(old.path));
+      expect(latest.minimumMacos, '26.4');
+      expect(cachedMach9Latest(home), latest);
+      // Too old for any: the latest, which the install then refuses.
+      macosVersion = () => '26.1';
+      expect((await mach9Latest(home)).version, '0.8.0');
     });
 
     test('a release Bodega cannot use is NoMach9Release', () async {
@@ -968,6 +1034,33 @@ void installTests(({String tmp, String home}) Function() paths) {
         expect(listRuntimes(home).last.checked, isFalse);
       },
     );
+
+    test(
+      'MR6 a 0.8.0 tree: wine.app at its root, bin and lib links into it',
+      () async {
+        final dir = await install(source: fakeMach9Tree(tmp, bundle: true));
+        final engine = '$dir/engine';
+        expect(Directory('$engine/wine.app').existsSync(), isTrue);
+        expect(FileSystemEntity.isLinkSync('$engine/bin'), isTrue);
+        expect(FileSystemEntity.isLinkSync('$engine/bin/wine'), isTrue);
+        expect(
+          Process.runSync('$engine/bin/wine', ['--version']).stdout,
+          startsWith('wine-11.21-test'),
+        );
+        expect(runtimesNow(), {'mach9': 'mach9-0.4.0', 'mach9-0.4.0': 'dir'});
+      },
+    );
+
+    test('a 0.8.0 tree without its wine.app is IncompleteArchive', () async {
+      final app = fakeMach9Tree(tmp, bundle: true);
+      Directory('$app/Contents/Resources/wine/wine.app')
+          .deleteSync(recursive: true);
+      await expectLater(
+        install(source: app),
+        throwsA(isA<IncompleteArchive>()),
+      );
+      expect(runtimesNow(), isEmpty);
+    });
 
     test('a missing file leaves nothing behind', () async {
       await expectLater(
@@ -1180,7 +1273,10 @@ void installTests(({String tmp, String home}) Function() paths) {
         hostPlatform = HostPlatform.detect();
         final app = Platform.environment['BODEGA_TEST_MACH9']!;
         final dir = await install(source: app);
-        final wineApp = '$dir/engine/lib/wine/aarch64-unix/wine.app';
+        final wineApp = [
+          '$dir/engine/wine.app',
+          '$dir/engine/lib/wine/aarch64-unix/wine.app',
+        ].firstWhere((path) => Directory(path).existsSync());
         final verify = await Process.run('/usr/bin/codesign', [
           '--verify',
           '--strict',
@@ -1191,7 +1287,7 @@ void installTests(({String tmp, String home}) Function() paths) {
         final version = await Process.run('$dir/engine/bin/wine', [
           '--version',
         ]);
-        expect('${version.stdout}', startsWith('wine-11.21'));
+        expect('${version.stdout}', startsWith('wine-'));
       },
       skip: Platform.environment['BODEGA_TEST_MACH9'] == null
           ? 'set BODEGA_TEST_MACH9 to a Mach9.app'

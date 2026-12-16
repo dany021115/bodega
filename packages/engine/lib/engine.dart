@@ -504,6 +504,7 @@ Future<String> _launchIn(
           overrides: [...overrides, ...dllOverrides],
           appKey: appKey,
           d3d8: _mach9D3d8(home),
+          dlss: settings.dlss && mach9Dlss(home),
         )
       : null;
   final log = _newLog(

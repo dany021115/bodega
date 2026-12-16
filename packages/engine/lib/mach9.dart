@@ -26,8 +26,8 @@ Mach9Identity mach9Identity = (
   diskBytes: 1061000000,
 );
 
-/// Mach9's latest release (MU2): its version, its dmg's URL, size and
-/// SHA-256 from GitHub's digest, and the macOS its appcast asks for.
+/// Mach9's latest release this Mac can run (MU2): its version, its dmg's URL,
+/// size and SHA-256 from GitHub's digest, and the macOS its appcast asks for.
 typedef Mach9Latest = ({
   String version,
   String url,
@@ -76,8 +76,14 @@ Future<String> _fetchText(String url) => _run(hostPlatform.tool('curl'), [
   );
 }
 
+/// This Mac's macOS version, or null where it cannot be told. A test may set
+/// another.
+String? Function() macosVersion = _macosVersion;
+
 /// The latest Mach9 release (MU2, D2), saved in `runtimes/.mach9-latest.json`.
-/// With [maxAge], a saved answer younger than it is given without asking.
+/// With [maxAge], a saved answer younger than it is given without asking. On
+/// a macOS older than the latest asks for, the newest release the appcast lets
+/// it run instead, as Mach9's own updater does: 0.4.0 on macOS 26.
 Future<Mach9Latest> mach9Latest(String home, {Duration? maxAge}) async {
   final cache = File('$home/runtimes/.mach9-latest.json');
   if (maxAge != null) {
@@ -88,10 +94,10 @@ Future<Mach9Latest> mach9Latest(String home, {Duration? maxAge}) async {
       if (at != null && DateTime.now().difference(at) < maxAge) return saved;
     }
   }
-  final release = jsonDecode(
+  var release = jsonDecode(
     await _fetchText('$githubApi/repos/athei/mach9/releases/latest'),
   ) as Map<String, dynamic>;
-  final version = '${release['tag_name']}'.replaceFirst(RegExp('^v'), '');
+  var version = '${release['tag_name']}'.replaceFirst(RegExp('^v'), '');
   if (!RegExp(r'^[0-9][0-9A-Za-z.+-]*$').hasMatch(version)) {
     throw NoMach9Release('version $version');
   }
@@ -100,27 +106,52 @@ Future<Mach9Latest> mach9Latest(String home, {Duration? maxAge}) async {
       'version $version is older than ${mach9Identity.minimumVersion}',
     );
   }
-  final dmg = _asset(release, 'Mach9.dmg');
-  var macos = mach9Identity.minimumMacos;
+  // Each version's macOS from the appcast, which lists every release.
+  final wants = <String, String>{};
   try {
     final appcast = await _fetchText(_asset(release, 'appcast.xml').url);
     for (final item in RegExp(
       r'<item>.*?</item>',
       dotAll: true,
     ).allMatches(appcast).map((m) => m.group(0)!)) {
-      if (!item.contains('<sparkle:version>$version</sparkle:version>')) {
-        continue;
-      }
+      final itemVersion = RegExp(r'<sparkle:version>([^<]+)</sparkle:version>')
+          .firstMatch(item)
+          ?.group(1);
       final wanted = RegExp(r'<sparkle:minimumSystemVersion>([0-9.]+)<')
           .firstMatch(item)
           ?.group(1);
-      if (wanted != null && !_versionAtLeast(macos, wanted)) macos = wanted;
+      if (itemVersion != null && wanted != null) wants[itemVersion] = wanted;
     }
   } on NoMach9Release {
     // No appcast: the floor stands.
   } on ProcessFailed {
     // Unreachable: the floor stands.
   }
+  String macosFor(String v) => switch (wants[v]) {
+    final wanted? when !_versionAtLeast(mach9Identity.minimumMacos, wanted) =>
+      wanted,
+    _ => mach9Identity.minimumMacos,
+  };
+  final host = macosVersion();
+  if (host != null && !_versionAtLeast(host, macosFor(version))) {
+    String? best;
+    for (final v in wants.keys) {
+      if (RegExp(r'^[0-9][0-9A-Za-z.+-]*$').hasMatch(v) &&
+          _versionAtLeast(v, mach9Identity.minimumVersion) &&
+          _versionAtLeast(host, macosFor(v)) &&
+          (best == null || _versionAtLeast(v, best))) {
+        best = v;
+      }
+    }
+    if (best != null) {
+      version = best;
+      release = jsonDecode(
+        await _fetchText('$githubApi/repos/athei/mach9/releases/tags/v$best'),
+      ) as Map<String, dynamic>;
+    }
+  }
+  final dmg = _asset(release, 'Mach9.dmg');
+  final macos = macosFor(version);
   final latest = (
     version: version,
     url: dmg.url,
@@ -140,12 +171,18 @@ Future<Mach9Latest> mach9Latest(String home, {Duration? maxAge}) async {
   return latest;
 }
 
-/// What [mach9Latest] last saved, or null.
+/// What [mach9Latest] last saved, or null, also when this Mac's macOS is too
+/// old for it: saved before its macOS was taken into account.
 Mach9Latest? cachedMach9Latest(String home) {
   try {
     final json = jsonDecode(
       File('$home/runtimes/.mach9-latest.json').readAsStringSync(),
     ) as Map<String, dynamic>;
+    final host = macosVersion();
+    if (host != null &&
+        !_versionAtLeast(host, json['minimumMacos'] as String)) {
+      return null;
+    }
     return (
       version: json['version'] as String,
       url: json['url'] as String,
@@ -672,13 +709,13 @@ Future<String?> _openMach9Bottle(String home, String rt) async {
   return null;
 }
 
-/// Design §2.1: what a Mach9 runtime must hold under `engine/`.
+/// Design §2.1: what a Mach9 runtime must hold under `engine/`, besides its
+/// `wine.app` ([_wineApp]).
 const _mach9Required = [
   'bin/wine',
   'bin/wineserver',
   'lib/wine/aarch64-unix/ntdll.so',
   'lib/wine/aarch64-unix/compatdb.so',
-  'lib/wine/aarch64-unix/wine.app',
   'lib/wine/aarch64-windows/kernel32.dll',
   'lib/wine/i386-windows/kernel32.dll',
   'lib/wine/dxgi/dxmt',
@@ -689,11 +726,20 @@ const _mach9Required = [
   'lib/external/libgnutls.30.dylib',
 ];
 
+/// Where [engine] keeps its signed `wine.app` (design §2.1): at its root from
+/// Mach9 0.8.0, whose `bin`, `lib` and `share` are links into it, and under
+/// `lib/wine/aarch64-unix` before.
+String _wineApp(String engine) =>
+    FileSystemEntity.isDirectorySync('$engine/wine.app')
+    ? 'wine.app'
+    : 'lib/wine/aarch64-unix/wine.app';
+
 /// The checks after the copy (MR6), which only read: the required files, the
 /// loader link, the signatures of the parts that run, and a Wine that starts.
 Future<void> _checkMach9Copy(String tmp, {required String source}) async {
   final engine = '$tmp/engine';
-  for (final file in _mach9Required) {
+  final wineApp = _wineApp(engine);
+  for (final file in [..._mach9Required, wineApp]) {
     if (FileSystemEntity.typeSync('$engine/$file', followLinks: false) ==
         FileSystemEntityType.notFound) {
       throw IncompleteArchive(source, file);
@@ -704,7 +750,7 @@ Future<void> _checkMach9Copy(String tmp, {required String source}) async {
     throw IncompleteArchive(source, 'bin/wine (a link)');
   }
   for (final part in [
-    'lib/wine/aarch64-unix/wine.app',
+    wineApp,
     'bin/wineserver',
     'lib/wine/aarch64-unix/ntdll.so',
     'lib/wine/aarch64-unix/compatdb.so',

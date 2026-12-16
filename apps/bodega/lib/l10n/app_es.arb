@@ -218,6 +218,7 @@
   "bottleHighResOn": "Activar pantalla de alta densidad",
   "bottleHighResOff": "Desactivar pantalla de alta densidad",
   "bottleDlssNote": "Con D3DMetal o DXMT y un juego compatible. Sin probar.",
+  "bottleDlssNoteNative": "Con DXMT, en juegos DirectX 11 de 64 bits: el juego ve una tarjeta NVIDIA. Sin probar.",
   "bottleAvx": "Anunciar AVX",
   "bottleAvxNote": "Apágalo si un juego se cierra al empezar.",
   "bottleGpu": "GPU",

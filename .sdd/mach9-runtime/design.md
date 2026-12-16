@@ -33,7 +33,9 @@ Invariants: **I1** a settings.json without `runtime` is written back byte for by
 9. Copy the MSI in, write `runtime.json`, check `BottleOpen` again, rename `.tmp-mach9-<v>` to `mach9-<v>`, switch `runtimes/mach9` atomically (a temporary link renamed over) before the DMG is detached, then delete the `mach9-*` folders the link does not name, except one an open Mach9 bottle still runs on (its `wineserver -w`), which the next install removes. `AlreadyInstalled` only if the link names `mach9-<v>`: a `mach9-<v>` the link does not name is not installed (a killed install left it) and is replaced, or `BottleOpen` if a bottle runs on it. `cancelled()` is polled between steps → `Cancelled`. Any failure removes `.tmp-*` (I6).
 
 ### 2.1 Required files (mach9)
-`engine/bin/wine` (symlink), `engine/bin/wineserver`, `engine/lib/wine/aarch64-unix/{ntdll.so,compatdb.so,wine.app}`, `engine/lib/wine/aarch64-windows/kernel32.dll`, `engine/lib/wine/i386-windows/kernel32.dll`, `engine/lib/wine/dxgi/{dxmt,wined3d}`, `engine/lib/wine/d3d9/{mtld3d,wined3d}`, `engine/lib/external/libfreetype.6.dylib`, `engine/lib/external/libgnutls.30.dylib`.
+`engine/bin/wine` (symlink), `engine/bin/wineserver`, `engine/lib/wine/aarch64-unix/{ntdll.so,compatdb.so}`, the signed `wine.app`, `engine/lib/wine/aarch64-windows/kernel32.dll`, `engine/lib/wine/i386-windows/kernel32.dll`, `engine/lib/wine/dxgi/{dxmt,wined3d}`, `engine/lib/wine/d3d9/{mtld3d,wined3d}`, `engine/lib/external/libfreetype.6.dylib`, `engine/lib/external/libgnutls.30.dylib`.
+
+`wine.app` lies in `engine/lib/wine/aarch64-unix/` up to Mach9 0.7.0. From 0.8.0 it is `engine/wine.app`, the Wine tree lies in `wine.app/Contents/SharedSupport/wine`, and `engine/bin`, `lib` and `share` are links to it (2026-12-16). Every path above still resolves through those links.
 
 ## 3. Shared contract (gate between the streams)
 Only `data/` in the app imports the engine. Task E1 lands all of this at once, exported by `package:engine/engine.dart`; read-only functions really implemented, `installMach9`, `installMono`, `compatdbRules` and the Mach9 path of `createBottle` stubbed with `UnimplementedError` until E5, E6 and E3.
