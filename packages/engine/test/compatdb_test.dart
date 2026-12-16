@@ -65,9 +65,8 @@ void main() {
         'b',
         '{"programs": {"gta3.exe": {"backend": "mtld3d"}}}',
       );
-      Directory(
-        '$home/runtimes/mach9-0.4.0/engine/lib/wine/d3d8/mtld3d',
-      ).createSync(recursive: true);
+      Directory('$home/runtimes/mach9-0.4.0/engine/lib/wine/d3d8/mtld3d')
+          .createSync(recursive: true);
       expect(
         compatdbRules(home, 'b', 'iw5mp.exe', backend: 'mtld3d'),
         'exe=*;d3d9=mtld3d;d3d8=mtld3d;$menu\n'
@@ -84,6 +83,29 @@ void main() {
         'exe=*;dxgi=wined3d;d3d9=wined3d;$menu\n'
         'exe=iw5mp.exe;dxgi=wined3d;d3d9=wined3d',
       );
+    });
+
+    test('DLSS sets nvext on the program\'s own line from 0.8.0 (MG1)', () {
+      mach9Bottle(home, 'b', '{"dlss": true}');
+      mach9Bottle(home, 'c');
+      // 0.4.0 has no DLSS, and its compatdb would warn about nvext.
+      expect(mach9Dlss(home), isFalse);
+      expect(compatdbRules(home, 'b', 'game.exe'), 'exe=*;$menu');
+      Link('$home/runtimes/mach9').deleteSync();
+      fakeMach9Runtime(home, version: '0.8.0');
+      expect(mach9Dlss(home), isTrue);
+      expect(
+        compatdbRules(home, 'b', 'game.exe', backend: 'dxmt'),
+        'exe=*;dxgi=dxmt;$menu\n'
+        'exe=game.exe;dxgi=dxmt;nvext=true',
+      );
+      expect(compatdbRules(home, 'c', 'game.exe'), 'exe=*;$menu');
+      // A Steam game gets it on its steam:<id> line; the client alone, never.
+      expect(
+        compatdbRules(home, 'b', r'C:\Steam\steam.exe', appKey: 'steam:220'),
+        'exe=*;$menu\nexe=steam:220;nvext=true',
+      );
+      expect(compatdbRules(home, 'b', r'C:\Steam\steam.exe'), 'exe=*;$menu');
     });
 
     test('the launched program keeps its own exception', () {

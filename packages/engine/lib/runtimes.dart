@@ -73,21 +73,14 @@ RuntimeInfo _mach9Info(String home, RuntimeBlock? block) {
   final link = Directory('$home/runtimes/mach9');
   final installed = link.existsSync();
   final dir = installed ? link.resolveSymbolicLinksSync() : null;
-  String? version;
-  var checked = false;
-  if (dir != null) {
-    try {
-      final json = jsonDecode(
-        File('$dir/runtime.json').readAsStringSync(),
-      ) as Map<String, dynamic>;
-      version = json['version'] as String?;
-      // MU4: what the probe found when it was installed; a 1.8 runtime wrote
-      // true for the version it was pinned to.
-      checked = json['checked'] == true;
-    } on Object {
-      version = null;
-    }
-  }
+  final json = dir == null ? null : _runtimeJson(dir);
+  final version = switch (json?['version']) {
+    final String v => v,
+    _ => null,
+  };
+  // MU4: what the probe found when it was installed; a 1.8 runtime wrote
+  // true for the version it was pinned to.
+  final checked = json?['checked'] == true;
   return (
     kind: RuntimeKind.mach9,
     installed: installed,
@@ -178,6 +171,25 @@ bool _mach9Has(String home, String path) {
           FileSystemEntityType.notFound;
 }
 
+/// A runtime's `runtime.json`, or null when it is missing or unreadable.
+Map<String, dynamic>? _runtimeJson(String dir) {
+  try {
+    return jsonDecode(File('$dir/runtime.json').readAsStringSync())
+        as Map<String, dynamic>;
+  } on Object {
+    return null;
+  }
+}
+
+/// Whether the installed Mach9 runs DLSS on MetalFX, as 0.8.0 does: only then
+/// does a bottle's DLSS set `nvext`, a key an older compatdb warns about (MG1).
+bool mach9Dlss(String home) {
+  final link = Directory('$home/runtimes/mach9');
+  if (!link.existsSync()) return false;
+  final version = _runtimeJson(link.resolveSymbolicLinksSync())?['version'];
+  return version is String && _versionAtLeast(version, '0.8.0');
+}
+
 /// Whether the installed Mach9 draws D3D8 with mtld3d, as 0.7.0 does: only
 /// then does `mtld3d` set `d3d8` too, a key an older compatdb warns about (MG1).
 bool _mach9D3d8(String home) => _mach9Has(home, 'd3d8/mtld3d');
@@ -222,6 +234,7 @@ String? compatdbRules(
     hud: hud || (settings.programs[key]?.hud ?? false),
     appKey: appKey,
     d3d8: _mach9D3d8(home),
+    dlss: settings.dlss && mach9Dlss(home),
   );
   final user = {...settings.env, ...?settings.programs[key]?.env};
   return [...rules, ?user['WINE_COMPATDB']].join('\n');
@@ -277,7 +290,9 @@ List<(String, String)> _mach9Fields(String? backend, {bool d3d8 = false}) =>
 /// always; the program's own line when the choice came from a launch option
 /// or its exception; then one line per other program with an exception
 /// (unless [optionGiven]) or a saved HUD. [overrides] are DLL override
-/// values, each split on `;` (MG8).
+/// values, each split on `;` (MG8). With [dlss], the program's own line sets
+/// `nvext`, unless it is the Steam client: Mach9 asks for it per game, since
+/// it makes the program see an NVIDIA card.
 List<String> _mach9Rules(
   BottleSettings settings,
   String key,
@@ -287,6 +302,7 @@ List<String> _mach9Rules(
   List<String> overrides = const [],
   String? appKey,
   bool d3d8 = false,
+  bool dlss = false,
 }) {
   final fields = _mach9Fields(choice.name, d3d8: d3d8);
   // PE8: a Steam game's own line names its app id, not the store client.
@@ -294,6 +310,7 @@ List<String> _mach9Rules(
   final own = [
     if (choice.origin == 'option' || choice.origin == 'exe') ...fields,
     if (steam && hud) ('metal_hud', 'true'),
+    if (dlss && (steam || key != 'steam.exe')) ('nvext', 'true'),
     // PE7: the app's native options, on its own line only.
     for (final option in settings.native[appKey] ?? const <String>[])
       (
@@ -339,7 +356,7 @@ String _compatdbLine(List<(String, String)> fields) {
   ].join(';');
 }
 
-/// compatdb's `Key::ALL` at Mach9 v0.7.0 (`compatdb/core/src/key.rs`).
+/// compatdb's `Key::ALL` at Mach9 v0.8.0 (`compatdb/core/src/key.rs`).
 const _compatdbKeys = [
   'exe',
   'company',
@@ -354,10 +371,12 @@ const _compatdbKeys = [
   'dpi_aware',
   'large_address_aware',
   'gcmouse',
+  'emulate_modeset',
   'force_nx',
   'metal_hud',
   'vulkan_capture',
   'metal_capture',
+  'nvext',
   'dll_overrides',
   'arguments_override',
   'arguments',

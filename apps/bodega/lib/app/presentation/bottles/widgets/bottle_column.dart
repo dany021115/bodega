@@ -659,12 +659,15 @@ class BottleColumn extends StatelessWidget {
     final advanced = <Widget>[
       // F-20: each only once what it needs is installed.
       if (caps.dlss &&
-          !_native &&
-          detail.installedBackends.any(const {'d3dmetal', 'dxmt'}.contains))
+          (_native
+              ? detail.mach9Dlss
+              : detail.installedBackends.any(
+                  const {'d3dmetal', 'dxmt'}.contains,
+                )))
         _switch(
           context,
           'DLSS',
-          l10n.bottleDlssNote,
+          _native ? l10n.bottleDlssNoteNative : l10n.bottleDlssNote,
           detail.dlss,
           (value) => bloc.add(BottleDetailEvent.setDlss(value)),
         ),

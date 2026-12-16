@@ -2102,6 +2102,20 @@ void main() {
       expect(find.text(en.bottleMetal4), findsNothing);
     });
 
+    testWidgets('a Native bottle offers DLSS once its Mach9 runs it', (
+      tester,
+    ) async {
+      final state = _nativeBottle();
+      showBottle(
+        state.copyWith(detail: state.detail!.copyWith(mach9Dlss: true)),
+      );
+      openAdvanced();
+      await pump(tester, 1150, bottleView(), height: _tall);
+      expect(find.text('DLSS'), findsOneWidget);
+      expect(find.text(en.bottleDlssNoteNative), findsOneWidget);
+      expect(find.text(en.bottleDlssNote), findsNothing);
+    });
+
     testWidgets('a host without AVX or DLSS does not offer them', (
       tester,
     ) async {

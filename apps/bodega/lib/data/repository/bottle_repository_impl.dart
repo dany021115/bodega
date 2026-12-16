@@ -318,6 +318,7 @@ BottleDetail _detail(String home, String name) {
     retina: RetinaMode.values.byName(settings.retina),
     nativeInstalled: _nativeInstalled(home),
     dlss: settings.dlss,
+    mach9Dlss: engine.mach9Dlss(home),
     metal4: settings.metal4,
     avx: settings.avx,
     dxvkAsync: settings.dxvkAsync,

@@ -5,7 +5,10 @@ Requirements MG1..MG13: graphics names per runtime kind, how a launch's choice b
 ## MG1 · Names per kind
 `backendNamesFor(bodega)` shall be today's `backendNames`; `backendNamesFor(mach9)` `['wine','dxmt','mtld3d']`. Each mach9 name sets only the DirectX family it names, `wine` both (design §4.1). dxvk, dxvk9 and d3dmetal are not offered on Mach9, and mtld3d is not offered on bodega.
 - D3D8 (2026-12-09): Mach9 0.7.0 draws D3D8 with mtld3d, but only for a game whose rule says `d3d8=mtld3d`. So `mtld3d` sets `d3d8=mtld3d` as well as `d3d9`, but only when the installed runtime has `lib/wine/d3d8/mtld3d`: an older compatdb would warn about a key it does not know, and the launch would show MG11's `rulesIgnored` hint. `wine` and `auto` leave `d3d8` unset, which is wined3d.
+- DLSS (2026-12-16): Mach9 0.8.0 runs DLSS on MetalFX for 64-bit D3D11 games whose rule says `nvext=true`, which also makes the game see an NVIDIA card. So the bottle's DLSS switch sets `nvext=true` on the launched program's own line (a Steam game's `steam:<id>` line, never the client's alone), but only when the installed runtime's `runtime.json` says 0.8.0 or later (`mach9Dlss`), for the same reason as D3D8. The switch shows in a Native bottle's Advanced only then, with its own note.
 - **Given** each kind, **then** `backendNamesFor` gives that list. (test)
+- **Given** a bottle with DLSS on, **when** the runtime is 0.8.0, **then** the program's line ends in `nvext=true`, a Steam game's `steam:<id>` line too and the Steam client's alone none; on 0.4.0, or with DLSS off, no `nvext`. (test)
+- **Given** a Native bottle whose Mach9 runs DLSS, **then** Advanced shows DLSS with the Native note; otherwise no DLSS. (widget test)
 - **Given** a Mach9 runtime with `lib/wine/d3d8/mtld3d`, **when** mtld3d is the choice, **then** its fields are `d3d9=mtld3d;d3d8=mtld3d`; without that folder, `d3d9=mtld3d` alone. (test)
 - **Check:** `fvm dart test test/runtimes_test.dart`.
 
