@@ -672,13 +672,13 @@ Future<String?> _openMach9Bottle(String home, String rt) async {
   return null;
 }
 
-/// Design §2.1: what a Mach9 runtime must hold under `engine/`.
+/// Design §2.1: what a Mach9 runtime must hold under `engine/`, besides its
+/// `wine.app` ([_wineApp]).
 const _mach9Required = [
   'bin/wine',
   'bin/wineserver',
   'lib/wine/aarch64-unix/ntdll.so',
   'lib/wine/aarch64-unix/compatdb.so',
-  'lib/wine/aarch64-unix/wine.app',
   'lib/wine/aarch64-windows/kernel32.dll',
   'lib/wine/i386-windows/kernel32.dll',
   'lib/wine/dxgi/dxmt',
@@ -689,11 +689,20 @@ const _mach9Required = [
   'lib/external/libgnutls.30.dylib',
 ];
 
+/// Where [engine] keeps its signed `wine.app` (design §2.1): at its root from
+/// Mach9 0.8.0, whose `bin`, `lib` and `share` are links into it, and under
+/// `lib/wine/aarch64-unix` before.
+String _wineApp(String engine) =>
+    FileSystemEntity.isDirectorySync('$engine/wine.app')
+    ? 'wine.app'
+    : 'lib/wine/aarch64-unix/wine.app';
+
 /// The checks after the copy (MR6), which only read: the required files, the
 /// loader link, the signatures of the parts that run, and a Wine that starts.
 Future<void> _checkMach9Copy(String tmp, {required String source}) async {
   final engine = '$tmp/engine';
-  for (final file in _mach9Required) {
+  final wineApp = _wineApp(engine);
+  for (final file in [..._mach9Required, wineApp]) {
     if (FileSystemEntity.typeSync('$engine/$file', followLinks: false) ==
         FileSystemEntityType.notFound) {
       throw IncompleteArchive(source, file);
@@ -704,7 +713,7 @@ Future<void> _checkMach9Copy(String tmp, {required String source}) async {
     throw IncompleteArchive(source, 'bin/wine (a link)');
   }
   for (final part in [
-    'lib/wine/aarch64-unix/wine.app',
+    wineApp,
     'bin/wineserver',
     'lib/wine/aarch64-unix/ntdll.so',
     'lib/wine/aarch64-unix/compatdb.so',

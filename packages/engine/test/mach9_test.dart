@@ -573,15 +573,23 @@ void main() {
 
 /// The fake Mach9.app of `runtimes.md` with its wine tree under
 /// `Contents/Resources/wine`: design §2.1's files, `bin/wine` a relative link
-/// into `wine.app` whose loader prints `wine-11.21-test`.
+/// into `wine.app` whose loader prints `wine-11.21-test`. With [bundle], laid
+/// out as from Mach9 0.8.0: `wine.app` at the root of the tree, which lies in
+/// `wine.app/Contents/SharedSupport/wine`, and `bin`, `lib` and `share` links
+/// to it.
 String fakeMach9Tree(
   String root, {
   String id = 'app.mach9',
   String version = '0.4.0',
   List<String> skip = const [],
+  bool bundle = false,
 }) {
   final app = fakeMach9App(root, id: id, version: version);
-  final wine = '$app/Contents/Resources/wine';
+  final root0 = '$app/Contents/Resources/wine';
+  final wineApp = bundle
+      ? '$root0/wine.app'
+      : '$root0/lib/wine/aarch64-unix/wine.app';
+  final wine = bundle ? '$wineApp/Contents/SharedSupport/wine' : root0;
   const dirs = [
     'lib/wine/dxgi/dxmt',
     'lib/wine/dxgi/wined3d',
@@ -614,16 +622,25 @@ String fakeMach9Tree(
         ],
       ]);
   }
-  final loader = File(
-    '$wine/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine',
-  )..createSync(recursive: true);
+  final loader = File('$wineApp/Contents/MacOS/wine')
+    ..createSync(recursive: true);
   loader.writeAsStringSync('#!/bin/sh\necho wine-11.21-test\n');
   final server = File('$wine/bin/wineserver')
     ..createSync(recursive: true)
     ..writeAsStringSync('#!/bin/sh\nexit 0\n');
   Process.runSync('/bin/chmod', ['+x', loader.path, server.path]);
-  Link('$wine/bin/wine')
-      .createSync('../lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine');
+  Link('$wine/bin/wine').createSync(
+    bundle
+        ? '../../../MacOS/wine'
+        : '../lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine',
+  );
+  if (bundle) {
+    Directory('$wine/share').createSync();
+    for (final name in ['bin', 'lib', 'share']) {
+      Link('$root0/$name')
+          .createSync('wine.app/Contents/SharedSupport/wine/$name');
+    }
+  }
   return app;
 }
 
@@ -969,6 +986,33 @@ void installTests(({String tmp, String home}) Function() paths) {
       },
     );
 
+    test(
+      'MR6 a 0.8.0 tree: wine.app at its root, bin and lib links into it',
+      () async {
+        final dir = await install(source: fakeMach9Tree(tmp, bundle: true));
+        final engine = '$dir/engine';
+        expect(Directory('$engine/wine.app').existsSync(), isTrue);
+        expect(FileSystemEntity.isLinkSync('$engine/bin'), isTrue);
+        expect(FileSystemEntity.isLinkSync('$engine/bin/wine'), isTrue);
+        expect(
+          Process.runSync('$engine/bin/wine', ['--version']).stdout,
+          startsWith('wine-11.21-test'),
+        );
+        expect(runtimesNow(), {'mach9': 'mach9-0.4.0', 'mach9-0.4.0': 'dir'});
+      },
+    );
+
+    test('a 0.8.0 tree without its wine.app is IncompleteArchive', () async {
+      final app = fakeMach9Tree(tmp, bundle: true);
+      Directory('$app/Contents/Resources/wine/wine.app')
+          .deleteSync(recursive: true);
+      await expectLater(
+        install(source: app),
+        throwsA(isA<IncompleteArchive>()),
+      );
+      expect(runtimesNow(), isEmpty);
+    });
+
     test('a missing file leaves nothing behind', () async {
       await expectLater(
         install(source: fakeMach9Tree(tmp, skip: ['lib/wine/d3d9/mtld3d'])),
@@ -1180,7 +1224,10 @@ void installTests(({String tmp, String home}) Function() paths) {
         hostPlatform = HostPlatform.detect();
         final app = Platform.environment['BODEGA_TEST_MACH9']!;
         final dir = await install(source: app);
-        final wineApp = '$dir/engine/lib/wine/aarch64-unix/wine.app';
+        final wineApp = [
+          '$dir/engine/wine.app',
+          '$dir/engine/lib/wine/aarch64-unix/wine.app',
+        ].firstWhere((path) => Directory(path).existsSync());
         final verify = await Process.run('/usr/bin/codesign', [
           '--verify',
           '--strict',
@@ -1191,7 +1238,7 @@ void installTests(({String tmp, String home}) Function() paths) {
         final version = await Process.run('$dir/engine/bin/wine', [
           '--version',
         ]);
-        expect('${version.stdout}', startsWith('wine-11.21'));
+        expect('${version.stdout}', startsWith('wine-'));
       },
       skip: Platform.environment['BODEGA_TEST_MACH9'] == null
           ? 'set BODEGA_TEST_MACH9 to a Mach9.app'

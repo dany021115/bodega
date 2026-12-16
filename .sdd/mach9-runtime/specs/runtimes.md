@@ -40,7 +40,8 @@ Before copying, the source app's plist shall have bundle id `app.mach9` and a ve
 The app shall be copied by `hostPlatform.copyTree` (Mac: `/usr/bin/ditto --noqtn`; Linux and TestMac: `cp -a`) into `runtimes/.tmp-mach9-<v>/Mach9.app`, checked (MR5), and its `Contents/Resources/wine` renamed to `runtimes/.tmp-mach9-<v>/engine`, the rest deleted. Nothing shall then write, sign, strip, edit or move anything under `engine/` (I3), nor touch the source or its quarantine. After that: design §2.1's required files exist, `bin/wine` is still a symlink, `signingTeam` (verify only) passes on `wine.app`, `bin/wineserver`, `aarch64-unix/ntdll.so` and `compatdb.so`, and `bin/wine --version` starts with `wine-` (else `ProcessFailed`).
 - **Given** the fake app without `lib/wine/d3d9/mtld3d`, **then** `IncompleteArchive`, with no `.tmp-*` and no link left. (test)
 - **Given** a successful install, **then** `engine/bin/wine` is a symlink. (test)
-- **Given** a real install from `/Applications/Mach9.app`, **then** `codesign --verify --strict` passes on the copied `wine.app` and `wine --version` starts with `wine-11.21`. (test, opt-in `BODEGA_TEST_MACH9`; headless V2)
+- **Given** the fake app laid out as from Mach9 0.8.0 (`wine.app` at the root of `wine/`, the tree in `wine.app/Contents/SharedSupport/wine`, `bin`, `lib` and `share` links to it), **then** it installs, `engine/bin` and `engine/bin/wine` are links and `wine --version` answers; without that `wine.app`, `IncompleteArchive`. (test, 2026-12-16)
+- **Given** a real install from `/Applications/Mach9.app`, **then** `codesign --verify --strict` passes on the copied `wine.app` and `wine --version` starts with `wine-`. (test, opt-in `BODEGA_TEST_MACH9`; headless V2)
 - **Check:** `fvm dart test test/mach9_test.dart`; `grep -nE "xattr|writeAsString|copySync" packages/engine/lib/mach9.dart` shows no write under `engine/`.
 
 ## MR7 · Layout and links
