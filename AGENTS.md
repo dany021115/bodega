@@ -8,7 +8,7 @@ Bodega is an open-source launcher for Windows games on Apple Silicon and Linux, 
 - Each fix raises the patch number (`Z`), each update or new feature raises the minor number (`Y`), and each breaking change raises the major number (`X`).
 - Raise the version once per delivery, to the highest level it needs, with `tool/version.sh bump <patch|minor|major>`.
 - Before every commit, and when you finish any fix, update or feature, use the `bump-version` skill and run `tool/version.sh check`. Do not commit if the check fails.
-- Docs-only changes (`*.md`, `.sdd/`, `.claude/`) do not raise the version.
+- Docs-only changes (`*.md`, `.sdd/`, `.claude/`) do not raise the version, nor do the website's files: `site/`, `tool/site_test.mjs`, `.github/workflows/pages.yml` and `apps/bodega/test/site_screenshots_test.dart`.
 
 ## Tags and releases
 

@@ -4,7 +4,7 @@ Open-source launcher to play Windows games on Apple Silicon Macs and on x86_64 L
 
 ## Language
 
-Everything that goes into git is in English: code, comments, docs, `.sdd/` specs (this overrides the `sdd` skill's Spanish default), commit messages, branch names, tags, pull request titles and bodies, workflow and step names, and script messages. The only Spanish in the repo is the translation: `apps/bodega/lib/l10n/app_es.arb`, `apps/bodega/macos/Runner/es.lproj/*.strings` and the `[es]` keys of `packaging/linux/bodega.desktop`; besides them, only the language menu's own name for Spanish, which is written in Spanish. Talking to the user stays in Spanish.
+Everything that goes into git is in English: code, comments, docs, `.sdd/` specs (this overrides the `sdd` skill's Spanish default), commit messages, branch names, tags, pull request titles and bodies, workflow and step names, and script messages. The only Spanish in the repo is the translation: `apps/bodega/lib/l10n/app_es.arb`, `apps/bodega/macos/Runner/es.lproj/*.strings` the `[es]` keys of `packaging/linux/bodega.desktop`, and the website's `site/es.json`; besides them, only the language menu's own name for Spanish, which is written in Spanish. Talking to the user stays in Spanish.
 
 ## Repo
 
@@ -13,6 +13,7 @@ Pub workspace (root `pubspec.yaml`):
 - `packages/engine`: pure Dart. The engine and the `bodega` CLI. Knows nothing about Flutter. Runs on macOS and on Linux (x86_64, Ubuntu 24.04+).
 - `apps/bodega`: the app, for macOS and Linux, with TeeShot's clean architecture.
 - `wine/`: the recipe, patches and inputs that build Wine and its host libraries.
+- `site/`: the website, plain HTML, CSS and JavaScript with no build step, deployed to GitHub Pages by `.github/workflows/pages.yml`. It loads nothing from other hosts but the release list from GitHub's API; `tool/site_test.mjs` holds its links to an allowed list.
 - `.sdd/`: specs, in English. They are the source of truth: if one is wrong, say so and change it, don't code around it. Finished ones are in `.sdd/archive/`.
 
 The Wine build lives in `wine/` (it was the `bodega-engine` repo, history included): its recipe and patches there, its GitHub Actions in `.github/workflows/`, where only the jobs that check out this repo run inside `wine/`. Its tarballs are in `../runtimes/`.
@@ -61,6 +62,8 @@ bodega catalog install <id> [bottle] --runtime mach9
 
 tool/package_linux.sh   # .deb (needs dpkg-deb), .tar.gz, AppImage and Arch .pkg.tar.zst (needs makepkg) in dist/ (releases: workflow release-linux, manual only)
 tool/version.sh get|bump|check   # SemVer in apps/bodega/pubspec.yaml
+node --test tool/site_test.mjs   # the website's checks; serve it with: python3 -m http.server -d site
+BODEGA_SITE_SHOTS=1 flutter test test/site_screenshots_test.dart   # in apps/bodega, on a Mac: the website's screenshots into site/img/
 ```
 
 Generated files (`*.g.dart`, `*.freezed.dart`, `*.config.dart`, and gen-l10n's `lib/l10n/app_localizations*.dart` and `untranslated.json`) are gitignored: run build_runner after cloning; `flutter pub get` runs gen-l10n.

@@ -84,9 +84,9 @@ cmd_check() {
     die "$VER is lower than the tag $tag. Raise the version with tool/version.sh bump <level>."
   fi
   if [ "$VER" = "$base" ]; then
-    # Tracked changes (committed or not) plus untracked files, minus docs and specs.
+    # Tracked changes (committed or not) plus untracked files, minus docs, specs and the website.
     changes=$({ git diff --name-only "$tag"; git ls-files --others --exclude-standard; } \
-      | grep -Ev '^(\.sdd/|\.claude/|AGENTS\.md$)|\.md$' || true)
+      | grep -Ev '^(\.sdd/|\.claude/|AGENTS\.md$|site/|tool/site_test\.mjs$|\.github/workflows/pages\.yml$|apps/bodega/test/site_screenshots_test\.dart$)|\.md$' || true)
     if [ -n "$changes" ]; then
       echo "There are product changes since $tag and the version was not raised ($VER):" >&2
       echo "$changes" >&2

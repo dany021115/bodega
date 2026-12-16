@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title">Bodega: play Windows games on your Mac</title>
+  <meta name="description" data-i18n="description" content="Bodega runs Windows games on Macs with Apple silicon and on Linux PCs. Free and open source.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Bodega: play Windows games on your Mac">
+  <meta property="og:description" content="Bodega runs Windows games on Macs with Apple silicon and on Linux PCs. Free and open source.">
+  <meta property="og:url" content="https://dany021115.github.io/bodega/">
+  <meta property="og:image" content="https://dany021115.github.io/bodega/img/library-en.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="#main"><img src="img/icon.png" width="32" height="32" alt="">Bodega</a>
+    <nav data-i18n-label="navLabel" aria-label="Sections">
+      <a href="#how" data-i18n="navHow">How it works</a>
+      <a href="#features" data-i18n="navFeatures">Features</a>
+      <a href="#privacy" data-i18n="navPrivacy">Privacy</a>
+      <a href="#download" data-i18n="navDownload">Download</a>
+      <a href="https://github.com/dany021115/bodega">GitHub</a>
+    </nav>
+    <div class="lang" role="group" data-i18n-label="langLabel" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="es" aria-pressed="false">ES</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <h1 data-i18n="heroTitle">Play your Windows games on a&nbsp;Mac.</h1>
+        <p class="lede" data-i18n="heroLede">Bodega runs Windows games on Macs with Apple silicon and on Linux PCs. It's free and open source.</p>
+        <div class="actions">
+          <a class="button" id="hero-download" href="#download">
+            <span data-os="other" data-i18n="heroDownload">Download</span>
+            <span data-os="mac" data-i18n="heroDownloadMac" hidden>Download for Mac</span>
+            <span data-os="linux" data-i18n="heroDownloadLinux" hidden>Download for Linux</span>
+            <small data-meta></small>
+          </a>
+          <a class="quiet" href="https://github.com/dany021115/bodega" data-i18n="heroSource">Source code on GitHub</a>
+        </div>
+        <p class="fine" data-i18n="heroFor">For Macs with Apple silicon (M1 or later) and x86_64 Linux PCs.</p>
+      </div>
+      <div class="window">
+        <img data-shot="library" src="img/library-en.png" width="1280" height="800" data-i18n-alt="shotLibrary" alt="Bodega's window: the bottles in the sidebar, and a bottle's games, Steam among them.">
+      </div>
+    </section>
+
+    <section id="how" class="band">
+      <div class="wrap">
+        <h2 data-i18n="howTitle">How it works</h2>
+        <ol class="steps">
+          <li>
+            <h3 data-i18n="how1Title">Make a bottle</h3>
+            <p data-i18n="how1Text">Click <strong>New bottle</strong> and give it a name. A bottle is a small Windows of its own for your games, with its own settings. The first one takes a few minutes.</p>
+          </li>
+          <li>
+            <h3 data-i18n="how2Title">Add a launcher</h3>
+            <p data-i18n="how2Text">In the bottle, click <strong>Add app</strong>, open <strong>Popular</strong> and pick Steam, the EA app, Ubisoft Connect, Battle.net, Epic Games Launcher, GOG Galaxy or Rockstar Games Launcher. Bodega downloads its installer from the vendor's own server.</p>
+          </li>
+          <li>
+            <h3 data-i18n="how3Title">Play</h3>
+            <p data-i18n="how3Text">Start the launcher from the <strong>Library</strong> and install your games in it, as you would on Windows.</p>
+          </li>
+        </ol>
+        <div class="window small">
+          <img data-shot="popular" src="img/popular-en.png" width="1280" height="800" loading="lazy" data-i18n-alt="shotPopular" alt="Add app, Popular: the launchers Bodega can install, each with its logo.">
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <h2 data-i18n="featuresTitle">What it does</h2>
+
+        <div class="feature">
+          <div>
+            <h3 data-i18n="nativeTitle">A native engine for Apple silicon</h3>
+            <p data-i18n="nativeText">On macOS 26.4 or later, install Mach9 from Settings and new bottles run games natively on Apple silicon, without Rosetta, often with much less CPU. Bodega downloads Mach9 from its own release when you ask, and never bundles it.</p>
+          </div>
+          <div class="window small">
+            <img data-shot="native" src="img/native-en.png" width="1280" height="800" loading="lazy" data-i18n-alt="shotNative" alt="Settings: the Native engine (Mach9), installed.">
+          </div>
+        </div>
+
+        <div class="feature">
+          <div>
+            <h3 data-i18n="graphicsTitle">Graphics picked for each game</h3>
+            <p data-i18n="graphicsText">Bodega reads each game's <code>.exe</code> to tell which DirectX it uses, and picks a graphics backend that fits. You can choose another one, and Bodega warns you when it doesn't fit.</p>
+          </div>
+          <div class="window small">
+            <img data-shot="bottle" src="img/bottle-en.png" width="1280" height="800" loading="lazy" data-i18n-alt="shotBottle" alt="A bottle's page: each game with the DirectX version Bodega found in it, and the bottle's graphics setting.">
+          </div>
+        </div>
+
+        <ul class="more">
+          <li>
+            <h3 data-i18n="testedTitle">Tested settings</h3>
+            <p data-i18n="testedText">Known games come with settings, from players' reports and Bodega's own tests. Each shows its rating and its anti-cheat status before you install it: <span class="chip works">Works</span> <span class="chip blocked">Blocked</span>. <a href="https://github.com/dany021115/bodega/blob/main/docs/games.md">See the list of games</a>.</p>
+          </li>
+          <li id="switch">
+            <h3 data-i18n="switchTitle">Nintendo Switch games on the Mac</h3>
+            <p data-i18n="switchText">Bodega launches Switch games with an emulator you install yourself. The keys, firmware and games are your own, from your own console.</p>
+          </li>
+          <li>
+            <h3 data-i18n="gamepadsTitle">Gamepads</h3>
+            <p data-i18n="gamepadsText">Controllers work in your games, through SDL.</p>
+          </li>
+          <li>
+            <h3 data-i18n="updatesTitle">Signed updates</h3>
+            <p data-i18n="updatesText">Bodega tells you when there's a new version and asks before installing it. It checks that the release was signed by Bodega's own release workflow, and your bottles stay as they are.</p>
+          </li>
+          <li>
+            <h3 data-i18n="cliTitle">A command-line tool</h3>
+            <p data-i18n="cliText"><code>bodega</code>, built on the same engine as the app.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="privacy" class="band">
+      <div class="wrap">
+        <h2 data-i18n="privacyTitle">No telemetry.</h2>
+        <p data-i18n="privacyText1">Bodega sends nothing about you, your computer or your games. On its own, it only asks GitHub for its latest release, for Mach9's latest release at most once a day, and once for the anti-cheat list.</p>
+        <p data-i18n="privacyText2">Everything else is a download you ask for, from the source's own server, checked by SHA-256: a launcher's installer from its vendor, a Windows runtime from Microsoft or NVIDIA, Mach9 and Wine Mono from GitHub. <a href="https://github.com/dany021115/bodega/blob/main/docs/what-bodega-touches.md">Everything Bodega touches</a>.</p>
+        <p class="fine" data-i18n="privacySite">This page doesn't track you either: no analytics and no cookies. Your browser asks GitHub once for the latest release.</p>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="wrap">
+        <h2 data-i18n="downloadTitle">Download</h2>
+        <div class="platforms">
+          <div class="platform">
+            <h3>Mac</h3>
+            <a class="button" data-file="-macos-arm64.dmg" href="https://github.com/dany021115/bodega/releases">
+              <span data-i18n="downloadDmg">Download the DMG</span>
+              <small data-meta></small>
+            </a>
+            <p data-i18n="macNeeds">A Mac with Apple silicon (M1 or later), macOS 14 Sonoma or later, and Rosetta 2: if it's missing, Bodega tells you how to install it. The native engine needs macOS 26.4 or later.</p>
+            <p data-i18n="macOpen">Open the DMG and drag Bodega to Applications. macOS blocks it the first time, because Apple hasn't notarized it: open System Settings → Privacy &amp; Security and click <strong>Open Anyway</strong>.</p>
+            <p class="fine" data-i18n="macD3dmetal">Apple's D3DMetal isn't included. To use it, import it from Apple's Game Porting Toolkit in Bodega's Settings.</p>
+          </div>
+          <div class="platform">
+            <h3>Linux</h3>
+            <ul class="files">
+              <li>
+                <a data-file="-linux-x86_64.AppImage" href="https://github.com/dany021115/bodega/releases">AppImage <small data-meta></small></a>
+                <code><span data-i18n="cmdAppImage">chmod +x</span> <span data-name="-linux-x86_64.AppImage">Bodega-&lt;version&gt;-linux-x86_64.AppImage</span></code>
+              </li>
+              <li>
+                <a data-file="-linux-amd64.deb" href="https://github.com/dany021115/bodega/releases"><span data-i18n="fileDeb">Ubuntu and Debian (.deb)</span> <small data-meta></small></a>
+                <code>sudo apt install ./<span data-name="-linux-amd64.deb">Bodega-&lt;version&gt;-linux-amd64.deb</span></code>
+              </li>
+              <li>
+                <a data-file="-arch-x86_64.pkg.tar.zst" href="https://github.com/dany021115/bodega/releases">Arch <small data-meta></small></a>
+                <code>sudo pacman -U <span data-name="-arch-x86_64.pkg.tar.zst">Bodega-&lt;version&gt;-arch-x86_64.pkg.tar.zst</span></code>
+              </li>
+              <li>
+                <a data-file="-linux-x86_64.tar.gz" href="https://github.com/dany021115/bodega/releases"><span data-i18n="fileTar">Any distribution (.tar.gz)</span> <small data-meta></small></a>
+                <code data-i18n="cmdTar">Extract it and run ./bodega</code>
+              </li>
+            </ul>
+            <p data-i18n="linuxNeeds">x86_64 with Ubuntu 24.04 or later; other distributions can use the AppImage or the .tar.gz. Vulkan on a real GPU, and PulseAudio or PipeWire.</p>
+          </div>
+        </div>
+        <p class="fine" data-i18n="checksums">Each release has <code>SHA256SUMS</code> files signed with Bodega's release key. <a href="https://github.com/dany021115/bodega/releases">All releases</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p data-i18n="status">Bodega is young and moves fast, so expect rough edges.</p>
+    <p data-i18n="license">Free software under the GNU General Public License, version 3 or later. <a href="https://github.com/dany021115/bodega">Source code</a>.</p>
+    <p data-i18n="credits">Built on <a href="https://www.winehq.org">Wine</a>, with CodeWeavers' LGPL Wine source; <a href="https://github.com/gauthierpiarrette/highball">Highball</a> and <a href="https://github.com/gauthierpiarrette/highball-db">highball-db</a>; <a href="https://github.com/athei/mach9">Mach9</a>; DXVK, DXMT, MoltenVK, vkd3d-proton, Wine Mono, SDL and <a href="https://areweanticheatyet.com">AreWeAntiCheatYet</a>.</p>
+    <p class="fine" data-i18n="trademarks">Bodega is not affiliated with Apple, CodeWeavers or Nintendo. CrossOver is a trademark of CodeWeavers, D3DMetal and Game Porting Toolkit belong to Apple, and Nintendo Switch is a trademark of Nintendo. Other names and logos belong to their owners.</p>
+  </footer>
+</body>
+</html>
