@@ -654,6 +654,7 @@ Future<String> fakeGithub(
   required String msi,
   String? macos,
   String? digest,
+  List<({String version, String dmg, String macos})> older = const [],
 }) async {
   final api = '$root/api';
   Map<String, Object> asset(String name, String path, String hash) => {
@@ -664,12 +665,16 @@ Future<String> fakeGithub(
   };
   final assets = [asset('Mach9.dmg', dmg, digest ?? await sha256Of(dmg))];
   if (macos != null) {
-    final appcast = File('$root/appcast.xml')
-      ..writeAsStringSync(
-        '<rss><channel><item><title>$version</title>'
+    String item(String version, String macos) =>
+        '<item><title>$version</title>'
         '<sparkle:version>$version</sparkle:version>'
         '<sparkle:minimumSystemVersion>$macos</sparkle:minimumSystemVersion>'
-        '</item></channel></rss>',
+        '</item>';
+    final appcast = File('$root/appcast.xml')
+      ..writeAsStringSync(
+        '<rss><channel>${item(version, macos)}'
+        '${older.map((o) => item(o.version, o.macos)).join()}'
+        '</channel></rss>',
       );
     assets.add(
       asset('appcast.xml', appcast.path, await sha256Of(appcast.path)),
@@ -680,6 +685,16 @@ Future<String> fakeGithub(
     ..writeAsStringSync(
       jsonEncode({'tag_name': 'v$version', 'assets': assets}),
     );
+  for (final o in older) {
+    File('$api/repos/athei/mach9/releases/tags/v${o.version}')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(
+        jsonEncode({
+          'tag_name': 'v${o.version}',
+          'assets': [asset('Mach9.dmg', o.dmg, await sha256Of(o.dmg))],
+        }),
+      );
+  }
   File('$api/repos/madewokherd/wine-mono/releases/tags/wine-mono-11.3.0')
     ..createSync(recursive: true)
     ..writeAsStringSync(
@@ -732,6 +747,7 @@ class _TamperMac extends TestMac {
 void installTests(({String tmp, String home}) Function() paths) {
   final api = githubApi;
   final probe = mach9Probe;
+  final macos = macosVersion;
   late String tmp, home, msi;
   setUp(() async {
     (:tmp, :home) = paths();
@@ -744,10 +760,12 @@ void installTests(({String tmp, String home}) Function() paths) {
     // MU2, MU3: GitHub is a folder, and the new version's probe passes.
     githubApi = await fakeGithub(tmp, dmg: msi, msi: msi);
     mach9Probe = (_) async => null;
+    macosVersion = () => '27.0';
   });
   tearDown(() {
     githubApi = api;
     mach9Probe = probe;
+    macosVersion = macos;
   });
 
   /// `runtime.json` without the time of its check.
@@ -807,6 +825,37 @@ void installTests(({String tmp, String home}) Function() paths) {
         latest,
       );
       await expectLater(mach9Latest(home), throwsA(isA<ProcessFailed>()));
+    });
+
+    test('on an older macOS, the newest release it can run', () async {
+      final dmg = File('$tmp/Mach9.dmg')..writeAsStringSync('dmg');
+      final old = File('$tmp/Mach9-0.4.0.dmg')..writeAsStringSync('old0');
+      final older = File('$tmp/Mach9-0.3.1.dmg')..writeAsStringSync('old');
+      githubApi = await fakeGithub(
+        tmp,
+        version: '0.8.0',
+        dmg: dmg.path,
+        msi: msi,
+        macos: '27.0',
+        older: [
+          (version: '0.7.0', dmg: dmg.path, macos: '27.0'),
+          (version: '0.4.0', dmg: old.path, macos: '26.4'),
+          (version: '0.3.1', dmg: older.path, macos: '26.4'),
+        ],
+      );
+      expect((await mach9Latest(home)).version, '0.8.0');
+      // A 0.8.0 saved before is not offered to macOS 26.
+      macosVersion = () => '26.5';
+      expect(cachedMach9Latest(home), isNull);
+      final latest = await mach9Latest(home);
+      expect(latest.version, '0.4.0');
+      expect(latest.url, Uri.file(old.path).toString());
+      expect(latest.sha256, await sha256Of(old.path));
+      expect(latest.minimumMacos, '26.4');
+      expect(cachedMach9Latest(home), latest);
+      // Too old for any: the latest, which the install then refuses.
+      macosVersion = () => '26.1';
+      expect((await mach9Latest(home)).version, '0.8.0');
     });
 
     test('a release Bodega cannot use is NoMach9Release', () async {
