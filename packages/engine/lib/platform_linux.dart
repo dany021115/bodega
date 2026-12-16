@@ -174,6 +174,7 @@ class LinuxPlatform extends HostPlatform {
     syncModes: const ['none'],
     switchGames: emulators.supported,
     dxvkAsync: false,
+    lanPlay: true,
   );
 
   // The bundled Wine has no esync or fsync variable, so nothing is set per
@@ -335,8 +336,7 @@ class LinuxPlatform extends HostPlatform {
 
   /// Linux may lack `lsof`: `/proc` has it all (AP3).
   @override
-  Map<int, List<NetSocket>> processSockets(List<int> pids) =>
-      procSockets(pids);
+  Map<int, List<NetSocket>> processSockets(List<int> pids) => procSockets(pids);
 
   /// A prefix under [home] whose processes include no wineserver (D2).
   @override

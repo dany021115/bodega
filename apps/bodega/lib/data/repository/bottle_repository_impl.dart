@@ -98,6 +98,7 @@ class BottleRepositoryImpl implements BottleRepository {
   Future<Either<AppError, Unit>> setOptions(
     String name, {
     bool? dlss,
+    bool? lanPlay,
     bool? metal4,
     bool? avx,
     bool? dxvkAsync,
@@ -109,6 +110,7 @@ class BottleRepositoryImpl implements BottleRepository {
       _home.path,
       name,
       dlss: dlss,
+      lanPlay: lanPlay,
       metal4: metal4,
       avx: avx,
       dxvkAsync: dxvkAsync,
@@ -319,6 +321,7 @@ BottleDetail _detail(String home, String name) {
     nativeInstalled: _nativeInstalled(home),
     dlss: settings.dlss,
     mach9Dlss: engine.mach9Dlss(home),
+    lanPlay: settings.lanPlay,
     metal4: settings.metal4,
     avx: settings.avx,
     dxvkAsync: settings.dxvkAsync,

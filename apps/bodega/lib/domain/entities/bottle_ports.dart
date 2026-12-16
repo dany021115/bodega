@@ -21,11 +21,14 @@ abstract class ProcessPorts with _$ProcessPorts {
 }
 
 /// One of this computer's addresses on the network, with its interface
-/// (AP6): `en0`, or ZeroTier's.
+/// (AP6): `en0`, or the room's, which comes first (LN10).
 @freezed
 abstract class LanAddress with _$LanAddress {
-  const factory LanAddress({required String name, required String address}) =
-      _LanAddress;
+  const factory LanAddress({
+    required String name,
+    required String address,
+    @Default(false) bool room,
+  }) = _LanAddress;
 }
 
 /// What the ports dialog shows (AP9, AP11): the bottle's processes in pid

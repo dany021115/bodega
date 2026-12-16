@@ -995,8 +995,9 @@ NoEmulator _noEmulator(Emulator emulator) =>
 
 /// Whether the CLI checks the host before the verb [args] runs (SE22):
 /// Rosetta and the rest of [checkHost] are Wine's needs, so `bodega switch …`
-/// runs without them. The data root is made for every verb all the same.
-bool needsHost(List<String> args) => args.firstOrNull != 'switch';
+/// and `bodega lan …` run without them. The data root is made for every verb all the same.
+bool needsHost(List<String> args) =>
+    !const {'switch', 'lan'}.contains(args.firstOrNull);
 
 /// `bodega switch <args>` (SE21): the work of the verb [args] names, which
 /// writes its output to [out] and gives the exit code, or null for a bad

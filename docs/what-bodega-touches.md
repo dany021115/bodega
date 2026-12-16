@@ -35,6 +35,30 @@ Pages Bodega opens in your browser, and never fetches itself: Apple's Game Porti
 the Switch emulator's official download page, and GitHub pages (this README, release notes, the
 report form, highball-db's entries).
 
+## Your network
+
+Bodega reads your network interfaces' names and addresses, on this computer only, to show them in
+an app's Ports. It sends them nowhere.
+
+**Rooms** (Play with friends) are the one part of Bodega that talks to other computers for you,
+and only while a room is open:
+
+- **The helper.** Rooms need `bodega-lan`, which Bodega ships and installs only when you click
+  Install, after your system's own password prompt (Bodega never sees the password). It goes to
+  `/Library/PrivilegedHelperTools/bodega-lan` on the Mac and `/usr/local/libexec/bodega/bodega-lan`
+  on Linux, owned by root with the set-user-ID bit, and Play with friends removes it. It starts as
+  root only to create the room's network interface (a `feth` pair on the Mac, a `bodegaN` TAP
+  device on Linux) and, for the bottles whose **LAN games in the room** is on, to watch for their
+  broadcasts to 255.255.255.255; then it drops to your user. When the room ends it removes the
+  interface.
+- **Who it talks to.** The relay, today n0's public one (`use1-1.relay.n0.iroh.link`) until
+  Bodega's own exists, or the one named in `<data folder>/lan/relay`; and the room's players. The
+  traffic is QUIC, encrypted end to end: the relay sees addresses and encrypted bytes only. No
+  discovery service, no DNS publishing, nothing else.
+- **What goes to the room.** Whatever your computer sends on the room's interface: the games that
+  use it. From bottles with **LAN games in the room** on, also their broadcasts to
+  255.255.255.255, copied into the room; the original still goes to your own network.
+
 ## Folders
 
 | Folder | What Bodega does there |

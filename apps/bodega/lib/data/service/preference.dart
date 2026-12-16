@@ -7,6 +7,7 @@ enum PreferenceKey {
   bottlePanel,
   libraryViewGrid,
   language,
+  lanName,
 }
 
 @lazySingleton
@@ -50,4 +51,10 @@ class Preferences {
     final code? => _prefs.setString(PreferenceKey.language.name, code),
     null => _prefs.remove(PreferenceKey.language.name),
   };
+
+  /// The name last used in a room (LN9).
+  String? getLanName() => _prefs.getString(PreferenceKey.lanName.name);
+
+  Future<void> saveLanName(String name) =>
+      _prefs.setString(PreferenceKey.lanName.name, name);
 }

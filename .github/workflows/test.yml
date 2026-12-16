@@ -1,4 +1,5 @@
-# Runs the engine and app tests, and validates the desktop entry, on Linux for every pull request; also by hand.
+# Runs the engine and app tests, and validates the desktop entry, on Linux for every pull request; the
+# rooms' helper's tests on Linux and on the Mac. Also by hand.
 name: test
 
 on:
@@ -6,6 +7,7 @@ on:
     paths:
       - "packages/**"
       - "apps/**"
+      - "lan/**"
       - "packaging/linux/**"
       - "pubspec.yaml"
       - "pubspec.lock"
@@ -21,6 +23,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # LN12: the rooms' helper. Its rooms run in-process, so no root is needed.
+  lan:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: lan
+      - name: cargo test
+        working-directory: lan
+        run: cargo test --locked
+
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

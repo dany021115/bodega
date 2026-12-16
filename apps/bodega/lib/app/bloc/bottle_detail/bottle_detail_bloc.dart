@@ -49,6 +49,12 @@ class BottleDetailBloc extends Bloc<BottleDetailEvent, BottleDetailState> {
         (name) => _repository.setOptions(name, dlss: event.value),
       ),
     );
+    on<BottleDetailSetLanPlayEvent>(
+      (event, emit) => _change(
+        emit,
+        (name) => _repository.setOptions(name, lanPlay: event.value),
+      ),
+    );
     on<BottleDetailSetMetal4Event>(
       (event, emit) => _change(
         emit,

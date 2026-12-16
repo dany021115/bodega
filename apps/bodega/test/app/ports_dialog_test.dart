@@ -90,8 +90,8 @@ const _ports = BottlePorts(
     ),
   ],
   lan: [
+    LanAddress(name: 'feth7800', address: '10.78.42.2', room: true),
     LanAddress(name: 'en0', address: '192.168.1.20'),
-    LanAddress(name: 'feth4209', address: '10.147.17.5'),
   ],
 );
 
@@ -177,8 +177,10 @@ void main() {
     expect(find.text(en.portsLanTitle), findsOneWidget);
     expect(find.text('192.168.1.20'), findsOneWidget);
     expect(find.text('en0'), findsOneWidget);
-    expect(find.text('10.147.17.5'), findsOneWidget);
-    expect(find.text('feth4209'), findsOneWidget);
+    expect(find.text('10.78.42.2'), findsOneWidget);
+    // LN10: the room's address is named so, not by its interface.
+    expect(find.text(en.portsBodegaRoom), findsOneWidget);
+    expect(find.text('feth7800'), findsNothing);
   });
 
   testWidgets('AP10 a listening port opens in the browser and copies the '
@@ -211,9 +213,10 @@ void main() {
     await tester.pump();
     expect(browser.opened, ['http://127.0.0.1:51557/']);
 
-    await tester.tap(find.byTooltip(en.portsCopy('192.168.1.20:51557')));
+    // LN10: the room's address comes first, so a friend there gets it.
+    await tester.tap(find.byTooltip(en.portsCopy('10.78.42.2:51557')));
     await tester.pump();
-    expect(copied, ['192.168.1.20:51557']);
+    expect(copied, ['10.78.42.2:51557']);
     // The toast's stay, then its way out.
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));

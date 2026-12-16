@@ -2,7 +2,7 @@
 
 ## Why
 
-Some programs in a bottle open network ports the user needs. A program with a web interface may serve its page on a TCP port it picks at random, which the user has to open in a browser. Games played over the LAN or ZeroTier (a game, or its own dedicated server) listen on TCP and UDP ports that friends connect to. The system's own tools don't help: Wine's processes are children of launchd, `ps -E` shows no `WINEPREFIX` for them, and lsof truncates their names (`Player.ex`), so the user can't tell which sockets belong to the bottle.
+Some programs in a bottle open network ports the user needs. A program with a web interface may serve its page on a TCP port it picks at random, which the user has to open in a browser. Games played over the LAN or a Bodega room (a game, or its own dedicated server) listen on TCP and UDP ports that friends connect to. The system's own tools don't help: Wine's processes are children of launchd, `ps -E` shows no `WINEPREFIX` for them, and lsof truncates their names (`Player.ex`), so the user can't tell which sockets belong to the bottle.
 
 ## What
 
@@ -18,7 +18,7 @@ Some programs in a bottle open network ports the user needs. A program with a we
 
   On the Native engine most sockets end up under the wineserver: Mach9's Windows processes mostly don't keep the socket themselves. Seen on 2026-12-09 with a game launcher in a Mach9 bottle: the wineserver alone held its four loopback LISTEN ports and its connections, and `Launcher.exe` kept only three UDP 5353 sockets. lsof gives no way to tell which program a socket held only by the wineserver belongs to, so the dialog says so under the wineserver's heading.
 - **AP5** A process's sockets come in this order: TCP sockets in LISTEN, then UDP, then the other TCP sockets (connections). Within each group they are sorted by local port, then by remote address. Processes come in pid order. A process is named by its program's file name as it runs (`Player.exe`), or `wineserver`.
-- **AP6** The computer's LAN addresses are its IPv4 addresses that are neither loopback nor link-local (169.254.x.x), each with its interface: `en0`, or ZeroTier's `feth…`. They come from `NetworkInterface.list()`.
+- **AP6** The computer's LAN addresses are its IPv4 addresses that are neither loopback nor link-local (169.254.x.x), each with its interface: `en0`, or a Bodega room's `feth…`. They come from `NetworkInterface.list()`. The room's comes first (lan-play LN10).
 - **AP7** `bodega ports <bottle>` prints one line per socket, its fields separated by two spaces: `<process>  <pid>  <TCP|UDP>  <local>[ -> <remote>][  <state>]`, IPv6 addresses in brackets. With no sockets it prints `no ports open`.
 
 ### App
@@ -32,7 +32,7 @@ Some programs in a bottle open network ports the user needs. A program with a we
 - **AP10** A listening TCP row has two actions:
   - **Open in browser** opens `http://<host>:<port>/`. The host is 127.0.0.1 for a socket on any address (`[::1]` over IPv6), and the socket's own address otherwise, because a socket bound to one address does not answer on 127.0.0.1.
   - **Copy** copies `<address>:<port>`, IPv6 in brackets. For a socket on any address it copies the first LAN address (AP6), which is the one friends can reach, or 127.0.0.1 when there is none. Otherwise it copies the socket's own address.
-- **AP11** A header line gives the computer's LAN addresses with their interfaces, for the user to pass to friends. When there are none, it says so. It says "this computer", not "the Mac": the app also runs on Linux.
+- **AP11** A header line gives the computer's LAN addresses with their interfaces, for the user to pass to friends. The room's address shows "Bodega room" instead of its interface (lan-play LN10). When there are none, it says so. It says "this computer", not "the Mac": the app also runs on Linux.
 - **AP12** The list refreshes every 2 s while the dialog is open, and stops when the dialog closes. A refresh is skipped while the previous one is still running: on the Mac, listing a bottle's processes reads every open file of every Wine process. Once the library no longer has the app running, the dialog says so and stops refreshing.
 - **AP13** Protocols (TCP, UDP), addresses and TCP states (LISTEN…) are shown as the host names them, as lsof and netstat do: they are protocol terms, not copy, and are not translated. Everything else comes from the ARBs, under keys starting with `ports`.
 

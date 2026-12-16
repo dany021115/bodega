@@ -7,6 +7,7 @@ import 'package:bodega/app/presentation/catalog/catalog_detail_page.dart';
 import 'package:bodega/app/presentation/catalog/catalog_page.dart';
 import 'package:bodega/app/presentation/games/game_detail_page.dart';
 import 'package:bodega/app/presentation/games/games_page.dart';
+import 'package:bodega/app/presentation/lan/lan_page.dart';
 import 'package:bodega/app/presentation/library/library_page.dart';
 import 'package:bodega/app/presentation/setup/setup_page.dart';
 import 'package:bodega/app/presentation/switch/switch_page.dart';
@@ -45,6 +46,9 @@ enum AppRoute {
   bottles,
   bottleDetail,
   backends,
+
+  /// Play with friends: rooms for LAN games (LN9).
+  lan,
 }
 
 /// Without the host requirements or the runtime there is only `/setup`; with
@@ -139,6 +143,7 @@ GoRouter createRouter(SetupBloc setup) {
               child: BottleDetailPage(name: state.pathParameters['name']!),
             ),
           ),
+          _section(AppRoute.lan, const LanPage()),
           _section(AppRoute.backends, const BackendsPage()),
         ],
       ),

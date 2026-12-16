@@ -44,6 +44,7 @@ class RuntimeRepositoryImpl implements RuntimeRepository {
         switchGames: caps.switchGames,
         dxvkAsync: caps.dxvkAsync,
         nativeEngine: nativeEngineHere(),
+        lanPlay: caps.lanPlay,
       ),
     );
   });

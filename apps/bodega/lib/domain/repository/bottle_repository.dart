@@ -45,6 +45,7 @@ abstract class BottleRepository {
   Future<Either<AppError, Unit>> setOptions(
     String name, {
     bool? dlss,
+    bool? lanPlay,
     bool? metal4,
     bool? avx,
     bool? dxvkAsync,

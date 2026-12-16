@@ -67,6 +67,12 @@ On Linux, see [Install](#install), then follow the same steps from step 5.
   Downloads, and in the folders right inside it, for a file named `prod.keys`, without opening it,
   and offers its folder: nothing is copied until you click. Bodega launches the games with Ryubing, and also opens
   Switch games you made into Mac apps with nxnative.
+- **Play with friends.** LAN games with friends on other networks, on the Mac and on Linux: one
+  of you opens a room and sends its code, and up to 8 players join it, as if on one network.
+  Bodega installs a small helper once, after your system's own password prompt, to make the
+  room's network card. Turn on **LAN games in the room** in a bottle so the game's search for
+  matches reaches the room. The traffic is encrypted end to end; see
+  [What Bodega touches](docs/what-bodega-touches.md#your-network).
 - **Gamepads** through SDL2.
 - **Updates.** A release build looks for a new release once per start, or when you click **Check
   now** in Settings, and asks before installing it. On macOS, and with the Linux AppImage, it then
@@ -165,7 +171,8 @@ Rosetta engine, not in Mach9 bottles.
 
 ## Build from source
 
-You need Flutter 3.47 (Dart 3.13), and Xcode on a Mac.
+You need Flutter 3.47 (Dart 3.13), and Xcode on a Mac. The rooms' helper needs Rust 1.88 or
+later (`cd lan && cargo test`).
 
 ```
 git clone https://github.com/dany021115/bodega.git
@@ -193,6 +200,7 @@ releases.
 | [apps/bodega](apps/bodega) | The Flutter app, for macOS and Linux |
 | [packages/engine](packages/engine) | The engine (pure Dart) and the `bodega` CLI |
 | [wine](wine) | The recipe and patches that build Wine and its host libraries |
+| [lan](lan) | `bodega-lan`, the rooms' helper (Rust), and how to run the relay |
 | [packaging](packaging) | Packaging files for Linux (Debian, Arch, AppImage) and macOS |
 | [tool](tool) | Versioning and packaging scripts |
 | [.sdd](.sdd) | Specs, written before the code; finished ones are in `.sdd/archive/` |

@@ -74,6 +74,10 @@ typedef HostCapabilities = ({
   /// Retina modes that follow the display, `auto` among them, for bottles of
   /// either engine: the Mac only (ER7). Elsewhere high resolution is on/off.
   bool retina,
+
+  /// Rooms and the bottles' "LAN games in the room" switch (LN8): the Mac
+  /// and Linux both, through `bodega-lan`.
+  bool lanPlay,
 });
 
 /// What differs between hosts. The rest of the engine is shared.

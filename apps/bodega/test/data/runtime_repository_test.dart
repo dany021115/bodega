@@ -33,6 +33,7 @@ class _Host extends engine.MacPlatform {
       switchGames: switchGames,
       dxvkAsync: mac.dxvkAsync,
       retina: mac.retina,
+      lanPlay: mac.lanPlay,
     );
   }
 }

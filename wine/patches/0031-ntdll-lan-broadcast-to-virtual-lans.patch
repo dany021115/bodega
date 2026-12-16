@@ -1,0 +1,121 @@
+A LAN game's broadcasts also reach the virtual LAN Bodega names, so a friend
+on another network, in the same Bodega room, sees its matches.
+
+A LAN game looks for matches with UDP broadcasts to 255.255.255.255 from a
+socket bound to any address. macOS sends a limited broadcast only through the
+interface of its route, the Wi-Fi or Ethernet, never through ZeroTier's
+feth interface. Measured 2026-12-16 on macOS 27.0.1 (M2 Pro) with ZeroTier
+joined, 200 packets each, counting feth4992's Opkts with netstat -I:
+255.255.255.255 from a socket bound to any address, +0; to the ZeroTier
+subnet's broadcast address (10.232.108.255), +200. Wine already sends through
+one interface a socket bound to that interface's address (bind_to_interface
+in server/sock.c, IP_BOUND_IF), but not one bound to any address, which is
+what games do.
+
+When a send of an IPv4 datagram to 255.255.255.255 succeeds, and the socket
+is not bound to one interface, try_send now also sends the same payload, to
+the same port, to the broadcast address of each up, broadcast-capable
+interface named in BODEGA_LAN_IFACES (comma separated). Bodega sets it, for a
+bottle whose "LAN games in the room" switch is on, to the room's interface
+(feth7800 or the like, a feth pair like ZeroTier's, which the measurements
+below used).
+Without the variable nothing changes. A copy that fails is logged as a warning
+and ignored; the game's own send keeps its result.
+
+Checked 2026-12-16 on macOS 27.0.1 (M2 Pro), with ntdll.so built locally
+from this series and swapped into a copy of engine
+engine-wine-11.0-20261126T152916Z-release, in a temporary BODEGA_HOME. The
+test program is a console .exe that sends 1000 datagrams with plain winsock
+calls (socket, SO_BROADCAST, bind, WSASendTo), and Bodega's launch set the
+variable from the bottle's switch. feth4992's Opkts, before and after each
+run; ZeroTier's own traffic adds a few:
+  to 255.255.255.255, BODEGA_LAN_IFACES=feth4992          +1002
+  the same, without the variable                          +1
+  bound to the ZeroTier address (Wine's IP_BOUND_IF path) +1002, not +2002
+  unicast to 127.0.0.1, with the variable                 +1
+  BODEGA_LAN_IFACES=nosuch0                               +0
+  the engine's own ntdll.so, with the variable            +0
+All 1000 sends succeeded in every run. The new ntdll.so exports the same
+290 symbols and links the same libraries as the shipped one.
+
+Bodega's own: not sent upstream.
+
+--- a/dlls/ntdll/unix/socket.c	2026-12-16 12:00:00
++++ b/dlls/ntdll/unix/socket.c	2026-12-16 12:00:00
+@@ -1035,9 +1035,67 @@
+     async->icmp_over_dgram = is_icmp_over_dgram( fd );
+ 
+     return sock_recv( handle, event, apc, apc_user, io, fd, async, 1 );
++}
++
++
++/* Bodega: a limited broadcast also goes to the virtual LANs named in
++ * BODEGA_LAN_IFACES, a comma-separated list of interface names. macOS sends
++ * 255.255.255.255 only through the interface of its route, so a LAN game's
++ * search for matches never reaches a friend on ZeroTier. The copy goes to each
++ * named interface's own broadcast address, with the same port and payload. */
++static BOOL lan_iface_listed( const char *names, const char *name )
++{
++    size_t len = strlen( name );
++
++    while (*names)
++    {
++        const char *end = strchr( names, ',' );
++        size_t item = end ? end - names : strlen( names );
++
++        if (item == len && !strncmp( names, name, len )) return TRUE;
++        if (!end) break;
++        names = end + 1;
++    }
++    return FALSE;
+ }
++
++static void lan_broadcast_copies( int fd, const struct msghdr *hdr, int flags )
++{
++    const char *names = getenv( "BODEGA_LAN_IFACES" );
++    const struct sockaddr_in *dest = hdr->msg_name;
++    struct ifaddrs *ifaddrs, *ifa;
++
++    if (!names || !*names || !dest || hdr->msg_namelen < sizeof(*dest)
++        || dest->sin_family != AF_INET || dest->sin_addr.s_addr != htonl( INADDR_BROADCAST ))
++        return;
++#ifdef IP_BOUND_IF
++    {
++        unsigned int index = 0;
++        socklen_t len = sizeof(index);
+ 
++        /* Bound to one interface (bind_to_interface): it already goes there. */
++        if (!getsockopt( fd, IPPROTO_IP, IP_BOUND_IF, &index, &len ) && index) return;
++    }
++#endif
++    if (getifaddrs( &ifaddrs )) return;
++    for (ifa = ifaddrs; ifa; ifa = ifa->ifa_next)
++    {
++        struct sockaddr_in copy;
++        struct msghdr one = *hdr;
+ 
++        if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET || !ifa->ifa_broadaddr) continue;
++        if ((ifa->ifa_flags & (IFF_UP | IFF_BROADCAST)) != (IFF_UP | IFF_BROADCAST)) continue;
++        if (!lan_iface_listed( names, ifa->ifa_name )) continue;
++        copy = *dest;
++        copy.sin_addr = ((const struct sockaddr_in *)ifa->ifa_broadaddr)->sin_addr;
++        one.msg_name = &copy;
++        one.msg_namelen = sizeof(copy);
++        if (sendmsg( fd, &one, flags ) == -1)
++            WARN( "copy to %s: %s\n", ifa->ifa_name, strerror( errno ) );
++    }
++    freeifaddrs( ifaddrs );
++}
++
+ static NTSTATUS try_send( int fd, struct async_send_ioctl *async )
+ {
+     union unix_sockaddr unix_addr;
+@@ -1113,6 +1171,8 @@
+             return sock_errno_to_status( errno );
+         }
+     }
++
++    if (hdr.msg_name) lan_broadcast_copies( fd, &hdr, async->unix_flags );
+ 
+     async->sent_len += ret;
+ 

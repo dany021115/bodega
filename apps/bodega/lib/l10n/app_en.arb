@@ -4658,9 +4658,9 @@
   },
   "portsLanTitle": "This computer on the network",
   "@portsLanTitle": {
-    "description": "Header of the ports dialog, before this computer's network addresses (IPv4, with the interface name, such as en0 or ZeroTier's), which friends connect to. Not 'Mac': the app also runs on Linux."
+    "description": "Header of the ports dialog, before this computer's network addresses (IPv4, with the interface name, such as en0, or the room's), which friends connect to. Not 'Mac': the app also runs on Linux."
   },
-  "portsLanHint": "Friends on your network or on ZeroTier connect to one of these addresses, with the port.",
+  "portsLanHint": "Friends on your network, or in your room, connect to one of these addresses, with the port.",
   "@portsLanHint": {
     "description": "Under this computer's network addresses in the ports dialog: what the addresses are for."
   },
@@ -4747,5 +4747,197 @@
   "portsProcessNoneServer": "None of its own: Wine's server may keep its ports, below.",
   "@portsProcessNoneServer": {
     "description": "Under the app's own program in the ports dialog, in place of portsProcessNone, when the program holds no socket itself but Wine's server, listed below it, holds some."
+  },
+  "navLan": "Play with friends",
+  "@navLan": {
+    "description": "Sidebar item and title of the page where you open or join a room to play LAN games with friends on other networks."
+  },
+  "bottleLanPlay": "LAN games in the room",
+  "@bottleLanPlay": {
+    "description": "Title of the switch, in a bottle's Advanced settings, that lets the game's LAN matches reach the players of the room this computer is in (Play with friends)."
+  },
+  "bottleLanPlayInRoom": "Its LAN games reach your room's players. Open the room before the game.",
+  "@bottleLanPlayInRoom": {
+    "description": "Note under the LAN games switch while this computer is in a room."
+  },
+  "bottleLanPlayNoRoom": "Open a room in Play with friends first.",
+  "@bottleLanPlayNoRoom": {
+    "description": "Note under the LAN games switch while this computer is in no room; \"Play with friends\" is the page (navLan)."
+  },
+  "portsBodegaRoom": "Bodega room",
+  "@portsBodegaRoom": {
+    "description": "Name shown in the ports dialog beside this computer's address in the room, instead of its network interface's name."
+  },
+  "lanIntro": "Play LAN games with friends on other networks: Bodega joins your computers in a room, as if they were on one network.",
+  "@lanIntro": {
+    "description": "First paragraph of the Play with friends page."
+  },
+  "lanInstallTitle": "One-time setup",
+  "@lanInstallTitle": {
+    "description": "Title of the group that installs the helper rooms need."
+  },
+  "lanInstallBody": "To make the room's network, Bodega installs a small helper with administrator rights. Your computer asks for your password once; Bodega never sees it.",
+  "@lanInstallBody": {
+    "description": "Why the helper needs the password, above the Install button."
+  },
+  "lanInstall": "Install",
+  "@lanInstall": {
+    "description": "Button that installs the helper, after the system asks for the password."
+  },
+  "lanInstallFailed": "The helper wasn't installed.",
+  "@lanInstallFailed": {
+    "description": "Shown when the password prompt was cancelled or the copy failed."
+  },
+  "lanManualInstall": "This system has no password prompt for apps. Run this in a terminal, then check again:",
+  "@lanManualInstall": {
+    "description": "On Linux without pkexec, above the command the user runs to install the helper."
+  },
+  "lanCheckAgain": "Check again",
+  "@lanCheckAgain": {
+    "description": "Button that checks again whether the helper is installed."
+  },
+  "lanUninstall": "Uninstall the helper",
+  "@lanUninstall": {
+    "description": "Button that removes the installed helper, after the same password prompt."
+  },
+  "lanYourName": "Your name",
+  "@lanYourName": {
+    "description": "Field with the name the other players see; it is remembered."
+  },
+  "lanOpenTitle": "Open a room",
+  "@lanOpenTitle": {
+    "description": "Title of the group that opens a room."
+  },
+  "lanOpenNote": "You get a code to send your friends.",
+  "@lanOpenNote": {
+    "description": "Note under \"Open a room\"."
+  },
+  "lanOpen": "Open",
+  "@lanOpen": {
+    "description": "Button that opens a room."
+  },
+  "lanJoinTitle": "Join a room",
+  "@lanJoinTitle": {
+    "description": "Title of the group that joins a friend's room."
+  },
+  "lanCode": "Room code",
+  "@lanCode": {
+    "description": "Label of the room code: the field where you paste it, and the row that shows it."
+  },
+  "lanJoin": "Join",
+  "@lanJoin": {
+    "description": "Button that joins the room of the code typed."
+  },
+  "lanOpening": "Opening the room…",
+  "@lanOpening": {
+    "description": "Shown while the room opens."
+  },
+  "lanJoining": "Joining the room…",
+  "@lanJoining": {
+    "description": "Shown while joining a room."
+  },
+  "lanCodeNote": "Send it to your friends: anyone with it can join.",
+  "@lanCodeNote": {
+    "description": "Note under the room code, shown to whoever opened the room."
+  },
+  "lanCopyCode": "Copy code",
+  "@lanCopyCode": {
+    "description": "Button that copies the room code."
+  },
+  "lanAddress": "Your address in the room: {address}",
+  "@lanAddress": {
+    "description": "This computer's address in the room, which games that ask for one take.",
+    "placeholders": {
+      "address": {
+        "type": "String",
+        "example": "10.78.42.2"
+      }
+    }
+  },
+  "lanPlayers": "Players",
+  "@lanPlayers": {
+    "description": "Title of the list of the room's players."
+  },
+  "lanPathHost": "Opened the room",
+  "@lanPathHost": {
+    "description": "Under the player who opened the room."
+  },
+  "lanPathDirect": "Connected directly",
+  "@lanPathDirect": {
+    "description": "Under a player whose traffic goes straight between computers."
+  },
+  "lanPathRelay": "Through the relay",
+  "@lanPathRelay": {
+    "description": "Under a player whose traffic goes through the relay server, which is slower."
+  },
+  "lanPathUnknown": "Connecting…",
+  "@lanPathUnknown": {
+    "description": "Under a player whose connection is still being set up."
+  },
+  "lanLeave": "Leave",
+  "@lanLeave": {
+    "description": "Button that leaves the room."
+  },
+  "lanCloseTitle": "Close the room?",
+  "@lanCloseTitle": {
+    "description": "Title of the question asked before whoever opened the room leaves it."
+  },
+  "lanCloseMessage": "You opened it, so it ends for everyone in it.",
+  "@lanCloseMessage": {
+    "description": "Message of that question."
+  },
+  "lanClose": "Close room",
+  "@lanClose": {
+    "description": "Button that confirms closing the room."
+  },
+  "lanErrorWrongCode": "That code doesn't open this room. Ask for it again.",
+  "@lanErrorWrongCode": {
+    "description": "Error: the room exists but the code's secret is wrong, as when the room was opened again."
+  },
+  "lanErrorFull": "The room is full: it takes 8 players.",
+  "@lanErrorFull": {
+    "description": "Error: the room has 8 players."
+  },
+  "lanErrorClosed": "The room was closed.",
+  "@lanErrorClosed": {
+    "description": "Error or notice: whoever opened the room closed it."
+  },
+  "lanErrorRelay": "The relay can't be reached. Check your internet connection.",
+  "@lanErrorRelay": {
+    "description": "Error: the relay server did not answer when opening a room."
+  },
+  "lanErrorOverlap": "The room's network is the same as one of yours. Ask whoever opened it to open it again.",
+  "@lanErrorOverlap": {
+    "description": "Error: the room's subnet overlaps a network of this computer."
+  },
+  "lanErrorConnect": "The room can't be reached. Check the code and your connection.",
+  "@lanErrorConnect": {
+    "description": "Error: joining timed out."
+  },
+  "lanErrorLost": "The connection to the room was lost.",
+  "@lanErrorLost": {
+    "description": "Error: an open connection to the room ended unexpectedly."
+  },
+  "lanErrorBusy": "This computer is already in a room.",
+  "@lanErrorBusy": {
+    "description": "Error: another room is open on this computer."
+  },
+  "lanErrorBadCode": "That isn't a room code.",
+  "@lanErrorBadCode": {
+    "description": "Error: the text typed is not a room code."
+  },
+  "lanErrorNotInstalled": "The helper isn't installed, or an update changed it. Install it again.",
+  "@lanErrorNotInstalled": {
+    "description": "Error: the helper is missing or outdated."
+  },
+  "lanErrorOther": "The room stopped: {detail}",
+  "@lanErrorOther": {
+    "description": "Error with the helper's own text, for problems without a message of their own.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "iface: Operation not permitted"
+      }
+    }
   }
 }

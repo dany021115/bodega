@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:engine/engine.dart';
@@ -48,6 +49,66 @@ void main() {
       expect(settings.dxvkAsync, isFalse);
       expect(settings.windows, 'win10');
       expect(settings.env, isEmpty);
+    });
+
+    test('LN8 lanPlay: off without the key, saved only when on', () async {
+      await createBottle(home, 'b');
+      final file = File('$home/bottles/b/settings.json');
+      expect(bottleSettings(home, 'b').lanPlay, isFalse);
+
+      setBottleOptions(home, 'b', lanPlay: true);
+      expect(bottleSettings(home, 'b').lanPlay, isTrue);
+      expect(file.readAsStringSync(), contains('"lanPlay": true'));
+
+      setBottleOptions(home, 'b', lanPlay: false);
+      expect(bottleSettings(home, 'b').lanPlay, isFalse);
+      expect(file.readAsStringSync(), isNot(contains('lanPlay')));
+    });
+
+    test('LN7 a launch: the variable and its log line only when on', () async {
+      await createBottle(home, 'b');
+      await program('b');
+      addApp(home, 'b', 'A', 'P/a.exe');
+      String lastLog() {
+        final logs = [
+          for (final file in Directory('$home/bottles/b/logs').listSync())
+            if (file.path.endsWith('.log')) file,
+        ]..sort((a, b) => a.path.compareTo(b.path));
+        return File(logs.last.path).readAsStringSync();
+      }
+
+      await exitOf(await openApp(home, 'b'));
+      expect(lastEnv('b'), isNot(contains('BODEGA_LAN_IFACES')));
+      expect(lastLog(), isNot(contains('LAN play')));
+
+      // Only Bodega's own engine on the Mac carries patch 0031.
+      final patched = hostPlatform is MacPlatform;
+      setBottleOptions(home, 'b', lanPlay: true);
+      await exitOf(await openApp(home, 'b'));
+      expect(lastEnv('b'), isNot(contains('BODEGA_LAN_IFACES')));
+      expect(lastLog().contains('# LAN play: no room'), patched);
+
+      // A room on one of this machine's interfaces, as the helper records it.
+      final device = (await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+      )).first;
+      Directory('$home/lan').createSync();
+      File('$home/lan/room.json').writeAsStringSync(
+        jsonEncode({
+          'iface': device.name,
+          'address': device.addresses.first.address,
+        }),
+      );
+      await exitOf(await openApp(home, 'b'));
+      expect(lastEnv('b')['BODEGA_LAN_IFACES'], patched ? device.name : null);
+      expect(lastLog().contains('# LAN play: ${device.name}'), patched);
+
+      // Left by a crash: its address is gone, so there is no room.
+      File('$home/lan/room.json').writeAsStringSync(
+        jsonEncode({'iface': device.name, 'address': '10.78.0.9'}),
+      );
+      await exitOf(await openApp(home, 'b'));
+      expect(lastEnv('b'), isNot(contains('BODEGA_LAN_IFACES')));
     });
 
     test('an unknown Windows version in the file is an error', () async {
@@ -152,6 +213,12 @@ void main() {
         expect(const LinuxPlatform().capabilities.dxvkAsync, isFalse);
       },
     );
+
+    // LN3: only the Mac's engine carries patch 0031.
+    test('LN8 rooms are a capability of the Mac and of Linux', () {
+      expect(const MacPlatform().capabilities.lanPlay, isTrue);
+      expect(const LinuxPlatform().capabilities.lanPlay, isTrue);
+    });
 
     test('a launcher keeps its arguments', () async {
       await createBottle(home, 'b');

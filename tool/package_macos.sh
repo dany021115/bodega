@@ -118,6 +118,8 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 dart compile exe packages/engine/bin/bodega.dart -o "$tmp/bodega-cli"
+# LN12: the rooms' helper, installed set-user-ID root by the app on demand.
+(cd lan && cargo build --release --locked --target aarch64-apple-darwin)
 
 # Seeds a throwaway data directory with the CLI itself; BODEGA_BUNDLE points nowhere so nothing is registered.
 seed="$tmp/seed"
@@ -150,6 +152,9 @@ done
 
 cp "$tmp/bodega-cli" "$out_app/Contents/MacOS/bodega-cli"
 chmod 755 "$out_app/Contents/MacOS/bodega-cli"
+cp lan/target/aarch64-apple-darwin/release/bodega-lan "$out_app/Contents/MacOS/bodega-lan"
+chmod 755 "$out_app/Contents/MacOS/bodega-lan"
+tool/lan_licenses.py aarch64-apple-darwin > "$out_app/Contents/Resources/bodega-lan-licenses.txt"
 
 # Ad hoc signature. Developer ID and notarization are out of scope: the first launch needs
 # right click, Open (see README.txt).

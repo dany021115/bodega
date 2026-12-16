@@ -510,6 +510,11 @@ typedef BottleSettings = ({
   bool highRes,
   bool dlss,
 
+  /// The bottle's LAN broadcasts also reach the open room: a Rosetta bottle
+  /// through `BODEGA_LAN_IFACES`, the others through the helper's capture
+  /// (LN7); off by default.
+  bool lanPlay,
+
   /// D3DMetal's Metal 4 path for a Rosetta bottle's `d3dmetal` launches:
   /// `D3DM_MTL4=1`, or `0` when off, since D3DMetal 4 takes Metal 4 when the
   /// variable is unset; off by default (ER8).
@@ -590,6 +595,7 @@ BottleSettings get _defaults => (
   gamepads: 0,
   highRes: false,
   dlss: false,
+  lanPlay: false,
   metal4: false,
   avx: true,
   dxvkAsync: false,
@@ -615,6 +621,7 @@ BottleSettings _with(
   int? gamepads,
   bool? highRes,
   bool? dlss,
+  bool? lanPlay,
   bool? metal4,
   bool? avx,
   bool? dxvkAsync,
@@ -636,6 +643,7 @@ BottleSettings _with(
   gamepads: gamepads ?? settings.gamepads,
   highRes: highRes ?? settings.highRes,
   dlss: dlss ?? settings.dlss,
+  lanPlay: lanPlay ?? settings.lanPlay,
   metal4: metal4 ?? settings.metal4,
   avx: avx ?? settings.avx,
   dxvkAsync: dxvkAsync ?? settings.dxvkAsync,
@@ -684,6 +692,7 @@ BottleSettings _settings(String dir) {
       gamepads: (json['gamepads'] ?? 0) as int,
       highRes: (json['highRes'] ?? false) as bool,
       dlss: (json['dlss'] ?? false) as bool,
+      lanPlay: (json['lanPlay'] ?? false) as bool,
       metal4: (json['metal4'] ?? false) as bool,
       avx: (json['avx'] ?? true) as bool,
       dxvkAsync: (json['dxvkAsync'] ?? false) as bool,
@@ -766,6 +775,7 @@ void _saveSettings(String dir, BottleSettings settings) {
     if (settings.runtime != RuntimeKind.mach9 && settings.retina != 'off')
       'highRes': true,
     if (settings.dlss) 'dlss': true,
+    if (settings.lanPlay) 'lanPlay': true,
     if (settings.metal4) 'metal4': true,
     if (!settings.avx) 'avx': false,
     if (settings.dxvkAsync) 'dxvkAsync': true,
@@ -834,12 +844,14 @@ Future<bool> setSync(String home, String name, String sync) async {
   return true;
 }
 
-/// DLSS, AVX, DXVK's async compiling, GPU, GameMode and the bottle's own
-/// variables (M8): they apply from the next launch, so nothing is stopped.
+/// DLSS, LAN play, AVX, DXVK's async compiling, GPU, GameMode and the
+/// bottle's own variables (M8, LN2): they apply from the next launch, so
+/// nothing is stopped.
 void setBottleOptions(
   String home,
   String name, {
   bool? dlss,
+  bool? lanPlay,
   bool? metal4,
   bool? avx,
   bool? dxvkAsync,
@@ -854,6 +866,7 @@ void setBottleOptions(
     _with(
       _settings(dir),
       dlss: dlss,
+      lanPlay: lanPlay,
       metal4: metal4,
       avx: avx,
       dxvkAsync: dxvkAsync,

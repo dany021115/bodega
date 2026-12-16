@@ -54,8 +54,9 @@ typedef NetSocket = ({
 /// A process of a bottle and the sockets listed under it (AP4, AP5).
 typedef ProcessPorts = ({int pid, String name, List<NetSocket> sockets});
 
-/// One of this computer's addresses on the network, and its interface (AP6).
-typedef LanAddress = ({String name, String address});
+/// One of this computer's addresses on the network, its interface, and
+/// whether it is the address of the room this computer is in (AP6, LN10).
+typedef LanAddress = ({String name, String address, bool room});
 
 /// Every process of [bottle] with the sockets listed under it, in pid order
 /// (AP1, AP4, AP5).
@@ -352,23 +353,50 @@ Map<int, List<NetSocket>> procSockets(
   };
 }
 
-/// This computer's addresses on the network (AP6).
-Future<List<LanAddress>> lanAddresses() async => lanAddressesOf([
-  for (final device in await NetworkInterface.list(
-    type: InternetAddressType.IPv4,
-  ))
-    for (final address in device.addresses)
-      (name: device.name, address: address),
-]);
+/// This computer's addresses on the network (AP6), the room's first (LN10).
+Future<List<LanAddress>> lanAddresses(String home) async {
+  final room = await lanRoomOf(home);
+  return lanAddressesOf([
+    for (final device in await NetworkInterface.list(
+      type: InternetAddressType.IPv4,
+    ))
+      for (final address in device.addresses)
+        (name: device.name, address: address),
+  ], roomIface: room?.iface);
+}
 
 /// Of [found], the IPv4 addresses that are neither loopback nor link-local
-/// (AP6), which another machine on the network can reach.
+/// (AP6), which another machine on the network can reach, in the order found
+/// but for the address on [roomIface], which comes first (LN10).
 List<LanAddress> lanAddressesOf(
-  Iterable<({String name, InternetAddress address})> found,
-) => [
-  for (final (:name, :address) in found)
-    if (address.type == InternetAddressType.IPv4 &&
-        !address.isLoopback &&
-        !address.isLinkLocal)
-      (name: name, address: address.address),
-];
+  Iterable<({String name, InternetAddress address})> found, {
+  String? roomIface,
+}) {
+  final all = [
+    for (final (:name, :address) in found)
+      if (address.type == InternetAddressType.IPv4 &&
+          !address.isLoopback &&
+          !address.isLinkLocal)
+        (name: name, address: address.address, room: name == roomIface),
+  ];
+  return [...all.where((lan) => lan.room), ...all.where((lan) => !lan.room)];
+}
+
+/// The variable a launch gets for LAN play (LN7), and the launch log's line
+/// about it. Only for a bottle with [lanPlay] on whose Wine carries patch
+/// 0031 ([patched]: Bodega's own engine on the Mac): with [room] open, its
+/// interface; without, only the line. Neither otherwise: the helper's capture
+/// covers the rest.
+({Map<String, String> env, String? note}) lanEnv({
+  required bool lanPlay,
+  required bool patched,
+  required ({String iface, String address})? room,
+}) {
+  if (!lanPlay || !patched) return (env: const {}, note: null);
+  return room == null
+      ? (env: const {}, note: 'LAN play: no room')
+      : (
+          env: {'BODEGA_LAN_IFACES': room.iface},
+          note: 'LAN play: ${room.iface}',
+        );
+}
