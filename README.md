@@ -1,5 +1,7 @@
 # Bodega
 
+Website: https://dany021115.github.io/bodega/
+
 Bodega lets you play Windows games on a Mac with Apple silicon (M1 or later) or on an x86_64 Linux
 PC, and Nintendo Switch games on the Mac through an emulator you install. It is free and open
 source.
