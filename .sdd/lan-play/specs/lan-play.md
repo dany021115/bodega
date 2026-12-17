@@ -278,6 +278,62 @@ Scenarios:
 - (agent) Argument parsing.
 - (agent) `open` and `join` fail with "install the helper first" when it isn't installed.
 
+## LN13 The addresses a game names
+
+Found on 2026-12-16 with Blur: a Linux host with Mullvad, the Mac joining. The match showed up,
+but joining said it couldn't connect to the host. The host's answer to the search names the
+addresses to connect to, at most three: `192.168.1.101` (its Wi-Fi), `172.18.0.1` (a bridge) and
+`10.131.48.216` (Mullvad). The room's came fourth and was left out, and the Mac reaches none of
+the three. With only Wi-Fi and the room on the host, the join worked. Many LAN games name their
+addresses like this.
+
+- **Each player announces its private addresses.**
+  - Its IPv4 addresses in 10/8, 172.16/12, 192.168/16 and 100.64/10, except the room's
+    interface's and the rooms' 10.78/16, at most 8.
+  - Read when the room is opened or joined: a VPN switched on later needs the room reopened.
+  - A member sends them in its hello. The players' list carries each player's (`aliases`).
+  - A helper older than 0.2 announces none.
+- **Each helper routes the other players' aliases into the room.**
+  - It skips its own addresses, and any address two players announce.
+  - The child asks the parent for a host route through that player's room address.
+  - The parent adds it only if all of these hold:
+    - the address is private;
+    - it routes through another address in this player's room;
+    - it isn't one of this computer's addresses;
+    - this computer otherwise reaches it only by a default route (`route -n get` on the Mac,
+      `ip route show table all match` on Linux): the system's own, or a VPN's halves. So never
+      its own networks, its router, or anything a VPN or a bridge routes specially;
+    - it routes fewer than 64 already.
+  - The commands: `route -n add -host <alias> <player>` on the Mac, `ip route replace
+    <alias>/32 via <player> dev <iface>` on Linux.
+  - The parent removes, when asked, only the routes it added. The kernel drops all of them with
+    the interface.
+- **Into the room**, a UDP datagram to an alias from a port the bottles hold (the LN7 set)
+  goes to that player's room address. The helper records the flow: both ports and the player.
+- **Anything else to an alias is dropped.** No other program's traffic reaches a player through
+  an alias.
+- **From the room**, a UDP datagram from that player's room address on a recorded flow reaches
+  this computer from the alias. The checksums are recomputed both ways.
+- So the game talks to the address it was told, and the other computer sees ordinary room
+  traffic.
+- Limits:
+  - UDP only. TCP to an alias is dropped;
+  - a member who announces another program's address, such as a VPN's DNS server, can stop this
+    computer's traffic to it while the room is open, never read it. Rooms are for people you
+    trust;
+  - the players learn each other's private addresses, which these games send anyway.
+
+Scenarios:
+
+- (agent) Unit tests:
+  - which addresses count as private;
+  - which aliases a helper routes;
+  - the translation out and back, with the checksums;
+  - only the bottles' UDP reaches an alias;
+  - the parent's checks, with the route answers of both systems.
+- (agent) Room test: the players' list carries each player's private addresses.
+- (user) Blur, with Mullvad on the Linux host and a VPN on the Mac: joining works both ways.
+
 ## LN12 Repo
 
 - `lan/`: the Rust crate `bodega-lan`, GPL-3.0-or-later, with `Cargo.lock`. Each dependency's

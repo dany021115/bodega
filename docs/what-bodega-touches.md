@@ -49,8 +49,9 @@ and only while a room is open:
   on Linux, owned by root with the set-user-ID bit, and Play with friends removes it. It starts as
   root only to create the room's network interface (a `feth` pair on the Mac, a `bodegaN` TAP
   device on Linux) and, for the bottles whose **LAN games in the room** is on, to watch for their
-  broadcasts to 255.255.255.255; then it drops to your user. When the room ends it removes the
-  interface.
+  broadcasts to 255.255.255.255; then the room runs as your user. A root part stays only to add
+  routes to the room's interface: 255.255.255.255 when a VPN is your default route, and the other
+  players' addresses below. When the room ends it removes the interface, and its routes with it.
 - **Who it talks to.** The relay, today n0's public one (`use1-1.relay.n0.iroh.link`) until
   Bodega's own exists, or the one named in `<data folder>/lan/relay`; and the room's players. The
   traffic is QUIC, encrypted end to end: the relay sees addresses and encrypted bytes only. No
@@ -58,6 +59,12 @@ and only while a room is open:
 - **What goes to the room.** Whatever your computer sends on the room's interface: the games that
   use it. From bottles with **LAN games in the room** on, also their broadcasts to
   255.255.255.255, copied into the room; the original still goes to your own network.
+- **Your private addresses.** Some games tell the others to reach them at their computer's own
+  addresses instead of the room's. So the helper tells the room's players your private IPv4
+  addresses (your network's, a VPN's), as those games do, and routes theirs into the room. Only
+  addresses your computer otherwise reaches by its default route: never your own network's, your
+  router's, or one a VPN routes specially. Only those bottles' UDP goes to them, to the player who
+  named them; anything else sent to them is dropped until the room ends.
 
 ## Folders
 

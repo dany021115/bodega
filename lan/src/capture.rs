@@ -91,10 +91,17 @@ pub fn rewrite(frame: &[u8], mac: [u8; 6], address: Ipv4Addr) -> Option<Vec<u8>>
     out.extend_from_slice(ip);
     let ip = &mut out[ETHERNET..];
     ip[12..16].copy_from_slice(&address.octets());
+    fix_checksums(ip, ihl);
+    Some(out)
+}
+
+/// Recomputes the IPv4 header's and the UDP datagram's checksums of [ip],
+/// a whole UDP packet with a header of [ihl] bytes, after an address changed.
+pub fn fix_checksums(ip: &mut [u8], ihl: usize) {
     ip[10..12].copy_from_slice(&[0, 0]);
     let sum = checksum(&[&ip[..ihl]]);
     ip[10..12].copy_from_slice(&sum.to_be_bytes());
-    // A zero UDP checksum means none; otherwise it covers the new source.
+    // A zero UDP checksum means none; otherwise it covers the addresses.
     if ip[ihl + 6..ihl + 8] != [0, 0] {
         ip[ihl + 6..ihl + 8].copy_from_slice(&[0, 0]);
         let udp_len = (ip.len() - ihl) as u16;
@@ -105,12 +112,11 @@ pub fn rewrite(frame: &[u8], mac: [u8; 6], address: Ipv4Addr) -> Option<Vec<u8>>
         };
         ip[ihl + 6..ihl + 8].copy_from_slice(&sum.to_be_bytes());
     }
-    Some(out)
 }
 
 /// The IPv4 packet in an Ethernet frame, trimmed to its total length, with
 /// its header length.
-fn ipv4(frame: &[u8]) -> Option<(&[u8], usize)> {
+pub fn ipv4(frame: &[u8]) -> Option<(&[u8], usize)> {
     if frame.len() < ETHERNET + 20 || frame[12..14] != [0x08, 0x00] {
         return None;
     }

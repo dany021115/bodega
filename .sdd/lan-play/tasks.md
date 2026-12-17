@@ -117,6 +117,18 @@ Each task below says what it reworks.
     interface and the helper captured on `wlan0` without routing broadcasts to the room. Helper
     0.1.3 asks the kernel (`ip -4 route get 255.255.255.255`), sees `wg0-mullvad` (no
     `IFF_BROADCAST`), skips the capture and routes 255.255.255.255 to the room's interface.
+- [x] T19 The room never got the bottles' ports (LN7), found with Blur on 2026-12-16:
+  - the app made the `Isolate.run` closure in the repository, so it also held the open room's
+    `Process`;
+  - every 2 s the message failed ("object is unsendable") and the engine stayed quiet, so the
+    helper held back every limited broadcast;
+  - `lanPortsInBackground` is now top-level in the engine;
+  - checked: the search reached the Linux member.
+- [x] T20 The addresses a game names (LN13), found the same night: Blur's host named its Wi-Fi's,
+  a bridge's and Mullvad's addresses, not the room's.
+  - `alias.rs`, the parent's checked routes, and helper 0.2.0.
+  - Checked: `cargo test`, and clippy for both targets.
+  - The routes need root: the user checks a join with the VPNs on.
 - [ ] T16 USER: a real match with friends from the debug app, on Rosetta, Mach9 and Linux. Then
   approve the commit, push and PR.
 - [ ] T17 After the merge, with the user's go: the release notes, `release-macos` with

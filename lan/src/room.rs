@@ -29,6 +29,7 @@ use tokio::{
 };
 
 use crate::{
+    alias,
     cmd::{Event, Player, clean_name},
     iface::Iface,
     subnet::{self, PREFIX},
@@ -75,6 +76,9 @@ impl Code {
 struct Hello {
     secret: [u8; 16],
     name: String,
+    /// LN13; none from a helper older than 0.2.
+    #[serde(default)]
+    aliases: Vec<Ipv4Addr>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -111,6 +115,8 @@ pub struct Ctx<I> {
     pub captured: mpsc::Receiver<Vec<u8>>,
     /// Turns true when Bodega asks to leave.
     pub leave: watch::Receiver<bool>,
+    /// This computer's private addresses, announced to the room (LN13).
+    pub aliases: Vec<Ipv4Addr>,
 }
 
 async fn write_message<T: Serialize>(stream: &mut SendStream, message: &T) -> Result<()> {
@@ -167,6 +173,7 @@ fn close_code(reason: &ConnectionError) -> Option<u32> {
 
 struct Member {
     name: String,
+    aliases: Vec<Ipv4Addr>,
     host: u8,
     conn: Connection,
     ctl: Arc<tokio::sync::Mutex<SendStream>>,
@@ -185,6 +192,7 @@ struct Hub<I> {
     secret: [u8; 16],
     subnet: u8,
     name: String,
+    aliases: Vec<Ipv4Addr>,
     max_players: usize,
     dropped: AtomicU64,
     state: Mutex<HubState>,
@@ -198,12 +206,14 @@ impl<I: Iface> Hub<I> {
             name: self.name.clone(),
             address: subnet::address(self.subnet, 1).to_string(),
             path: "host".into(),
+            aliases: self.aliases.clone(),
         };
         std::iter::once(creator)
             .chain(members.into_iter().map(|m| Player {
                 name: m.name.clone(),
                 address: subnet::address(self.subnet, m.host).to_string(),
                 path: m.path.clone(),
+                aliases: m.aliases.clone(),
             }))
             .collect()
     }
@@ -272,6 +282,7 @@ impl<I: Iface> Hub<I> {
                 state.next += 1;
                 let member = Member {
                     name: clean_name(&hello.name),
+                    aliases: alias::clean(&hello.aliases),
                     host,
                     conn: conn.clone(),
                     ctl: ctl.clone(),
@@ -345,6 +356,7 @@ pub async fn host<I: Iface>(
         secret,
         subnet,
         name: clean_name(name),
+        aliases: alias::clean(&ctx.aliases),
         max_players,
         dropped: AtomicU64::new(0),
         state: Mutex::new(HubState {
@@ -449,6 +461,7 @@ pub async fn join<I: Iface>(
             &Hello {
                 secret: code.secret,
                 name: clean_name(name),
+                aliases: ctx.aliases.clone(),
             },
         )
         .await?;
@@ -580,6 +593,7 @@ mod tests {
             events,
             captured: captured_rx,
             leave: leave_rx,
+            aliases: vec![],
         };
         (ctx, os, rx, leave, captured)
     }
@@ -617,8 +631,13 @@ mod tests {
     }
 
     async fn join_with(code: &str, name: &str) -> Side {
+        join_announcing(code, name, vec![]).await
+    }
+
+    async fn join_announcing(code: &str, name: &str, aliases: Vec<Ipv4Addr>) -> Side {
         let (ep, _) = local_endpoint().await;
-        let (ctx, os, events, leave, captured) = ctx();
+        let (mut ctx, os, events, leave, captured) = ctx();
+        ctx.aliases = aliases;
         let (code, name) = (code.to_string(), name.to_string());
         let task = tokio::spawn(async move { join(ep, &code, &name, ctx, |_| false).await });
         Side {
@@ -674,6 +693,19 @@ mod tests {
     const ALL: [u8; 6] = [0xff; 6];
     const MAC_A: [u8; 6] = [2, 0, 0, 0, 0, 0xa];
     const MAC_B: [u8; 6] = [2, 0, 0, 0, 0, 0xb];
+
+    // LN13: a player's private addresses reach the others in the list, kept
+    // private.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_players_list_carries_their_private_addresses() {
+        let (mut h, code) = open(MAX_PLAYERS).await;
+        let wifi = Ipv4Addr::new(192, 168, 1, 101);
+        let mut a = join_announcing(&code, "Ana", vec![wifi, Ipv4Addr::new(8, 8, 8, 8)]).await;
+        let list = players(&mut h, 2).await;
+        assert!(list[0].aliases.is_empty());
+        assert_eq!(list[1].aliases, [wifi]);
+        assert_eq!(players(&mut a, 2).await[1].aliases, [wifi]);
+    }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_room_lists_its_players_and_switches_their_frames() {

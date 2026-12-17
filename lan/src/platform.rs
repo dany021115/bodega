@@ -1,6 +1,6 @@
 //! The room's interface on each system (LN3), and what needs root around it.
 
-use std::{ffi::CString, fs::File, io, process::Command};
+use std::{ffi::CString, fs::File, io, net::Ipv4Addr, process::Command};
 
 use tun_rs::{DeviceBuilder, Layer, SyncDevice};
 
@@ -160,6 +160,44 @@ mod sys {
                 .map(|i| i.trim().to_string())
         })
     }
+
+    /// Routes [alias] to the room's player at [via] (LN13); [again] when
+    /// it routes it already.
+    pub fn route_alias(alias: Ipv4Addr, via: Ipv4Addr, _iface: &str, again: bool) {
+        let (alias, via) = (alias.to_string(), via.to_string());
+        if again {
+            let _ = Command::new("route")
+                .args(["-n", "delete", "-host", &alias])
+                .output();
+        }
+        let _ = Command::new("route")
+            .args(["-n", "add", "-host", &alias, &via])
+            .output();
+    }
+
+    pub fn unroute_alias(alias: Ipv4Addr, _iface: &str) {
+        let _ = Command::new("route")
+            .args(["-n", "delete", "-host", &alias.to_string()])
+            .output();
+    }
+
+    /// Whether this computer reaches [a] only by a default route: its own,
+    /// or a VPN's halves (LN13).
+    pub fn routed_by_default(a: Ipv4Addr) -> bool {
+        Command::new("route")
+            .args(["-n", "get", &a.to_string()])
+            .output()
+            .is_ok_and(|out| default_only(&String::from_utf8_lossy(&out.stdout)))
+    }
+
+    /// `route -n get`'s answer names a default route: its mask is `default`
+    /// or a VPN's `128.0.0.0`. A host route, or a network's, is not.
+    pub fn default_only(route_get: &str) -> bool {
+        route_get
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("mask:"))
+            .is_some_and(|mask| matches!(mask.trim(), "default" | "128.0.0.0"))
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -229,6 +267,47 @@ mod sys {
         })
     }
 
+    /// Routes [alias] to the room's player at [via] (LN13).
+    pub fn route_alias(alias: Ipv4Addr, via: Ipv4Addr, iface: &str, _again: bool) {
+        let _ = Command::new("ip")
+            .args(["route", "replace", &format!("{alias}/32")])
+            .args(["via", &via.to_string(), "dev", iface])
+            .output();
+    }
+
+    pub fn unroute_alias(alias: Ipv4Addr, iface: &str) {
+        let _ = Command::new("ip")
+            .args(["route", "del", &format!("{alias}/32"), "dev", iface])
+            .output();
+    }
+
+    /// Whether this computer reaches [a] only by a default route, in any
+    /// table: its own, a VPN's own table's, or a VPN's halves (LN13).
+    pub fn routed_by_default(a: Ipv4Addr) -> bool {
+        Command::new("ip")
+            .args([
+                "-4",
+                "route",
+                "show",
+                "table",
+                "all",
+                "match",
+                &a.to_string(),
+            ])
+            .args(["type", "unicast"])
+            .output()
+            .is_ok_and(|out| {
+                out.status.success() && default_only(&String::from_utf8_lossy(&out.stdout))
+            })
+    }
+
+    /// Every route `ip route show match` lists is a default one.
+    pub fn default_only(show: &str) -> bool {
+        show.lines()
+            .filter_map(|l| l.split_whitespace().next())
+            .all(|to| matches!(to, "default" | "0.0.0.0/1" | "128.0.0.0/1"))
+    }
+
     /// The interface named after `dev` in `ip route get`'s output.
     fn dev_of_route_get(output: &str) -> Option<String> {
         let mut words = output.split_whitespace();
@@ -238,6 +317,25 @@ mod sys {
             }
         }
         None
+    }
+
+    #[test]
+    fn only_default_routes_leave_an_alias_free() {
+        // Mullvad: its own table's default, and the main one's.
+        let mullvad = "default via 192.168.1.1 dev wlan0 proto dhcp metric 600\n\
+                       default dev wg0-mullvad table 1836018789 proto static\n";
+        assert!(default_only(mullvad));
+        assert!(default_only("0.0.0.0/1 via 10.8.0.1 dev tun0\n"));
+        // Its own network, a bridge's, a host route: never taken.
+        let lan = "default via 192.168.1.1 dev wlan0\n\
+                   192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.101\n";
+        assert!(!default_only(lan));
+        assert!(!default_only(
+            "172.18.0.0/16 dev kiri1 proto kernel scope link\n"
+        ));
+        assert!(!default_only(
+            "10.64.0.1 dev wg0-mullvad table 1836018789\n"
+        ));
     }
 
     #[test]
@@ -251,7 +349,10 @@ mod sys {
     }
 }
 
-pub use sys::{create, default_interface, remove_leftovers, route_broadcasts};
+pub use sys::{
+    create, default_interface, remove_leftovers, route_alias, route_broadcasts, routed_by_default,
+    unroute_alias,
+};
 
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
@@ -271,5 +372,25 @@ mod tests {
         );
         let delete = super::sys::route_message(libc::RTM_DELETE, 0);
         assert_eq!(delete.len(), header + 32);
+    }
+
+    #[test]
+    fn only_default_routes_leave_an_alias_free() {
+        use super::sys::default_only;
+        // What this Mac answered, by Wi-Fi with no VPN, on 2026-12-17.
+        let default = "   route to: 10.131.48.216\ndestination: default\n       mask: default\n    gateway: 192.168.8.1\n  interface: en0\n";
+        assert!(default_only(default));
+        assert!(default_only(
+            "destination: 0.0.0.0\n       mask: 128.0.0.0\n  interface: utun4\n"
+        ));
+        // Its own network, and its router (a host route, with no mask).
+        let lan = "destination: 192.168.8.0\n       mask: 255.255.255.0\n  interface: en0\n";
+        assert!(!default_only(lan));
+        assert!(!default_only(
+            "destination: 192.168.8.1\n  interface: en0\n"
+        ));
+        assert!(!default_only(
+            "route: writing to routing socket: not in table\n"
+        ));
     }
 }

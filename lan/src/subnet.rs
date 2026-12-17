@@ -19,7 +19,7 @@ pub fn local_networks() -> Vec<(Ipv4Addr, Ipv4Addr)> {
 
 /// This computer's IPv4 addresses: interface, address, netmask, and whether
 /// the interface takes broadcasts.
-fn local_interfaces() -> Vec<(String, Ipv4Addr, Ipv4Addr, bool)> {
+pub fn local_interfaces() -> Vec<(String, Ipv4Addr, Ipv4Addr, bool)> {
     let mut out = vec![];
     let mut list: *mut libc::ifaddrs = std::ptr::null_mut();
     // SAFETY: getifaddrs fills [list], which freeifaddrs releases; every

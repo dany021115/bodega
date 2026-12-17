@@ -20,6 +20,11 @@ One binary, `bodega-lan`, with its modules:
   through `libc`. The filter and the rewrite are pure functions, tested on their own. It also has
   `Guarded`, the room's interface minus the limited broadcasts the port check refuses, for a VPN
   host, where the route sends every program's 255.255.255.255 to the room's interface.
+- `alias.rs`: the addresses a game names (LN13). `Aliased` wraps `Guarded`: to another player's
+  alias it lets through only a bottle's UDP, to that player's room address, and brings the
+  replies back from the alias; a table of flows keyed by both ports and the player. Which aliases
+  to route is a pure function of the players' list. The parent adds each route after its own
+  checks (`apply_route`); the child asks through the same pipe as the address.
 
 **The helper's lines** (one JSON object per line):
 

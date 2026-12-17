@@ -87,6 +87,10 @@ pub struct Player {
     /// `host` for the room's creator; `direct` or `relay` for how a member
     /// reaches it; `unknown` while that is not known yet.
     pub path: String,
+    /// Its computer's own private addresses, which its games may name
+    /// (LN13). None from a helper older than 0.2.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aliases: Vec<std::net::Ipv4Addr>,
 }
 
 /// What the helper reports on standard output.

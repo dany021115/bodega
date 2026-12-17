@@ -2,6 +2,7 @@
 //! other networks. Installed set-user-ID root by Bodega; it reads JSON lines
 //! on standard input and writes JSON lines on standard output.
 
+mod alias;
 mod capture;
 mod cmd;
 mod helper;

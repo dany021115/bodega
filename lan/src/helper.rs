@@ -1,9 +1,10 @@
 //! The helper's privileges (LN2). Set up as root, then fork: the child drops
 //! to the user and runs the room; the parent keeps root only to configure the
-//! interface once and to remove it when the child is gone.
+//! interface once, to route the other players' addresses (LN13), and to
+//! remove the interface when the child is gone.
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs::File,
     io::{BufRead, BufReader, Read, Write},
     net::Ipv4Addr,
@@ -22,6 +23,7 @@ use tokio::{
 use tun_rs::{AsyncDevice, SyncDevice};
 
 use crate::{
+    alias::{self, Aliased},
     capture::{self, Capture, Guarded},
     cmd::{self, Command, Event},
     platform,
@@ -36,6 +38,17 @@ struct Config {
     prefix: u8,
     mtu: u16,
 }
+
+/// What the child asks the parent after that (LN13): route [alias] through
+/// the player at [via], or, with none, no longer.
+#[derive(Serialize, Deserialize)]
+struct Route {
+    alias: Ipv4Addr,
+    via: Option<Ipv4Addr>,
+}
+
+/// The room's interface as the child uses it.
+type RoomIface = Aliased<Guarded<AsyncDevice>>;
 
 fn emit(event: &Event) {
     let mut out = std::io::stdout().lock();
@@ -86,7 +99,6 @@ fn setup() -> Result<ExitCode, String> {
     // nothing to capture.
     let tunnel = platform::default_interface().is_some_and(|i| !subnet::broadcasts(&i));
     let capture = if tunnel { None } else { capture::open().ok() };
-    let route = tunnel.then(|| name.clone());
     let mut fds = [0; 2];
     // SAFETY: pipe fills two descriptors.
     if unsafe { libc::pipe(fds.as_mut_ptr()) } != 0 {
@@ -113,7 +125,7 @@ fn setup() -> Result<ExitCode, String> {
         }
         pid => {
             drop((write, capture));
-            Ok(parent(pid, File::from(read), device, lock, route))
+            Ok(parent(pid, File::from(read), device, lock, &name, tunnel))
         }
     }
 }
@@ -141,7 +153,8 @@ fn parent(
     config: File,
     device: SyncDevice,
     lock: File,
-    route: Option<String>,
+    iface: &str,
+    tunnel: bool,
 ) -> ExitCode {
     // Ctrl-C and the like stop the child; this side always cleans up.
     // SAFETY: setting signal dispositions to ignore.
@@ -153,20 +166,29 @@ fn parent(
     let mut reader = BufReader::new(config);
     let mut line = String::new();
     let mut configured = false;
+    let mut room = None;
+    let mut routed = HashSet::new();
     loop {
         line.clear();
         match reader.by_ref().take(256).read_line(&mut line) {
             Ok(0) | Err(_) => break,
-            Ok(_) if configured => {}
+            Ok(_) if configured => {
+                if let Some(own) = room {
+                    apply_route(&line, own, iface, &mut routed);
+                }
+            }
             Ok(_) => {
                 configured = true;
                 match configure(&device, &line) {
                     Err(error) => emit(&Event::Error { error }),
-                    // ponytail: set once at the start; a VPN switched on or
-                    // off mid-room needs the room reopened.
-                    Ok(()) => route
-                        .iter()
-                        .for_each(|name| platform::route_broadcasts(name)),
+                    Ok(own) => {
+                        room = Some(own);
+                        // ponytail: set once at the start; a VPN switched on
+                        // or off mid-room needs the room reopened.
+                        if tunnel {
+                            platform::route_broadcasts(iface);
+                        }
+                    }
                 }
             }
         }
@@ -183,6 +205,39 @@ fn parent(
     }
 }
 
+/// Whether the parent routes [alias] through [via] for the player at [own]
+/// (LN13): a private alias, through another address in [own]'s room.
+fn allowed(alias: Ipv4Addr, via: Ipv4Addr, own: Ipv4Addr) -> bool {
+    let ([a, b, c, host], [x, y, z, _]) = (via.octets(), own.octets());
+    alias::private(alias) && [a, b, c] == [x, y, z] && (1..255).contains(&host) && via != own
+}
+
+/// Applies the child's [line] if it is a route the parent may add (LN13):
+/// [allowed], not one of this computer's addresses, and one it otherwise
+/// reaches only by a default route, so never its own networks, its router or
+/// a route more specific than a VPN's; at most [alias::MAX_ROUTES]. Removes
+/// only what it added. The kernel drops them all with the interface.
+fn apply_route(line: &str, own: Ipv4Addr, iface: &str, routed: &mut HashSet<Ipv4Addr>) {
+    let Ok(Route { alias, via }) = serde_json::from_str(line) else {
+        return;
+    };
+    let Some(via) = via else {
+        if routed.remove(&alias) {
+            platform::unroute_alias(alias, iface);
+        }
+        return;
+    };
+    let again = routed.contains(&alias);
+    let mine = || subnet::local_networks().iter().any(|(a, _)| *a == alias);
+    if allowed(alias, via, own)
+        && (again
+            || routed.len() < alias::MAX_ROUTES && !mine() && platform::routed_by_default(alias))
+    {
+        platform::route_alias(alias, via, iface, again);
+        routed.insert(alias);
+    }
+}
+
 /// The child's one line, only if it is a room address.
 fn parse_config(line: &str) -> Result<Config, String> {
     let config: Config = serde_json::from_str(line).map_err(|_| "config".to_string())?;
@@ -194,14 +249,16 @@ fn parse_config(line: &str) -> Result<Config, String> {
     Ok(config)
 }
 
-fn configure(device: &SyncDevice, line: &str) -> Result<(), String> {
+/// Sets the room's address, which it returns, and MTU on the interface.
+fn configure(device: &SyncDevice, line: &str) -> Result<Ipv4Addr, String> {
     let config = parse_config(line)?;
     device
         .set_network_address(config.address, config.prefix, None)
         .map_err(|e| format!("config: {e}"))?;
     device
         .set_mtu(config.mtu)
-        .map_err(|e| format!("config: {e}"))
+        .map_err(|e| format!("config: {e}"))?;
+    Ok(config.address)
 }
 
 fn drop_privileges(uid: libc::uid_t, gid: libc::gid_t) -> Result<(), String> {
@@ -253,11 +310,16 @@ async fn serve(
 ) -> i32 {
     let ports = Arc::new(RwLock::new(HashSet::<u16>::new()));
     let room_address = Arc::new(Mutex::new(None::<Ipv4Addr>));
+    let table = Arc::new(Mutex::new(alias::Table::default()));
     let iface = match AsyncDevice::new(device) {
-        Ok(inner) => Arc::new(Guarded {
-            inner,
+        Ok(inner) => Arc::new(Aliased {
+            inner: Guarded {
+                inner,
+                ports: ports.clone(),
+                address: room_address.clone(),
+            },
+            table: table.clone(),
             ports: ports.clone(),
-            address: room_address.clone(),
         }),
         Err(e) => {
             emit(&Event::Error {
@@ -266,15 +328,48 @@ async fn serve(
             return 1;
         }
     };
+    // ponytail: read once; a VPN switched on mid-room needs the room reopened.
+    let aliases = alias::own(&name);
+    let mine: Vec<Ipv4Addr> = subnet::local_networks()
+        .into_iter()
+        .map(|(a, _)| a)
+        .collect();
     emit(&Event::Iface { name });
     let (events, mut events_rx) = mpsc::unbounded_channel();
     let (leave, leave_rx) = watch::channel(false);
     let (captured, captured_rx) = mpsc::channel(64);
 
-    // Events go out; the room's address also goes to the parent, once.
+    // Events go out; the room's address also goes to the parent, once, and
+    // then the other players' aliases to route (LN13).
     let address = room_address.clone();
     let printer = tokio::spawn(async move {
+        let mut current = HashMap::new();
         while let Some(event) = events_rx.recv().await {
+            if let Event::Players { players } = &event
+                && let Some(me) = *address.lock().unwrap()
+            {
+                let routes = alias::routes(players, me, &mine);
+                let gone = current.keys().filter(|a| !routes.contains_key(*a));
+                let lines = gone
+                    .map(|a| Route {
+                        alias: *a,
+                        via: None,
+                    })
+                    .chain(
+                        routes
+                            .iter()
+                            .filter(|(a, via)| current.get(*a) != Some(*via))
+                            .map(|(a, via)| Route {
+                                alias: *a,
+                                via: Some(*via),
+                            }),
+                    );
+                for route in lines.collect::<Vec<_>>() {
+                    let _ = writeln!(config, "{}", serde_json::to_string(&route).unwrap());
+                }
+                table.lock().unwrap().set(routes.clone());
+                current = routes;
+            }
             if let Event::Opened {
                 address: a,
                 prefix,
@@ -341,6 +436,7 @@ async fn serve(
         events: events.clone(),
         captured: captured_rx,
         leave: leave_rx,
+        aliases,
     };
     let result = match first {
         Command::Open { name, relay } => open(&name, &relay, ctx).await,
@@ -357,7 +453,7 @@ async fn serve(
     i32::from(result.is_err())
 }
 
-async fn open(name: &str, relay: &str, ctx: Ctx<Guarded<AsyncDevice>>) -> anyhow::Result<()> {
+async fn open(name: &str, relay: &str, ctx: Ctx<RoomIface>) -> anyhow::Result<()> {
     let relay = relay.parse().map_err(|_| anyhow::anyhow!("bad-relay"))?;
     let ep = room::endpoint(Some(relay)).await?;
     if timeout(Duration::from_secs(15), ep.online()).await.is_err() {
@@ -370,7 +466,7 @@ async fn open(name: &str, relay: &str, ctx: Ctx<Guarded<AsyncDevice>>) -> anyhow
     room::host(ep, addr, name, subnet, ctx, MAX_PLAYERS).await
 }
 
-async fn join(name: &str, code: &str, ctx: Ctx<Guarded<AsyncDevice>>) -> anyhow::Result<()> {
+async fn join(name: &str, code: &str, ctx: Ctx<RoomIface>) -> anyhow::Result<()> {
     let relay = room::Code::decode(code).and_then(|c| c.addr.relay_urls().next().cloned());
     let ep = room::endpoint(relay).await?;
     let networks = subnet::local_networks();
@@ -379,7 +475,23 @@ async fn join(name: &str, code: &str, ctx: Ctx<Guarded<AsyncDevice>>) -> anyhow:
 
 #[cfg(test)]
 mod tests {
-    use super::parse_config;
+    use super::{allowed, parse_config};
+
+    #[test]
+    fn the_parent_routes_only_a_private_alias_through_another_player() {
+        let own = "10.78.42.1".parse().unwrap();
+        let ok =
+            |alias: &str, via: &str| allowed(alias.parse().unwrap(), via.parse().unwrap(), own);
+        assert!(ok("10.131.48.216", "10.78.42.2"));
+        assert!(ok("192.168.1.101", "10.78.42.7"));
+        // Public, the rooms' own, or not through another player in this room.
+        assert!(!ok("8.8.8.8", "10.78.42.2"));
+        assert!(!ok("10.78.9.9", "10.78.42.2"));
+        assert!(!ok("10.131.48.216", "10.78.42.1"));
+        assert!(!ok("10.131.48.216", "10.78.43.2"));
+        assert!(!ok("10.131.48.216", "10.78.42.255"));
+        assert!(!ok("10.131.48.216", "192.168.1.1"));
+    }
 
     #[test]
     fn the_parent_takes_only_a_room_address() {
