@@ -177,6 +177,7 @@ class MacPlatform extends HostPlatform {
     syncModes: const ['msync', 'none'],
     switchGames: emulators.supported,
     dxvkAsync: true,
+    lanPlay: true,
   );
 
   @override

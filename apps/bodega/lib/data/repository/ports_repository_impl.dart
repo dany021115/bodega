@@ -25,7 +25,7 @@ class PortsRepositoryImpl implements PortsRepository {
       final processes = await Isolate.run(
         () => engine.bottlePorts(home, bottle),
       );
-      final lan = await engine.lanAddresses();
+      final lan = await engine.lanAddresses(home);
       return BottlePorts(
         processes: [
           for (final process in processes)
@@ -37,7 +37,11 @@ class PortsRepositoryImpl implements PortsRepository {
         ],
         lan: [
           for (final address in lan)
-            LanAddress(name: address.name, address: address.address),
+            LanAddress(
+              name: address.name,
+              address: address.address,
+              room: address.room,
+            ),
         ],
       );
     });

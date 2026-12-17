@@ -149,6 +149,14 @@ class _SideBarState extends State<SideBar> {
                   AppRoute.switchGames,
                   '/switch',
                 ),
+              // LN9: rooms, to play LAN games with friends elsewhere.
+              if (caps.lanPlay)
+                _section(
+                  Icons.groups_rounded,
+                  l10n.navLan,
+                  AppRoute.lan,
+                  '/lan',
+                ),
               const SizedBox(height: AppSpacing.sm),
               if (expanded)
                 Padding(

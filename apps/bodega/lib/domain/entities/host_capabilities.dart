@@ -29,5 +29,9 @@ abstract class HostCapabilities with _$HostCapabilities {
     /// The Native engine, Mach9, can exist here: a Mac with Apple silicon. An
     /// ARM64 Windows program runs only on it (AA1).
     @Default(true) bool nativeEngine,
+
+    /// Rooms, and the bottles' "LAN games in the room" switch: the Mac and
+    /// Linux (LN8).
+    @Default(false) bool lanPlay,
   }) = _HostCapabilities;
 }

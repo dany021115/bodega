@@ -2,6 +2,7 @@
 /// programs in them.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -24,6 +25,7 @@ part 'edits.dart';
 part 'english.dart';
 part 'failures.dart';
 part 'fixes.dart';
+part 'lan.dart';
 part 'mach9.dart';
 part 'processes.dart';
 part 'platform.dart';
@@ -90,13 +92,15 @@ void chooseHome(Map<String, String> env, String? folder) {
   if (standard.existsSync() && standard.resolveSymbolicLinksSync() == path) {
     return forget();
   }
-  final ours = ['bottles', 'runtimes'].every(
-    (sub) => Directory('$path/$sub').existsSync(),
-  );
+  final ours = [
+    'bottles',
+    'runtimes',
+  ].every((sub) => Directory('$path/$sub').existsSync());
   // What the Finder leaves does not count: `._` files too, on disks that
   // cannot keep its attributes.
   final finder = RegExp(r'/(\.DS_Store|\._[^/]*)$');
-  if (!ours && Directory(path).listSync().any((e) => !finder.hasMatch(e.path))) {
+  if (!ours &&
+      Directory(path).listSync().any((e) => !finder.hasMatch(e.path))) {
     throw BadDataFolder(path, DataFolderProblem.notEmpty);
   }
   // A Wine prefix is full of links, which a disk like exFAT cannot hold.
@@ -489,6 +493,14 @@ Future<String> _launchIn(
       if (!steps.contains(step)) step.name!,
   ]..sort();
   if (skipped.isNotEmpty) more.add('skipped ${skipped.join(', ')}');
+  // LN7: a Rosetta bottle's LAN broadcasts also go to the room.
+  final patched = !mach9 && hostPlatform is MacPlatform;
+  final lan = lanEnv(
+    lanPlay: settings.lanPlay,
+    patched: patched,
+    room: settings.lanPlay && patched ? await lanRoomOf(home) : null,
+  );
+  if (lan.note case final note?) more.add(note);
   final overrides = [
     for (final step in steps)
       if (step.type == 'dlloverride') step.value!,
@@ -531,6 +543,7 @@ Future<String> _launchIn(
       ...hostPlatform.dxvkEnv(dir, async: settings.dxvkAsync),
     if (!mach9 && hudOn) ...hostPlatform.perfEnv(dir),
     if (!mach9 && settings.dlss) ..._dlssEnv,
+    ...lan.env,
     // ER8: D3DMetal's Metal 4, only where D3DMetal draws. D3DMetal 4 takes it
     // when nobody says, so off is said too.
     if (!mach9 && choice.name == 'd3dmetal')

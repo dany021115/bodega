@@ -132,6 +132,7 @@ void main() {
               path: '/switch',
               builder: (_, _) => const SizedBox.expand(),
             ),
+            GoRoute(path: '/lan', builder: (_, _) => const SizedBox.expand()),
           ],
         ),
       ],
@@ -222,6 +223,22 @@ void main() {
         }
       });
     }
+  });
+
+  // LN9: Play with friends, only on a host with rooms.
+  testWidgets('LN9 the rooms page has an item where rooms work', (
+    tester,
+  ) async {
+    showHost(const HostCapabilities(lanPlay: true));
+    final router = await pumpShell(tester, 1000);
+    await tester.tap(find.text(en.navLan));
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, '/lan');
+    expect(selected(tester, en.navLan), isTrue);
+
+    showHost(const HostCapabilities());
+    await pumpShell(tester, 1000);
+    expect(find.text(en.navLan), findsNothing);
   });
 
   // switch-support SA18: the other place that holds games, under Library and

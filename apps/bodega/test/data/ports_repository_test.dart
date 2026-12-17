@@ -72,7 +72,7 @@ void main() {
         'quiet',
       )).getOrElse((error) => fail('$error'));
       expect(ports.processes, isEmpty);
-      final lan = await engine.lanAddresses();
+      final lan = await engine.lanAddresses(home.path);
       expect([for (final a in ports.lan) (a.name, a.address)], [
         for (final a in lan) (a.name, a.address),
       ]);

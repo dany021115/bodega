@@ -64,7 +64,11 @@ usage: bodega install <engine.tar.gz> <hostlibs.tar.gz>
        bodega switch open <game>
        bodega switch stop <game>
        bodega switch keys <file.keys|folder>…
-       bodega switch firmware <file|folder>''';
+       bodega switch firmware <file|folder>
+       bodega lan install
+       bodega lan uninstall
+       bodega lan open [--name <name>] [--relay <url>]
+       bodega lan join <code> [--name <name>]''';
 
 /// A runtime kind named on the command line, or null for an unknown one.
 RuntimeKind? _kindNamed(String name) =>

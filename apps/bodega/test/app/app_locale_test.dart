@@ -10,6 +10,7 @@ import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
 import 'package:bodega/app/bloc/graphics/graphics_bloc.dart';
 import 'package:bodega/app/bloc/install/install_bloc.dart';
+import 'package:bodega/app/bloc/lan/lan_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/locale/locale_bloc.dart';
 import 'package:bodega/app/bloc/sections/sections_bloc.dart';
@@ -29,6 +30,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+
+class _MockLan extends MockBloc<LanEvent, LanRoomState> implements LanBloc {}
 
 class _MockSetup extends MockBloc<SetupEvent, SetupState>
     implements SetupBloc {}
@@ -109,6 +112,7 @@ void main() {
       ..registerSingleton<DependenciesBloc>(_MockDependencies())
       ..registerSingleton<ViewModeBloc>(_MockViewMode())
       ..registerSingleton<SectionsBloc>(_MockSections())
+      ..registerSingleton<LanBloc>(_MockLan())
       // The real bloc, built when the app asks for it: it reads the saved
       // choice in its constructor.
       ..registerLazySingleton<LocaleBloc>(() => LocaleBloc(preferences));

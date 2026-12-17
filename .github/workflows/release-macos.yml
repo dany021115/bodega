@@ -113,6 +113,12 @@ jobs:
         with:
           channel: stable
           flutter-version: 3.47.x
+      # LN12: the rooms' helper, in Rust (lan/).
+      - name: Rust
+        run: rustup target add aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: lan
       - name: package
         run: |
           set -euo pipefail

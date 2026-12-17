@@ -1,3 +1,4 @@
+import 'package:bodega/app/bloc/lan/lan_bloc.dart';
 import 'package:bodega/app/bloc/bottle_detail/bottle_detail_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
@@ -670,6 +671,17 @@ class BottleColumn extends StatelessWidget {
           _native ? l10n.bottleDlssNoteNative : l10n.bottleDlssNote,
           detail.dlss,
           (value) => bloc.add(BottleDetailEvent.setDlss(value)),
+        ),
+      // LN8: the game's LAN matches reach the room, on either engine.
+      if (caps.lanPlay)
+        _switch(
+          context,
+          l10n.bottleLanPlay,
+          context.select((LanBloc lan) => lan.state.inRoom)
+              ? l10n.bottleLanPlayInRoom
+              : l10n.bottleLanPlayNoRoom,
+          detail.lanPlay,
+          (value) => bloc.add(BottleDetailEvent.setLanPlay(value)),
         ),
       // ER8: D3DMetal's Metal 4, to try against the default.
       if (caps.d3dmetal &&

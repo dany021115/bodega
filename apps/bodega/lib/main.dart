@@ -4,6 +4,7 @@ import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
 import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
 import 'package:bodega/app/bloc/graphics/graphics_bloc.dart';
 import 'package:bodega/app/bloc/install/install_bloc.dart';
+import 'package:bodega/app/bloc/lan/lan_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/locale/locale_bloc.dart';
 import 'package:bodega/app/bloc/sections/sections_bloc.dart';
@@ -65,6 +66,8 @@ class _BodegaAppState extends State<BodegaApp> {
         BlocProvider.value(value: getIt<InstallBloc>()),
         BlocProvider.value(value: _updates),
         BlocProvider.value(value: getIt<LibraryBloc>()),
+        // LN9: the room lives while you move between pages.
+        BlocProvider.value(value: getIt<LanBloc>()),
         BlocProvider.value(value: getIt<SwitchBloc>()),
         BlocProvider.value(value: getIt<LocaleBloc>()),
         BlocProvider.value(value: getIt<ViewModeBloc>()),

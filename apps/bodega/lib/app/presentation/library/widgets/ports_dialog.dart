@@ -160,7 +160,8 @@ class _PortsDialogState extends State<PortsDialog> {
     );
   }
 
-  /// This computer's LAN addresses, for friends (AP11).
+  /// This computer's LAN addresses, for friends (AP11), the room's named so
+  /// (LN10).
   Widget _lan(BuildContext context, List<LanAddress> lan) {
     final l10n = context.l10n;
     final styles = AppTextStyle(context);
@@ -182,7 +183,10 @@ class _PortsDialogState extends State<PortsDialog> {
                   children: [
                     SelectableText(address.address, style: styles.body),
                     const SizedBox(width: AppSpacing.xs),
-                    Text(address.name, style: styles.caption),
+                    Text(
+                      address.room ? l10n.portsBodegaRoom : address.name,
+                      style: styles.caption,
+                    ),
                   ],
                 ),
             ],

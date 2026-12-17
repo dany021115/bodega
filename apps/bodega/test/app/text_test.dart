@@ -1659,7 +1659,9 @@ void main() {
           final picker = _SavePicker()..path = '/Users/me/steam.tar.gz';
           FileSelectorPlatform.instance = picker;
           await pumpColumn(tester, locale);
-          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
 
           expect(picker.asked, hasLength(1));
@@ -1673,9 +1675,12 @@ void main() {
 
         testWidgets('a name without .gz gets .tar.gz $lang', (tester) async {
           final l10n = lookupAppL10n(locale);
-          FileSelectorPlatform.instance = _SavePicker()..path = '/Users/me/steam';
+          FileSelectorPlatform.instance = _SavePicker()
+            ..path = '/Users/me/steam';
           await pumpColumn(tester, locale);
-          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
 
           verify(
@@ -1691,7 +1696,9 @@ void main() {
           final l10n = lookupAppL10n(locale);
           FileSelectorPlatform.instance = _SavePicker();
           await pumpColumn(tester, locale);
-          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
 
           verifyNever(() => bottles.add(any()));
@@ -1704,7 +1711,9 @@ void main() {
           FileSelectorPlatform.instance = _SavePicker()
             ..path = '/Users/me/steam.tar.gz';
           await pumpColumn(tester, locale, isOpen: true);
-          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
 
           expect(find.text(l10n.bottleStopConfirm(_bottle)), findsOneWidget);
@@ -1719,7 +1728,9 @@ void main() {
               ),
             );
           }
-          await tester.tap(find.widgetWithText(FilledButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(FilledButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
           verify(
             () => bottles.add(
@@ -1755,7 +1766,10 @@ void main() {
               duplicating: duplicating,
               importing: importing,
             );
-            final export = find.widgetWithText(OutlinedButton, l10n.commonExport);
+            final export = find.widgetWithText(
+              OutlinedButton,
+              l10n.commonExport,
+            );
             expect(tester.widget<OutlinedButton>(export).onPressed, isNull);
           }
         });
@@ -2353,6 +2367,10 @@ void main() {
         const AppError.downloadCut(1234000000, 2468000000, detail: detail),
         ['234', '468'],
       ),
+      (
+        const AppError.notEnoughSpace(2468000000, 1234000000, detail: detail),
+        ['GB'],
+      ),
       (const AppError.updateNotInstallable(detail: detail), []),
       (
         const AppError.updateNoChecksum(
@@ -2384,7 +2402,7 @@ void main() {
     test('the cases hold every code', () {
       expect({
         for (final (error, _) in codes) error.runtimeType,
-      }, hasLength(49));
+      }, hasLength(50));
     });
 
     for (final (language, l10n) in [('en', en), ('es', es)]) {
@@ -2515,6 +2533,19 @@ void main() {
         cut.localized(es),
         allOf(contains('1.234 MB'), contains('2.468 MB')),
       );
+    });
+
+    test('not enough space says MB under a gigabyte and GB from there', () {
+      const big = AppError.notEnoughSpace(2468000000, 1234000000);
+      expect(big.localized(en), contains('needs 2.5 GB'));
+      expect(big.localized(en), contains('has 1.2 GB'));
+      expect(
+        big.localized(es),
+        allOf(contains('2,5 GB'), contains('1,2 GB')),
+      );
+      const small = AppError.notEnoughSpace(300000000, 999000000);
+      expect(small.localized(en), contains('needs 300 MB'));
+      expect(small.localized(en), contains('has 999 MB'));
     });
 
     group('problem texts', () {

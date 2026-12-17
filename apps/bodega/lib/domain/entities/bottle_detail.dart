@@ -48,6 +48,9 @@ abstract class BottleDetail with _$BottleDetail {
     /// A Native engine bottle's Mach9 runs DLSS (0.8.0 or later).
     @Default(false) bool mach9Dlss,
 
+    /// The game's LAN broadcasts also reach the room (LN8).
+    @Default(false) bool lanPlay,
+
     /// D3DMetal's Metal 4 path for a Rosetta bottle (ER8).
     @Default(false) bool metal4,
     @Default(true) bool avx,

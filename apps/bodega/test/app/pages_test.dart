@@ -14,6 +14,7 @@ import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
 import 'package:bodega/app/bloc/edit_app/edit_app_bloc.dart';
 import 'package:bodega/app/bloc/gamepads/gamepads_bloc.dart';
 import 'package:bodega/app/bloc/install/install_bloc.dart';
+import 'package:bodega/app/bloc/lan/lan_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/ports/ports_bloc.dart';
 import 'package:bodega/app/bloc/locale/locale_bloc.dart';
@@ -200,6 +201,8 @@ final _longPorts = BottlePorts(
 
 class _MockSections extends MockBloc<SectionsEvent, SectionsState>
     implements SectionsBloc {}
+
+class _MockLan extends MockBloc<LanEvent, LanRoomState> implements LanBloc {}
 
 class _MockViewMode extends MockBloc<ViewModeEvent, ViewModeState>
     implements ViewModeBloc {}
@@ -739,6 +742,11 @@ void main() {
   late _MockAppGames appGames;
   late _MockGames games;
   late _MockGameDetail gameDetail;
+  late _MockLan lan;
+
+  /// The room the LAN switch's note reads (LN8).
+  void showLan(LanRoomState state) =>
+      whenListen(lan, const Stream<LanRoomState>.empty(), initialState: state);
 
   void showBottle(BottleDetailState state) => whenListen(
     bottle,
@@ -769,6 +777,8 @@ void main() {
   );
 
   setUp(() {
+    lan = _MockLan();
+    showLan(const LanRoomState());
     appGames = _MockAppGames();
     whenListen(
       appGames,
@@ -950,6 +960,7 @@ void main() {
     BlocProvider<GamesBloc>.value(value: games),
     BlocProvider<GameDetailBloc>.value(value: gameDetail),
     BlocProvider<StorageBloc>.value(value: storage),
+    BlocProvider<LanBloc>.value(value: lan),
   ];
 
   // [width] is the window's: the sidebar takes its part, as in the app. In
@@ -2114,6 +2125,42 @@ void main() {
       expect(find.text('DLSS'), findsOneWidget);
       expect(find.text(en.bottleDlssNoteNative), findsOneWidget);
       expect(find.text(en.bottleDlssNote), findsNothing);
+    });
+
+    testWidgets('LN8 the LAN switch, on both engines, with the room\'s note', (
+      tester,
+    ) async {
+      showSetup(
+        const SetupState(
+          isChecking: false,
+          runtime: true,
+          capabilities: HostCapabilities(lanPlay: true),
+        ),
+      );
+      for (final detail in [_bottle(), _nativeBottle()]) {
+        showBottle(detail);
+        showLan(const LanRoomState());
+        openAdvanced();
+        await pump(tester, 1150, bottleView(), height: _tall);
+        expect(find.text(en.bottleLanPlay), findsOneWidget);
+        expect(find.text(en.bottleLanPlayNoRoom), findsOneWidget);
+
+        showLan(const LanRoomState(phase: LanPhase.joined));
+        await pump(tester, 1150, bottleView(), height: _tall);
+        expect(find.text(en.bottleLanPlayInRoom), findsOneWidget);
+      }
+      await tester.ensureVisible(find.text(en.bottleLanPlay));
+      await tester.tap(find.text(en.bottleLanPlay));
+      verify(() => bottle.add(const BottleDetailEvent.setLanPlay(true)))
+          .called(1);
+    });
+
+    testWidgets('LN8 no LAN switch on a host without rooms', (tester) async {
+      showBottle(_bottle());
+      showSetup(const SetupState(isChecking: false, runtime: true));
+      openAdvanced();
+      await pump(tester, 1150, bottleView(), height: _tall);
+      expect(find.text(en.bottleLanPlay), findsNothing);
     });
 
     testWidgets('a host without AVX or DLSS does not offer them', (

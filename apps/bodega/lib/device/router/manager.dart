@@ -16,6 +16,7 @@ class RouterManager {
     AppRoute.bottles: (_) => '/bottles',
     AppRoute.bottleDetail: (p) => '/bottles/${p['name']}',
     AppRoute.backends: (_) => '/backends',
+    AppRoute.lan: (_) => '/lan',
   };
 
   static String path(AppRoute route, {Map<String, String> params = const {}}) =>

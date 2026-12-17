@@ -151,64 +151,57 @@ void main() {
       expect(TcpState.named('BOUND'), TcpState.other);
     });
 
-    test(
-      "this process's own sockets, through the real lsof",
-      () async {
-        final server = await ServerSocket.bind(
-          InternetAddress.loopbackIPv4,
-          0,
-        );
-        final udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-        final client = await Socket.connect(
-          InternetAddress.loopbackIPv4,
-          server.port,
-        );
-        addTearDown(() async {
-          await client.close();
-          await server.close();
-          udp.close();
-        });
-        // A pid that is gone makes lsof exit 1; ours are still listed.
-        final found =
-            const TestMac().processSockets([pid, 999999])[pid] ??
-            const <NetSocket>[];
-        bool has(bool Function(NetSocket) test) => found.any(test);
-        expect(
-          has(
-            (s) =>
-                s.protocol == NetProtocol.tcp &&
-                s.address == '127.0.0.1' &&
-                s.port == server.port &&
-                s.state == TcpState.listen,
-          ),
-          isTrue,
-          reason: '$found',
-        );
-        expect(
-          has(
-            (s) =>
-                s.protocol == NetProtocol.udp &&
-                s.address == '*' &&
-                s.port == udp.port &&
-                s.state == null,
-          ),
-          isTrue,
-          reason: '$found',
-        );
-        expect(
-          has(
-            (s) =>
-                s.port == client.port &&
-                s.remotePort == server.port &&
-                s.state == TcpState.established,
-          ),
-          isTrue,
-          reason: '$found',
-        );
-        expect(const TestMac().processSockets([]), isEmpty);
-      },
-      testOn: 'mac-os',
-    );
+    test("this process's own sockets, through the real lsof", () async {
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+      final client = await Socket.connect(
+        InternetAddress.loopbackIPv4,
+        server.port,
+      );
+      addTearDown(() async {
+        await client.close();
+        await server.close();
+        udp.close();
+      });
+      // A pid that is gone makes lsof exit 1; ours are still listed.
+      final found =
+          const TestMac().processSockets([pid, 999999])[pid] ??
+          const <NetSocket>[];
+      bool has(bool Function(NetSocket) test) => found.any(test);
+      expect(
+        has(
+          (s) =>
+              s.protocol == NetProtocol.tcp &&
+              s.address == '127.0.0.1' &&
+              s.port == server.port &&
+              s.state == TcpState.listen,
+        ),
+        isTrue,
+        reason: '$found',
+      );
+      expect(
+        has(
+          (s) =>
+              s.protocol == NetProtocol.udp &&
+              s.address == '*' &&
+              s.port == udp.port &&
+              s.state == null,
+        ),
+        isTrue,
+        reason: '$found',
+      );
+      expect(
+        has(
+          (s) =>
+              s.port == client.port &&
+              s.remotePort == server.port &&
+              s.state == TcpState.established,
+        ),
+        isTrue,
+        reason: '$found',
+      );
+      expect(const TestMac().processSockets([]), isEmpty);
+    }, testOn: 'mac-os');
   });
 
   group('AP3 Linux: /proc', () {
@@ -305,26 +298,19 @@ void main() {
       expect(socketInode('anon_inode:[eventpoll]'), isNull);
     });
 
-    test(
-      "this process's own sockets, through the real /proc",
-      () async {
-        final server = await ServerSocket.bind(
-          InternetAddress.loopbackIPv4,
-          0,
-        );
-        addTearDown(server.close);
-        final found = const LinuxPlatform().processSockets([pid])[pid];
-        expect(
-          found,
-          contains(
-            predicate<NetSocket>(
-              (s) => s.port == server.port && s.state == TcpState.listen,
-            ),
+    test("this process's own sockets, through the real /proc", () async {
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      final found = const LinuxPlatform().processSockets([pid])[pid];
+      expect(
+        found,
+        contains(
+          predicate<NetSocket>(
+            (s) => s.port == server.port && s.state == TcpState.listen,
           ),
-        );
-      },
-      testOn: 'linux',
-    );
+        ),
+      );
+    }, testOn: 'linux');
   });
 
   group('AP4 each socket once, under the Windows process', () {
@@ -351,11 +337,23 @@ void main() {
       );
       expect(_flat(ports), [
         // Only the wineserver holds B: it stays, under it.
-        [30001, 'wineserver', [mine]],
+        [
+          30001,
+          'wineserver',
+          [mine],
+        ],
         // Two Windows processes hold C: the lowest pid gets it.
-        [30020, 'services.exe', [shared]],
+        [
+          30020,
+          'services.exe',
+          [shared],
+        ],
         // IPv4 and IPv6 on the same port are two sockets.
-        [30039, 'Player.exe', [v4, v6, listen]],
+        [
+          30039,
+          'Player.exe',
+          [v4, v6, listen],
+        ],
         [30050, 'svchost.exe', <NetSocket>[]],
       ]);
     });
@@ -450,14 +448,51 @@ void main() {
         (name: 'en0', address: InternetAddress('192.168.1.20')),
         (name: 'en0', address: InternetAddress('169.254.10.3')),
         (name: 'en0', address: InternetAddress('fe80::1')),
-        (name: 'feth4209', address: InternetAddress('10.147.17.5')),
         (name: 'utun3', address: InternetAddress('2001:db8::1')),
       ]),
+      [(name: 'en0', address: '192.168.1.20', room: false)],
+    );
+  });
+
+  test('LN10 the room\'s address first, the rest as found', () {
+    expect(
+      lanAddressesOf([
+        (name: 'en0', address: InternetAddress('192.168.8.212')),
+        (name: 'bridge100', address: InternetAddress('172.16.255.254')),
+        (name: 'feth7800', address: InternetAddress('10.78.42.2')),
+        // The pair's other end has no IPv4 address: nothing to list.
+        (name: 'feth7801', address: InternetAddress('fe80::1')),
+      ], roomIface: 'feth7800'),
       [
-        (name: 'en0', address: '192.168.1.20'),
-        (name: 'feth4209', address: '10.147.17.5'),
+        (name: 'feth7800', address: '10.78.42.2', room: true),
+        (name: 'en0', address: '192.168.8.212', room: false),
+        (name: 'bridge100', address: '172.16.255.254', room: false),
       ],
     );
+  });
+
+  group('LN7 the launch\'s variable', () {
+    const room = (iface: 'feth7800', address: '10.78.42.2');
+
+    test('on, in a room: its interface, and a log line', () {
+      final lan = lanEnv(lanPlay: true, patched: true, room: room);
+      expect(lan.env, {'BODEGA_LAN_IFACES': 'feth7800'});
+      expect(lan.note, 'LAN play: feth7800');
+    });
+
+    test('on, no room: nothing, and the log says why', () {
+      final lan = lanEnv(lanPlay: true, patched: true, room: null);
+      expect(lan.env, isEmpty);
+      expect(lan.note, 'LAN play: no room');
+    });
+
+    test('off, or a Wine without the patch: nothing at all', () {
+      for (final (lanPlay, patched) in [(false, true), (true, false)]) {
+        final lan = lanEnv(lanPlay: lanPlay, patched: patched, room: room);
+        expect(lan.env, isEmpty);
+        expect(lan.note, isNull);
+      }
+    });
   });
 
   group('AP7 bodega ports', () {

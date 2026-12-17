@@ -48,10 +48,13 @@ stage="$tmp/stage"
 mkdir -p "$stage"
 
 dart compile exe packages/engine/bin/bodega.dart -o "$stage/bodega-cli"
+# LN12: the rooms' helper, installed set-user-ID root by the app on demand.
+(cd lan && cargo build --release --locked --target x86_64-unknown-linux-gnu)
+install -m 755 lan/target/x86_64-unknown-linux-gnu/release/bodega-lan "$stage/bodega-lan"
 cp -a apps/bodega/build/linux/x64/release/bundle/. "$stage/"
 
 # A runner built on a distro tuned for new CPUs would not start on older ones (tool/check_isa.sh).
-tool/check_isa.sh "$stage/bodega" "$stage/bodega-cli" "$stage"/lib/*.so
+tool/check_isa.sh "$stage/bodega" "$stage/bodega-cli" "$stage/bodega-lan" "$stage"/lib/*.so
 
 wine_dir="$stage/runtime/wine-$wine_ver"
 mkdir -p "$wine_dir/engine"
@@ -69,6 +72,7 @@ cp -a "$tmp/dxvk/x32/." "$tmp/vkd3d/x86/." "$backend/wine/x32/"
 printf 'dxvk-%s+vkd3d-proton-%s\n' "$dxvk_ver" "$vkd3d_ver" > "$backend/VERSION"
 
 cp -a packaging/linux/LICENSES "$stage/LICENSES"
+tool/lan_licenses.py x86_64-unknown-linux-gnu > "$stage/LICENSES/bodega-lan.txt"
 
 out="$root/dist"
 mkdir -p "$out"
