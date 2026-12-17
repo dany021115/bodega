@@ -50,7 +50,11 @@ As root, the helper:
 The child drops to the real user (`setgid`, then `setuid`) and checks that it can't regain root.
 Then it runs the room: iroh, frames, and commands on standard input.
 
-The parent keeps root only to wait for the child, then removes the interface and exits.
+The parent keeps root only to:
+
+- configure the interface once, from the child's first line: the room's address and MTU;
+- add the routes LN7 and LN13 allow, after its own checks, as the child asks;
+- wait for the child, then remove the interface, which takes its routes with it, and exit.
 
 The helper ignores its environment and takes no paths from anyone. It reads only JSON lines on
 standard input, and writes JSON lines on standard output.
@@ -321,7 +325,11 @@ addresses like this.
   - a member who announces another program's address, such as a VPN's DNS server, can stop this
     computer's traffic to it while the room is open, never read it. Rooms are for people you
     trust;
-  - the players learn each other's private addresses, which these games send anyway.
+  - the players learn each other's private addresses, which these games send anyway;
+  - the filter runs in the child, which runs as the user. On a computer that several people use,
+    whoever runs the helper could read the others' traffic to such an address while their room
+    is open, as they could already read the others' limited broadcasts behind a VPN (LN7). The
+    helper is meant for one person's computer.
 
 Scenarios:
 
