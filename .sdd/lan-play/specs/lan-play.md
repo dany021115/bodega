@@ -144,8 +144,15 @@ Scenarios:
   host.
 - The traffic is QUIC, encrypted end to end. The relay sees only addresses and encrypted bytes.
 
-Until the user's relay exists, builds use n0's public relay, which n0 allows for development
-only. The release waits for Bodega's relay (T14).
+The first release, 1.22.0, uses n0's public relay (`lanRelay`). That is the user's decision of
+2026-12-17:
+
+- n0 recommends its public relays for development and hobby use, not production. It limits them
+  by the traffic of everyone using them, with numbers it doesn't publish, and promises no uptime;
+- so the release notes call rooms a beta;
+- Bodega's own relay comes later (T14). A member uses the relay in the room's code, so a room
+  opened with the new relay works for players on older versions too;
+- until then, `<data folder>/lan/relay` names another relay for the rooms a computer opens.
 
 Scenarios:
 

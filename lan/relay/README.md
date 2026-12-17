@@ -4,8 +4,10 @@ A room's players find each other through a relay: it passes their addresses for 
 and carries their traffic when no direct path works (Starlink's CGNAT, some mobile networks). The
 traffic is QUIC, encrypted end to end: the relay sees addresses and encrypted bytes only.
 
-Bodega's builds use n0's public relay until this one exists. n0 allows its relays for development
-only, so the release waits for it (`lanRelay` in `packages/engine/lib/lan.dart`).
+Bodega 1.22.0 uses n0's public relay (`lanRelay` in `packages/engine/lib/lan.dart`), and its
+notes call rooms a beta. n0 recommends its public relays for development and hobby use, not
+production, and limits them by everyone's traffic, so Bodega moves to this one when it exists.
+A member uses the relay in the room's code, so players on older versions still join.
 
 ## The server
 

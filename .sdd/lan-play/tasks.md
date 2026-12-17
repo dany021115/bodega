@@ -87,7 +87,8 @@ Each task below says what it reworks.
   the `lan` job of `test.yml` and `release-linux` run on ubuntu-24.04.
 - [x] T13 `lan/relay/README.md`, the `lanRelay` constant and its setting, and
   `docs/what-bodega-touches.md`.
-- [ ] T14 USER:
+- [ ] T14 USER, after 1.22.0, which ships with n0's public relay (the user's decision of
+  2026-12-17, LN6):
   - rent the relay's server and its domain, and run `iroh-relay` from the README;
   - a member on ETECSA joins through it;
   - fill in `lanRelay`.
@@ -131,5 +132,10 @@ Each task below says what it reworks.
   - The routes need root: the user checks a join with the VPNs on.
 - [ ] T16 USER: a real match with friends from the debug app, on Rosetta, Mach9 and Linux. Then
   approve the commit, push and PR.
+  - Blur matches on Mach9 and on Linux, on 2026-12-16 and 2026-12-17.
+  - On 2026-12-17 the user chose to release 1.22.0 before the rest. Still open (`verify.md`):
+    - LN13 with a VPN host;
+    - a Rosetta bottle, with the engine T17 builds;
+    - a member on ETECSA.
 - [ ] T17 After the merge, with the user's go: the release notes, `release-macos` with
   `build_engine` (patch 0031), and `release-linux`.
