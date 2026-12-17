@@ -235,6 +235,16 @@ void main() {
     expect(lanRelayOf(dir.path), 'https://relay.mine./');
   });
 
+  test('LN7 the ports are listed on another isolate, beside a room', () async {
+    // The app asks from beside its room, whose process no isolate message can
+    // carry: an Isolate.run closure made here would hold it too.
+    final room = await Process.start('sleep', ['5']);
+    addTearDown(room.kill);
+    Future<Set<int>> ports() =>
+        room.pid > 0 ? lanPortsInBackground(dir.path) : Future.value({});
+    expect(await ports(), isEmpty);
+  });
+
   test(
     'LN7 the ports set: Native bottles on the Mac, all on Linux, switch on',
     () {

@@ -324,6 +324,12 @@ Set<int> lanPorts(String home) {
   return lanPortsOf(bottles, mac: mac);
 }
 
+/// [lanPorts] on another isolate, off the UI's (AP12). Top-level on purpose:
+/// a closure made in a method also holds `this`, and [Isolate.run] fails on
+/// whatever that reaches that can't be sent, like a room's [Process].
+Future<Set<int>> lanPortsInBackground(String home) =>
+    Isolate.run(() => lanPorts(home));
+
 /// A room this computer opened or joined, through the installed helper
 /// (LN4). It lasts until [leave], the creator's close, or the helper's end;
 /// meanwhile `<home>/lan/room.json` records it for launches (LN7).

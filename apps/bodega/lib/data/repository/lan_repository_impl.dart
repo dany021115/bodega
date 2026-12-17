@@ -1,5 +1,3 @@
-import 'dart:isolate';
-
 import 'package:bodega/data/service/engine_home.dart';
 import 'package:bodega/data/service/preference.dart';
 import 'package:bodega/data/service/repository_call.dart';
@@ -61,12 +59,7 @@ class LanRepositoryImpl implements LanRepository {
   ) => repositoryCall(() async {
     await _preferences.saveLanName(name);
     final home = _home.path;
-    // Off the UI isolate: listing a bottle's ports reads every open file of
-    // its Wine processes (AP12).
-    final room = await start(
-      home,
-      () => Isolate.run(() => engine.lanPorts(home)),
-    );
+    final room = await start(home, () => engine.lanPortsInBackground(home));
     _room = room;
     return room.states.map(lanRoomInfoOf);
   });
