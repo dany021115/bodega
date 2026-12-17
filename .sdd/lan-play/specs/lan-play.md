@@ -172,6 +172,21 @@ Only from bottles whose switch is on (LN8), and only while the computer is in a 
   the source rewritten and the checksums recomputed.
 - The original still goes to the real LAN, as it does today.
 
+**A VPN as the default route** (found 2026-12-16 on the user's Mac, ProtonVPN's `utun4`). A
+tunnel has no `IFF_BROADCAST`, so macOS refuses every send to 255.255.255.255 with
+`EADDRNOTAVAIL`, and Linux sends it into the tunnel. Neither the patch nor the capture sees a
+copy. When the room opens on such a host:
+
+- the helper captures nothing;
+- once the room's address is set, it routes 255.255.255.255 to the room's interface:
+  - `route -n add -host 255.255.255.255 -interface <iface>` on the Mac, after deleting the
+    system's host route to the tunnel;
+  - `ip route replace 255.255.255.255/32 dev <iface>` on Linux;
+- the kernel drops that route with the interface when the room ends;
+- every program's limited broadcasts then reach the room's interface. The helper passes on to
+  the room only those of the bottles above, by the same source-port check, and drops the rest;
+- the check runs when the room opens: a VPN switched on or off later needs the room reopened.
+
 **Anything else** is never captured or copied: other programs, and bottles with the switch off.
 
 The patch's own requirement, checked headless on 2026-12-16 and recorded in the patch's header:

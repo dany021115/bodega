@@ -17,7 +17,9 @@ One binary, `bodega-lan`, with its modules:
 - `switch.rs`: the switch.
 - `subnet.rs`: the subnet choice and this computer's networks.
 - `capture.rs`: the broadcast capture (LN7). BPF on the Mac and `AF_PACKET` on Linux, both
-  through `libc`. The filter and the rewrite are pure functions, tested on their own.
+  through `libc`. The filter and the rewrite are pure functions, tested on their own. It also has
+  `Guarded`, the room's interface minus the limited broadcasts the port check refuses, for a VPN
+  host, where the route sends every program's 255.255.255.255 to the room's interface.
 
 **The helper's lines** (one JSON object per line):
 

@@ -81,6 +81,22 @@ mod sys {
         Err(last)
     }
 
+    /// Limited broadcasts go out [name] (LN7), replacing the system's host
+    /// route to a tunnel, which refuses them. The kernel drops ours with the
+    /// interface. Output captured: standard output is Bodega's events.
+    pub fn route_broadcasts(name: &str) {
+        let host = ["-host", "255.255.255.255"];
+        let _ = Command::new("route")
+            .args(["-n", "delete"])
+            .args(host)
+            .output();
+        let _ = Command::new("route")
+            .args(["-n", "add"])
+            .args(host)
+            .args(["-interface", name])
+            .output();
+    }
+
     pub fn default_interface() -> Option<String> {
         let out = Command::new("route")
             .args(["-n", "get", "default"])
@@ -131,6 +147,15 @@ mod sys {
         Err(last)
     }
 
+    /// Limited broadcasts go out [name] (LN7), not into a tunnel. The kernel
+    /// drops the route with the interface. Output captured: standard output
+    /// is Bodega's events.
+    pub fn route_broadcasts(name: &str) {
+        let _ = Command::new("ip")
+            .args(["route", "replace", "255.255.255.255/32", "dev", name])
+            .output();
+    }
+
     /// The interface of the default route, from `/proc/net/route`.
     pub fn default_interface() -> Option<String> {
         let table = std::fs::read_to_string("/proc/net/route").ok()?;
@@ -141,4 +166,4 @@ mod sys {
     }
 }
 
-pub use sys::{create, default_interface, remove_leftovers};
+pub use sys::{create, default_interface, remove_leftovers, route_broadcasts};

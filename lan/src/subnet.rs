@@ -13,12 +13,13 @@ pub fn address(subnet: u8, host: u8) -> Ipv4Addr {
 pub fn local_networks() -> Vec<(Ipv4Addr, Ipv4Addr)> {
     local_interfaces()
         .into_iter()
-        .map(|(_, a, m)| (a, m))
+        .map(|(_, a, m, _)| (a, m))
         .collect()
 }
 
-/// This computer's IPv4 addresses: interface, address, netmask.
-fn local_interfaces() -> Vec<(String, Ipv4Addr, Ipv4Addr)> {
+/// This computer's IPv4 addresses: interface, address, netmask, and whether
+/// the interface takes broadcasts.
+fn local_interfaces() -> Vec<(String, Ipv4Addr, Ipv4Addr, bool)> {
     let mut out = vec![];
     let mut list: *mut libc::ifaddrs = std::ptr::null_mut();
     // SAFETY: getifaddrs fills [list], which freeifaddrs releases; every
@@ -43,6 +44,7 @@ fn local_interfaces() -> Vec<(String, Ipv4Addr, Ipv4Addr)> {
                     name,
                     Ipv4Addr::from(u32::from_be(addr.sin_addr.s_addr)),
                     Ipv4Addr::from(u32::from_be(mask.sin_addr.s_addr)),
+                    ifa.ifa_flags & libc::IFF_BROADCAST as libc::c_uint != 0,
                 ));
             }
             item = ifa.ifa_next;
@@ -56,8 +58,16 @@ fn local_interfaces() -> Vec<(String, Ipv4Addr, Ipv4Addr)> {
 pub fn address_of(name: &str) -> Option<Ipv4Addr> {
     local_interfaces()
         .into_iter()
-        .find(|(n, _, _)| n == name)
-        .map(|(_, a, _)| a)
+        .find(|(n, ..)| n == name)
+        .map(|(_, a, ..)| a)
+}
+
+/// Whether the interface named [name] takes broadcasts: a VPN's tunnel
+/// doesn't.
+pub fn broadcasts(name: &str) -> bool {
+    local_interfaces()
+        .iter()
+        .any(|(n, _, _, broadcast)| n == name && *broadcast)
 }
 
 /// Whether `10.78.[subnet].0/24` overlaps one of [networks].

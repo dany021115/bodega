@@ -101,6 +101,15 @@ Each task below says what it reworks.
   `flutter analyze` no issues; `flutter test` +1445 ~8 all passed; `tool/check_layers.sh` Layers
   OK; engine `dart analyze` no issues and `dart test` +753 ~5 all passed; `tool/version.sh check`
   OK 1.22.0.
+- [x] T18 A VPN as the default route (LN7), found in the first real test on 2026-12-16:
+  - the helper checks whether the default route's interface has `IFF_BROADCAST`;
+  - if not, it skips the capture and routes 255.255.255.255 to the room's interface;
+  - `Guarded` filters what reaches the room;
+  - helper 0.1.1, so the app installs it again.
+
+  Checked: `cargo test`, and clippy for both targets. The route needs root: the user checks it
+  with the VPN on, with `netstat -rn -f inet | grep 255.255.255.255` showing the room's interface
+  and Blur's match seen from the other computer.
 - [ ] T16 USER: a real match with friends from the debug app, on Rosetta, Mach9 and Linux. Then
   approve the commit, push and PR.
 - [ ] T17 After the merge, with the user's go: the release notes, `release-macos` with

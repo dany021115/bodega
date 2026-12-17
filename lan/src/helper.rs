@@ -22,7 +22,7 @@ use tokio::{
 use tun_rs::{AsyncDevice, SyncDevice};
 
 use crate::{
-    capture::{self, Capture},
+    capture::{self, Capture, Guarded},
     cmd::{self, Command, Event},
     platform,
     room::{self, Ctx, MAX_PLAYERS},
@@ -81,7 +81,12 @@ fn setup() -> Result<ExitCode, String> {
     platform::remove_leftovers();
     let (device, name) = platform::create().map_err(|e| format!("iface: {e}"))?;
     let mac = device.mac_address().map_err(|e| format!("iface: {e}"))?;
-    let capture = capture::open().ok();
+    // LN7: with a tunnel as the default route (a VPN), 255.255.255.255 can't
+    // go out at all, so it goes to the room's interface instead and there is
+    // nothing to capture.
+    let tunnel = platform::default_interface().is_some_and(|i| !subnet::broadcasts(&i));
+    let capture = if tunnel { None } else { capture::open().ok() };
+    let route = tunnel.then(|| name.clone());
     let mut fds = [0; 2];
     // SAFETY: pipe fills two descriptors.
     if unsafe { libc::pipe(fds.as_mut_ptr()) } != 0 {
@@ -108,7 +113,7 @@ fn setup() -> Result<ExitCode, String> {
         }
         pid => {
             drop((write, capture));
-            Ok(parent(pid, File::from(read), device, lock))
+            Ok(parent(pid, File::from(read), device, lock, route))
         }
     }
 }
@@ -131,7 +136,13 @@ fn read_line_unbuffered() -> Result<String, String> {
     Err("line too long".into())
 }
 
-fn parent(pid: libc::pid_t, config: File, device: SyncDevice, lock: File) -> ExitCode {
+fn parent(
+    pid: libc::pid_t,
+    config: File,
+    device: SyncDevice,
+    lock: File,
+    route: Option<String>,
+) -> ExitCode {
     // Ctrl-C and the like stop the child; this side always cleans up.
     // SAFETY: setting signal dispositions to ignore.
     unsafe {
@@ -149,8 +160,13 @@ fn parent(pid: libc::pid_t, config: File, device: SyncDevice, lock: File) -> Exi
             Ok(_) if configured => {}
             Ok(_) => {
                 configured = true;
-                if let Err(error) = configure(&device, &line) {
-                    emit(&Event::Error { error });
+                match configure(&device, &line) {
+                    Err(error) => emit(&Event::Error { error }),
+                    // ponytail: set once at the start; a VPN switched on or
+                    // off mid-room needs the room reopened.
+                    Ok(()) => route
+                        .iter()
+                        .for_each(|name| platform::route_broadcasts(name)),
                 }
             }
         }
@@ -235,8 +251,14 @@ async fn serve(
     capture: Option<Capture>,
     mut config: File,
 ) -> i32 {
+    let ports = Arc::new(RwLock::new(HashSet::<u16>::new()));
+    let room_address = Arc::new(Mutex::new(None::<Ipv4Addr>));
     let iface = match AsyncDevice::new(device) {
-        Ok(iface) => Arc::new(iface),
+        Ok(inner) => Arc::new(Guarded {
+            inner,
+            ports: ports.clone(),
+            address: room_address.clone(),
+        }),
         Err(e) => {
             emit(&Event::Error {
                 error: format!("iface: {e}"),
@@ -248,8 +270,6 @@ async fn serve(
     let (events, mut events_rx) = mpsc::unbounded_channel();
     let (leave, leave_rx) = watch::channel(false);
     let (captured, captured_rx) = mpsc::channel(64);
-    let ports = Arc::new(RwLock::new(HashSet::<u16>::new()));
-    let room_address = Arc::new(Mutex::new(None::<Ipv4Addr>));
 
     // Events go out; the room's address also goes to the parent, once.
     let address = room_address.clone();
@@ -337,7 +357,7 @@ async fn serve(
     i32::from(result.is_err())
 }
 
-async fn open(name: &str, relay: &str, ctx: Ctx<AsyncDevice>) -> anyhow::Result<()> {
+async fn open(name: &str, relay: &str, ctx: Ctx<Guarded<AsyncDevice>>) -> anyhow::Result<()> {
     let relay = relay.parse().map_err(|_| anyhow::anyhow!("bad-relay"))?;
     let ep = room::endpoint(Some(relay)).await?;
     if timeout(Duration::from_secs(15), ep.online()).await.is_err() {
@@ -350,7 +370,7 @@ async fn open(name: &str, relay: &str, ctx: Ctx<AsyncDevice>) -> anyhow::Result<
     room::host(ep, addr, name, subnet, ctx, MAX_PLAYERS).await
 }
 
-async fn join(name: &str, code: &str, ctx: Ctx<AsyncDevice>) -> anyhow::Result<()> {
+async fn join(name: &str, code: &str, ctx: Ctx<Guarded<AsyncDevice>>) -> anyhow::Result<()> {
     let relay = room::Code::decode(code).and_then(|c| c.addr.relay_urls().next().cloned());
     let ep = room::endpoint(relay).await?;
     let networks = subnet::local_networks();

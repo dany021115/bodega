@@ -6,7 +6,14 @@
 //! Bodega names, and [rewrite] makes each one a broadcast from this player's
 //! room address.
 
-use std::{collections::HashSet, net::Ipv4Addr};
+use std::{
+    collections::HashSet,
+    io,
+    net::Ipv4Addr,
+    sync::{Arc, Mutex, RwLock},
+};
+
+use crate::iface::Iface;
 
 const ETHERNET: usize = 14;
 
@@ -36,6 +43,41 @@ pub fn keep(frame: &[u8], own: Ipv4Addr, ports: &HashSet<u16>) -> bool {
         && ip[16..20] == [255; 4]
         && ip.len() >= ihl + 8
         && ports.contains(&u16::from_be_bytes([ip[ihl], ip[ihl + 1]]))
+}
+
+/// Whether [frame] is IPv4 to 255.255.255.255.
+pub fn limited(frame: &[u8]) -> bool {
+    ipv4(frame).is_some_and(|(ip, _)| ip[16..20] == [255; 4])
+}
+
+/// The room's interface, minus this computer's limited broadcasts that [keep]
+/// refuses. With a VPN as the default route, every app's 255.255.255.255
+/// goes to the room's interface (`platform::route_broadcasts`); only the
+/// named bottles' go on to the room.
+pub struct Guarded<I> {
+    pub inner: I,
+    pub ports: Arc<RwLock<HashSet<u16>>>,
+    /// This player's room address, once the room gives it.
+    pub address: Arc<Mutex<Option<Ipv4Addr>>>,
+}
+
+impl<I: Iface> Iface for Guarded<I> {
+    async fn recv(&self, buf: &mut [u8]) -> io::Result<usize> {
+        loop {
+            let n = self.inner.recv(buf).await?;
+            let frame = &buf[..n];
+            let address = *self.address.lock().unwrap();
+            if !limited(frame)
+                || address.is_some_and(|a| keep(frame, a, &self.ports.read().unwrap()))
+            {
+                return Ok(n);
+            }
+        }
+    }
+
+    async fn send(&self, frame: &[u8]) -> io::Result<()> {
+        self.inner.send(frame).await
+    }
 }
 
 /// [frame] as a broadcast from [mac] and [address] on the room, with its
@@ -350,6 +392,45 @@ mod tests {
 
     fn ports() -> HashSet<u16> {
         HashSet::from([6112])
+    }
+
+    #[test]
+    fn only_255_255_255_255_is_a_limited_broadcast() {
+        assert!(limited(&broadcast(ROOM, 6112)));
+        let mut subnet = broadcast(ROOM, 6112);
+        subnet[14 + 16..14 + 20].copy_from_slice(&[10, 78, 42, 255]);
+        assert!(!limited(&subnet));
+        assert!(!limited(&[0; 20]));
+    }
+
+    // LN7: with a VPN, every app's limited broadcasts reach the room's
+    // interface; only the named bottles' go on to the room.
+    #[tokio::test]
+    async fn the_room_gets_only_the_named_bottles_limited_broadcasts() {
+        let (inner, host) = crate::iface::mem();
+        let address = Arc::new(Mutex::new(None));
+        let guarded = Guarded {
+            inner,
+            ports: Arc::new(RwLock::new(ports())),
+            address: address.clone(),
+        };
+        let mut subnet = broadcast(ROOM, 5353);
+        subnet[14 + 16..14 + 20].copy_from_slice(&[10, 78, 42, 255]);
+        // Before the room gives an address, none; then the named port's only.
+        for frame in [
+            broadcast(ROOM, 6112),
+            subnet.clone(),
+            broadcast(ROOM, 17500),
+            broadcast(ROOM, 6112),
+        ] {
+            host.send.send(frame).unwrap();
+        }
+        let mut buf = [0; 1500];
+        let n = guarded.recv(&mut buf).await.unwrap();
+        assert_eq!(buf[..n], subnet[..]);
+        *address.lock().unwrap() = Some(ROOM);
+        let n = guarded.recv(&mut buf).await.unwrap();
+        assert_eq!(buf[..n], broadcast(ROOM, 6112)[..]);
     }
 
     #[test]
