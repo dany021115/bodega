@@ -202,6 +202,44 @@ void main() {
     expect(File('$dest.part').lengthSync(), 1000);
   });
 
+  test('a disk with less room than the file plus the reserve is refused '
+      'before a byte is written', () async {
+    downloader.freeSpace = (_) async => bytes.length + Downloader.reserve - 1;
+
+    await expectLater(
+      downloader.fetch(url, dest, cancel: CancelToken()),
+      throwsA(
+        AppError.notEnoughSpace(
+          bytes.length + Downloader.reserve,
+          bytes.length + Downloader.reserve - 1,
+        ),
+      ),
+    );
+
+    expect(File(dest).existsSync(), isFalse);
+    expect(File('$dest.part').existsSync(), isFalse);
+  });
+
+  test('a disk with exactly the room needed downloads', () async {
+    downloader.freeSpace = (_) async => bytes.length + Downloader.reserve;
+
+    expect(await downloader.fetch(url, dest, cancel: CancelToken()), dest);
+    expect(File(dest).lengthSync(), bytes.length);
+  });
+
+  test(
+    'a disk that does not say its room does not stop the download',
+    () async {
+      downloader.freeSpace = (_) async => null;
+
+      expect(await downloader.fetch(url, dest, cancel: CancelToken()), dest);
+    },
+  );
+
+  test('the real free space of the folder is a positive number', () async {
+    expect(await Downloader(Dio()).freeSpace(dir.path), greaterThan(0));
+  });
+
   test('refuses what is not HTTPS, without asking', () async {
     downloader.httpsOnly = true;
 

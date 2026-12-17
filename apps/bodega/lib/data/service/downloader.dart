@@ -17,6 +17,13 @@ class Downloader {
   @visibleForTesting
   bool httpsOnly = true;
 
+  /// The bytes free where [dir] lives, or null when the system does not say.
+  @visibleForTesting
+  Future<int?> Function(String dir) freeSpace = _freeBytes;
+
+  /// What stays free after a download, so the disk is not left full.
+  static const reserve = 200 * 1000 * 1000;
+
   /// Returns [dest], or null if [cancel] fired, which removes the `.part`. Any
   /// other failure leaves it, for the next attempt to resume.
   // ponytail: no If-Range; a file changed on the server between two attempts
@@ -68,6 +75,15 @@ class Downloader {
       var received = resumed ? offset : 0;
       final total = length == null ? null : received + length;
 
+      // Before writing: what is still to come must fit, with the reserve.
+      if (length != null) {
+        final free = await freeSpace(part.parent.path);
+        if (free != null && free < length + reserve) {
+          await response.data!.stream.listen(null).cancel();
+          throw AppError.notEnoughSpace(length + reserve, free);
+        }
+      }
+
       final sink = part.openWrite(
         mode: resumed ? FileMode.append : FileMode.write,
       );
@@ -99,5 +115,23 @@ class Downloader {
     if (httpsOnly && uri.scheme != 'https') {
       throw AppError.unknown(detail: 'not an HTTPS download: $uri');
     }
+  }
+}
+
+/// The free bytes on the volume of [dir], from `df`; null if it cannot tell.
+Future<int?> _freeBytes(String dir) async {
+  try {
+    final result = await Process.run('df', ['-Pk', dir]);
+    if (result.exitCode != 0) return null;
+    // POSIX output: a header, then `fs blocks used available capacity mount`.
+    final columns = (result.stdout as String)
+        .trim()
+        .split('\n')
+        .last
+        .split(RegExp(r'\s+'));
+    final kilobytes = int.tryParse(columns.length > 3 ? columns[3] : '');
+    return kilobytes == null ? null : kilobytes * 1024;
+  } on ProcessException {
+    return null;
   }
 }
