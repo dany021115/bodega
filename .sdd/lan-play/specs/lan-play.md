@@ -163,7 +163,8 @@ Only from bottles whose switch is on (LN8), and only while the computer is in a 
 
 **A Native bottle (Mac), and every bottle on Linux.**
 
-- The helper captures, on the default route's interface, outgoing UDP to 255.255.255.255:
+- The helper captures, on the interface the kernel sends 255.255.255.255 out, outgoing UDP to
+  255.255.255.255:
   - with BPF on the Mac;
   - with `AF_PACKET` on Linux.
 - It keeps only the sends from a source port that one of those bottles' processes holds. Every
@@ -187,6 +188,10 @@ copy. When the room opens on such a host:
 - every program's limited broadcasts then reach the room's interface. The helper passes on to
   the room only those of the bottles above, by the same source-port check, and drops the rest;
 - the check runs when the room opens: a VPN switched on or off later needs the room reopened.
+- the check asks which interface carries 255.255.255.255 under the system's policy routing (on
+  Linux, `ip -4 route get 255.255.255.255`), not only the main table's default route: Mullvad
+  leaves `wlan0` as the main default and sends broadcasts through its own table by `ip rule`,
+  which `/proc/net/route` hides.
 
 **Anything else** is never captured or copied: other programs, and bottles with the switch off.
 

@@ -112,6 +112,11 @@ Each task below says what it reworks.
   Checked: `cargo test`, and clippy for both targets. The route needs root: the user checks it
   with the VPN on, with `netstat -rn -f inet | grep 255.255.255.255` showing the room's interface
   and Blur's match seen from the other computer.
+  - 2026-12-16 (Linux, Mullvad): Mullvad keeps `wlan0` as the main table's default and routes
+    through its own table by `ip rule`, so `/proc/net/route` still looked like a broadcast
+    interface and the helper captured on `wlan0` without routing broadcasts to the room. Helper
+    0.1.3 asks the kernel (`ip -4 route get 255.255.255.255`), sees `wg0-mullvad` (no
+    `IFF_BROADCAST`), skips the capture and routes 255.255.255.255 to the room's interface.
 - [ ] T16 USER: a real match with friends from the debug app, on Rosetta, Mach9 and Linux. Then
   approve the commit, push and PR.
 - [ ] T17 After the merge, with the user's go: the release notes, `release-macos` with

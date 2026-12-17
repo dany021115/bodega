@@ -208,13 +208,46 @@ mod sys {
             .output();
     }
 
-    /// The interface of the default route, from `/proc/net/route`.
+    /// The interface limited broadcasts go out, asking the kernel with the
+    /// system's policy routing (a VPN's own table) instead of reading the
+    /// main table's default route.
     pub fn default_interface() -> Option<String> {
+        let out = Command::new("ip")
+            .args(["-4", "route", "get", "255.255.255.255"])
+            .output()
+            .ok()?;
+        if out.status.success() {
+            let text = String::from_utf8_lossy(&out.stdout);
+            if let Some(dev) = dev_of_route_get(&text) {
+                return Some(dev);
+            }
+        }
         let table = std::fs::read_to_string("/proc/net/route").ok()?;
         table.lines().skip(1).find_map(|line| {
             let fields: Vec<&str> = line.split_whitespace().collect();
             (fields.get(1) == Some(&"00000000")).then(|| fields[0].to_string())
         })
+    }
+
+    /// The interface named after `dev` in `ip route get`'s output.
+    fn dev_of_route_get(output: &str) -> Option<String> {
+        let mut words = output.split_whitespace();
+        while let Some(word) = words.next() {
+            if word == "dev" {
+                return words.next().map(str::to_string);
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn route_get_names_the_policy_routed_interface() {
+        let out = "broadcast 255.255.255.255 dev wg0-mullvad table 1836018789 src 10.131.48.216 uid 1000\n";
+        assert_eq!(dev_of_route_get(out), Some("wg0-mullvad".into()));
+        assert_eq!(
+            dev_of_route_get("RTNETLINK answers: Network is unreachable\n"),
+            None
+        );
     }
 }
 
