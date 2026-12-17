@@ -40,6 +40,7 @@ pub fn lock() -> Result<File, String> {
 #[cfg(target_os = "macos")]
 mod sys {
     use super::*;
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
     /// The pairs tried, `feth7800`/`feth7801` to `feth7898`/`feth7899`.
     fn pairs() -> impl Iterator<Item = (String, String)> {
@@ -81,20 +82,71 @@ mod sys {
         Err(last)
     }
 
-    /// Limited broadcasts go out [name] (LN7), replacing the system's host
-    /// route to a tunnel, which refuses them. The kernel drops ours with the
-    /// interface. Output captured: standard output is Bodega's events.
+    /// Limited broadcasts go out [name] (LN7), replacing the system's route
+    /// for them to a tunnel, which refuses them. Ours is built as configd
+    /// builds its own: 255.255.255.255/32, cloning, through the interface's
+    /// link. route(8) can't write that address (inet_addr reads it as its
+    /// error value), and the kernel refuses it as a host route (EINVAL,
+    /// measured 2026-12-16). The kernel drops ours with the interface.
     pub fn route_broadcasts(name: &str) {
-        let host = ["-host", "255.255.255.255"];
-        let _ = Command::new("route")
-            .args(["-n", "delete"])
-            .args(host)
-            .output();
-        let _ = Command::new("route")
-            .args(["-n", "add"])
-            .args(host)
-            .args(["-interface", name])
-            .output();
+        let Ok(c) = CString::new(name) else {
+            return;
+        };
+        // SAFETY: a NUL-terminated name.
+        let index = unsafe { libc::if_nametoindex(c.as_ptr()) };
+        // SAFETY: a new socket, owned once.
+        let fd = unsafe { libc::socket(libc::PF_ROUTE, libc::SOCK_RAW, 0) };
+        if index == 0 || fd < 0 {
+            return;
+        }
+        // SAFETY: a fresh descriptor.
+        let fd = unsafe { OwnedFd::from_raw_fd(fd) };
+        for message in [
+            route_message(libc::RTM_DELETE, 0),
+            route_message(libc::RTM_ADD, index as u16),
+        ] {
+            // SAFETY: writes [message]'s own bytes. A failed delete (none
+            // there) is fine; the kernel's answer isn't read.
+            unsafe { libc::write(fd.as_raw_fd(), message.as_ptr().cast(), message.len()) };
+        }
+    }
+
+    /// A routing message for 255.255.255.255/32: to the interface numbered
+    /// [index], or, with 0, without a gateway (to delete it).
+    pub fn route_message(kind: libc::c_int, index: u16) -> Vec<u8> {
+        fn bytes<T>(value: &T) -> &[u8] {
+            // SAFETY: a plain C struct, read as its own bytes.
+            unsafe {
+                std::slice::from_raw_parts((value as *const T).cast(), std::mem::size_of::<T>())
+            }
+        }
+        // SAFETY: all-zero is valid for these C structs.
+        let (mut header, mut all, mut link): (
+            libc::rt_msghdr,
+            libc::sockaddr_in,
+            libc::sockaddr_dl,
+        ) = unsafe { std::mem::zeroed() };
+        all.sin_len = std::mem::size_of::<libc::sockaddr_in>() as u8;
+        all.sin_family = libc::AF_INET as u8;
+        all.sin_addr.s_addr = u32::MAX;
+        link.sdl_len = std::mem::size_of::<libc::sockaddr_dl>() as u8;
+        link.sdl_family = libc::AF_LINK as u8;
+        link.sdl_index = index;
+        let gateway = index != 0;
+        header.rtm_version = libc::RTM_VERSION as u8;
+        header.rtm_type = kind as u8;
+        header.rtm_flags = libc::RTF_UP | libc::RTF_STATIC | libc::RTF_CLONING;
+        header.rtm_addrs =
+            libc::RTA_DST | libc::RTA_NETMASK | if gateway { libc::RTA_GATEWAY } else { 0 };
+        header.rtm_seq = 1;
+        // Addresses in RTA order: destination, gateway, netmask.
+        let mut tail = bytes(&all).to_vec();
+        if gateway {
+            tail.extend_from_slice(bytes(&link));
+        }
+        tail.extend_from_slice(bytes(&all));
+        header.rtm_msglen = (std::mem::size_of::<libc::rt_msghdr>() + tail.len()) as u16;
+        [bytes(&header), &tail].concat()
     }
 
     pub fn default_interface() -> Option<String> {
@@ -167,3 +219,24 @@ mod sys {
 }
 
 pub use sys::{create, default_interface, remove_leftovers, route_broadcasts};
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    #[test]
+    fn the_broadcast_route_message_is_whole() {
+        let header = std::mem::size_of::<libc::rt_msghdr>();
+        let add = super::sys::route_message(libc::RTM_ADD, 31);
+        assert_eq!(usize::from(u16::from_ne_bytes([add[0], add[1]])), add.len());
+        assert_eq!(add.len(), header + 16 + 20 + 16);
+        // 255.255.255.255, then the link of interface 31, then the /32 mask.
+        assert_eq!(add[header..header + 8], [16, 2, 0, 0, 255, 255, 255, 255]);
+        assert_eq!(add[header + 17], libc::AF_LINK as u8);
+        assert_eq!(u16::from_ne_bytes([add[header + 18], add[header + 19]]), 31);
+        assert_eq!(
+            add[header + 36..header + 44],
+            [16, 2, 0, 0, 255, 255, 255, 255]
+        );
+        let delete = super::sys::route_message(libc::RTM_DELETE, 0);
+        assert_eq!(delete.len(), header + 32);
+    }
+}

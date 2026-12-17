@@ -105,7 +105,9 @@ Each task below says what it reworks.
   - the helper checks whether the default route's interface has `IFF_BROADCAST`;
   - if not, it skips the capture and routes 255.255.255.255 to the room's interface;
   - `Guarded` filters what reaches the room;
-  - helper 0.1.1, so the app installs it again.
+  - helper 0.1.1, so the app installs it again. The first real run showed `route -n add -host`
+    refused with `EINVAL` (`route -n monitor`); 0.1.2 writes configd's form of the route through
+    the routing socket instead.
 
   Checked: `cargo test`, and clippy for both targets. The route needs root: the user checks it
   with the VPN on, with `netstat -rn -f inet | grep 255.255.255.255` showing the room's interface

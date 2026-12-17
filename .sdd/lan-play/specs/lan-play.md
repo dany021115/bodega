@@ -179,8 +179,9 @@ copy. When the room opens on such a host:
 
 - the helper captures nothing;
 - once the room's address is set, it routes 255.255.255.255 to the room's interface:
-  - `route -n add -host 255.255.255.255 -interface <iface>` on the Mac, after deleting the
-    system's host route to the tunnel;
+  - on the Mac, through the routing socket, the route configd keeps for the primary interface
+    (255.255.255.255/32, cloning) is replaced by the same route to the room's interface. The
+    kernel refuses a host route there (`EINVAL`), and route(8) can't write the address;
   - `ip route replace 255.255.255.255/32 dev <iface>` on Linux;
 - the kernel drops that route with the interface when the room ends;
 - every program's limited broadcasts then reach the room's interface. The helper passes on to
