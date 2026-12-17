@@ -1659,7 +1659,9 @@ void main() {
           final picker = _SavePicker()..path = '/Users/me/steam.tar.gz';
           FileSelectorPlatform.instance = picker;
           await pumpColumn(tester, locale);
-          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
 
           expect(picker.asked, hasLength(1));
@@ -1673,9 +1675,12 @@ void main() {
 
         testWidgets('a name without .gz gets .tar.gz $lang', (tester) async {
           final l10n = lookupAppL10n(locale);
-          FileSelectorPlatform.instance = _SavePicker()..path = '/Users/me/steam';
+          FileSelectorPlatform.instance = _SavePicker()
+            ..path = '/Users/me/steam';
           await pumpColumn(tester, locale);
-          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
 
           verify(
@@ -1691,7 +1696,9 @@ void main() {
           final l10n = lookupAppL10n(locale);
           FileSelectorPlatform.instance = _SavePicker();
           await pumpColumn(tester, locale);
-          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
 
           verifyNever(() => bottles.add(any()));
@@ -1704,7 +1711,9 @@ void main() {
           FileSelectorPlatform.instance = _SavePicker()
             ..path = '/Users/me/steam.tar.gz';
           await pumpColumn(tester, locale, isOpen: true);
-          await tester.tap(find.widgetWithText(OutlinedButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
 
           expect(find.text(l10n.bottleStopConfirm(_bottle)), findsOneWidget);
@@ -1719,7 +1728,9 @@ void main() {
               ),
             );
           }
-          await tester.tap(find.widgetWithText(FilledButton, l10n.commonExport));
+          await tester.tap(
+            find.widgetWithText(FilledButton, l10n.commonExport),
+          );
           await tester.pumpAndSettle();
           verify(
             () => bottles.add(
@@ -1755,7 +1766,10 @@ void main() {
               duplicating: duplicating,
               importing: importing,
             );
-            final export = find.widgetWithText(OutlinedButton, l10n.commonExport);
+            final export = find.widgetWithText(
+              OutlinedButton,
+              l10n.commonExport,
+            );
             expect(tester.widget<OutlinedButton>(export).onPressed, isNull);
           }
         });
@@ -2353,6 +2367,10 @@ void main() {
         const AppError.downloadCut(1234000000, 2468000000, detail: detail),
         ['234', '468'],
       ),
+      (
+        const AppError.notEnoughSpace(2468000000, 1234000000, detail: detail),
+        ['468', '234'],
+      ),
       (const AppError.updateNotInstallable(detail: detail), []),
       (
         const AppError.updateNoChecksum(
@@ -2384,7 +2402,7 @@ void main() {
     test('the cases hold every code', () {
       expect({
         for (final (error, _) in codes) error.runtimeType,
-      }, hasLength(49));
+      }, hasLength(50));
     });
 
     for (final (language, l10n) in [('en', en), ('es', es)]) {
@@ -2514,6 +2532,16 @@ void main() {
       expect(
         cut.localized(es),
         allOf(contains('1.234 MB'), contains('2.468 MB')),
+      );
+    });
+
+    test('not enough space counts MB of 10^6 bytes, for the locale', () {
+      const full = AppError.notEnoughSpace(2468000000, 1234000000);
+      expect(full.localized(en), contains('needs 2,468 MB'));
+      expect(full.localized(en), contains('has 1,234 MB'));
+      expect(
+        full.localized(es),
+        allOf(contains('2.468 MB'), contains('1.234 MB')),
       );
     });
 

@@ -274,6 +274,14 @@ sealed class AppError with _$AppError implements Exception {
     String? detail,
   }) = DownloadCutError;
 
+  /// The disk holds [free] bytes, and the download needs [needed], a reserve
+  /// included. Nothing was written.
+  const factory AppError.notEnoughSpace(
+    int needed,
+    int free, {
+    String? detail,
+  }) = NotEnoughSpaceError;
+
   /// This release has nothing this copy of Bodega can install by itself.
   const factory AppError.updateNotInstallable({String? detail}) =
       UpdateNotInstallableError;
