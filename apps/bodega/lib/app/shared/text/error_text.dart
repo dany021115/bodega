@@ -120,8 +120,8 @@ extension AppErrorText on AppError {
       megabytes(total),
     ),
     NotEnoughSpaceError(:final needed, :final free) => l10n.errNotEnoughSpace(
-      megabytes(needed),
-      megabytes(free),
+      sizeText(l10n, needed),
+      sizeText(l10n, free),
     ),
     UpdateNotInstallableError() => l10n.errUpdateNotInstallable,
     UpdateNoChecksumError(:final file) => l10n.errUpdateNoChecksum(file),

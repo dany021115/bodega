@@ -8,7 +8,7 @@ A download that does not fit fails halfway, after minutes on a slow link, with a
 
 - **DS1** Before writing, the app compares the bytes still to come with the free space of the disk that holds `downloads/`. If they plus a reserve of 200 MB do not fit, nothing is written and an error says how many MB it needs and how many the disk has.
 - **DS2** Resumed downloads count only what is missing. A server that gives no length, and a disk that does not report its free space, are not blocked: the check only refuses what it knows will not fit.
-- **DS3** The numbers are MB of 10^6 bytes, as the progress text counts them (L13).
+- **DS3** Sizes are in MB of 10^6 bytes, and in GB (one decimal) from a thousand MB on, as every other size of the app (F-15).
 
 ## Out of scope
 

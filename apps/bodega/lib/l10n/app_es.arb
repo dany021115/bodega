@@ -320,7 +320,7 @@
   "errSwitchGameRunning": "{path} ya está en marcha. Páralo primero.",
   "errNoSwitchKeys": "{source} no tiene claves: elige un archivo .keys o una carpeta que tenga alguno.",
   "errDownloadCut": "La descarga se cortó en {received} MB de {total} MB. Vuelve a intentarlo: sigue desde ahí.",
-  "errNotEnoughSpace": "No hay espacio suficiente: esta descarga necesita {needed} MB y el disco tiene {free} MB. Libera espacio y vuelve a intentarlo.",
+  "errNotEnoughSpace": "No hay espacio suficiente: esta descarga necesita {needed} y el disco tiene {free}. Libera espacio y vuelve a intentarlo.",
   "errUpdateNotInstallable": "Esta versión no se puede instalar desde la app. Descárgala desde la página de la versión.",
   "errUpdateNoChecksum": "La versión no trae el checksum de {file}, así que Bodega no la instala.",
   "errUpdateNoSignature": "La versión no trae la firma de {file}, así que Bodega no puede saber quién la hizo y no la instala. Descárgala desde la página de la versión.",

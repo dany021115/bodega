@@ -2369,7 +2369,7 @@ void main() {
       ),
       (
         const AppError.notEnoughSpace(2468000000, 1234000000, detail: detail),
-        ['468', '234'],
+        ['GB'],
       ),
       (const AppError.updateNotInstallable(detail: detail), []),
       (
@@ -2535,14 +2535,17 @@ void main() {
       );
     });
 
-    test('not enough space counts MB of 10^6 bytes, for the locale', () {
-      const full = AppError.notEnoughSpace(2468000000, 1234000000);
-      expect(full.localized(en), contains('needs 2,468 MB'));
-      expect(full.localized(en), contains('has 1,234 MB'));
+    test('not enough space says MB under a gigabyte and GB from there', () {
+      const big = AppError.notEnoughSpace(2468000000, 1234000000);
+      expect(big.localized(en), contains('needs 2.5 GB'));
+      expect(big.localized(en), contains('has 1.2 GB'));
       expect(
-        full.localized(es),
-        allOf(contains('2.468 MB'), contains('1.234 MB')),
+        big.localized(es),
+        allOf(contains('2,5 GB'), contains('1,2 GB')),
       );
+      const small = AppError.notEnoughSpace(300000000, 999000000);
+      expect(small.localized(en), contains('needs 300 MB'));
+      expect(small.localized(en), contains('has 999 MB'));
     });
 
     group('problem texts', () {

@@ -1947,25 +1947,17 @@
       }
     }
   },
-  "errNotEnoughSpace": "Not enough free space: this download needs {needed} MB and the disk has {free} MB. Free some space and try again.",
+  "errNotEnoughSpace": "Not enough free space: this download needs {needed} and the disk has {free}. Free some space and try again.",
   "@errNotEnoughSpace": {
-    "description": "Error, in the error panel of the screen that failed or in a toast: the disk has less free space than a download needs, so nothing was downloaded. needed (it includes a safety reserve) and free are MB of 10^6 bytes, as downloadProgress counts them.",
+    "description": "Error, in the error panel of the screen that failed or in a toast: the disk has less free space than a download needs, so nothing was downloaded. needed (it includes a safety reserve) and free are each a sizeMegabytes or sizeGigabytes.",
     "placeholders": {
       "needed": {
-        "type": "double",
-        "format": "decimalPatternDigits",
-        "optionalParameters": {
-          "decimalDigits": 0
-        },
-        "example": "2468"
+        "type": "String",
+        "example": "2.5 GB"
       },
       "free": {
-        "type": "double",
-        "format": "decimalPatternDigits",
-        "optionalParameters": {
-          "decimalDigits": 0
-        },
-        "example": "1234"
+        "type": "String",
+        "example": "1.2 GB"
       }
     }
   },
