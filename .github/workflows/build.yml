@@ -52,9 +52,24 @@ jobs:
           set -euo pipefail
           cd src/sources/wine
           for p in ../../../patches/*.patch; do [ -e "$p" ] || continue; echo "applying $p"; patch -p1 < "$p"; done
+      # Homebrew stopped building Intel bottles in September 2026: from its current formulas,
+      # brew compiles LLVM and Rust here until the job times out. This homebrew-core commit
+      # (2026-08-24) is from before that, and its Intel bottles are still served.
       - name: toolchain
+        timeout-minutes: 20
+        env:
+          HOMEBREW_CORE_COMMIT: 802fec540ad874850f62faaa7b0399f70ac05b4c
+          HOMEBREW_NO_INSTALL_FROM_API: "1"
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_UPGRADE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
         run: |
           set -euo pipefail
+          core="$(brew --repository)/Library/Taps/homebrew/homebrew-core"
+          git init -q "$core"
+          git -C "$core" fetch -q --depth 1 https://github.com/Homebrew/homebrew-core "$HOMEBREW_CORE_COMMIT"
+          git -C "$core" checkout -q -f FETCH_HEAD
           brew install -q mingw-w64 bison pkg-config ccache gnutls freetype sdl2 libpng jpeg-turbo gstreamer molten-vk || true
           echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
           x86_64-w64-mingw32-gcc --version | head -1
