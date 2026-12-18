@@ -4,8 +4,10 @@ Each requirement of `specs/lan-play.md`, checked on `feat/lan-play` at `fce9027`
 commands' real output, and the user's real matches of 2026-12-16 and 2026-12-17.
 
 - The agent scenarios all pass.
-- Some user scenarios are still open, listed at the end. LN13's own path is one of them, and the
-  release waits for Bodega's relay (LN6, T14).
+- Some user scenarios are still open, listed at the end. LN13's own path is one of them.
+- After this check the user chose to ship 1.22.0 with n0's public relay (LN6, amended). It is out
+  for Linux since 2026-12-17 and for the Mac since 2026-12-18. Where the text below says that the
+  release waits for T14, that decision replaces it.
 - Verify changed the spec twice:
   - LN2 said the parent only waits. It also configures the interface and adds the LN7 and LN13
     routes after its checks.
@@ -299,12 +301,11 @@ So the parent would accept them. The VPN's own DNS, `10.2.0.1`, is a host route
 
 ## Open, for the user
 
-1. **T14.** Bodega's relay, or the decision to ship the first version with n0's. A member joining
-   from ETECSA (T5).
+1. **T14.** Bodega's own relay. A member joining from ETECSA (T5).
 2. **LN13.** Blur with VPNs and another interface on the host: alias routes appear on the joiner
    (`netstat -rn -f inet | grep feth78`), and the join works.
-3. **LN7.** A Rosetta bottle, after the engine build with patch 0031 (T17). The switch off sends
-   nothing.
+3. **LN7.** A Rosetta bottle: 1.22.0's engine has patch 0031, and no game has been tried on it
+   yet. The switch off sends nothing.
 4. **LN2 and LN6.**
    - `ps -o user,command` and `lsof -i -n -P` while in a room;
    - the leftover cleanup after a forced kill;

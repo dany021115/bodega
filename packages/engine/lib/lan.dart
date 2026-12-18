@@ -5,8 +5,9 @@ part of 'engine.dart';
 
 /// The relay rooms are opened with (LN6), unless `<home>/lan/relay` names
 /// another.
-// ponytail: n0's public relay, which n0 allows for development only. Bodega's
-// own relay replaces it before the release (T14).
+// ponytail: n0's public relay, which n0 recommends for development and hobby
+// use only. The user chose to ship 1.22.0 with it; Bodega's own replaces it
+// later (T14).
 const lanRelay = 'https://use1-1.relay.n0.iroh.link./';
 
 /// The relay a room opened from [home] uses (LN6).
