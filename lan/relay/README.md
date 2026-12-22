@@ -4,10 +4,12 @@ A room's players find each other through a relay: it passes their addresses for 
 and carries their traffic when no direct path works (Starlink's CGNAT, some mobile networks). The
 traffic is QUIC, encrypted end to end: the relay sees addresses and encrypted bytes only.
 
-Bodega 1.22.0 uses n0's public relay (`lanRelay` in `packages/engine/lib/lan.dart`), and its
-notes call rooms a beta. n0 recommends its public relays for development and hobby use, not
-production, and limits them by everyone's traffic, so Bodega moves to this one when it exists.
-A member uses the relay in the room's code, so players on older versions still join.
+Bodega's relay is `https://bodega-relay.duckdns.org./` (`lanRelay` in
+`packages/engine/lib/lan.dart`) from 1.22.1. Bodega 1.22.0 used n0's public relay, which n0
+recommends for development and hobby use only. A member uses the relay in the room's code, so
+players on either version still join each other's rooms.
+
+It runs on a server that also runs Dokploy, set up as in "Beside Dokploy" below.
 
 ## The server
 
@@ -78,6 +80,73 @@ curl -I https://relay.example.org/      # answers once the certificate is issued
 ## Point Bodega at it
 
 - For a release: set `lanRelay` in `packages/engine/lib/lan.dart` to `https://relay.example.org./`.
+- Check it from the repository: `cd lan && BODEGA_TEST_RELAY=https://relay.example.org./ cargo
+  test -- --ignored the_mtu_fits_a_relayed_datagram` passes datagrams through it.
 - To try it first, on one computer: write the URL in `<Bodega's data folder>/lan/relay`, or run
   `bodega lan open --relay https://relay.example.org./`. Members take the relay from the code, so
   only whoever opens the room needs it.
+
+## Beside Dokploy
+
+How Bodega's own relay runs, on a server where Dokploy's Traefik already owns ports 80 and 443.
+Traefik passes the relay's name through untouched, so the relay keeps its own Let's Encrypt
+certificate (TLS-ALPN-01 through the passthrough), and Dokploy's apps and certificates are not
+touched. Its HTTP and HTTPS ports listen only on `docker_gwbridge`'s address, which Traefik's
+container reaches; QUIC address discovery listens publicly.
+
+- Build as in Install, in a scratch folder, then remove what the build added. iroh-relay 1.7.0
+  needs a `contact` for Let's Encrypt.
+- `/etc/iroh-relay.toml`:
+
+  ```toml
+  enable_relay = true
+  enable_metrics = false
+  enable_quic_addr_discovery = true
+  http_bind_addr = "172.18.0.1:3340"
+  # The URL clients dial: without it, iroh-relay derives one with port 3443 and the
+  # handshake of relay protocol v3 does not match.
+  relay_urls = ["https://relay.example.org/"]
+
+  [tls]
+  hostname = "relay.example.org"
+  https_bind_addr = "172.18.0.1:3443"
+  quic_bind_addr = "[::]:7842"
+  cert_mode = "LetsEncrypt"
+  prod_tls = true
+  contact = "you@example.org"
+  cert_dir = "/var/lib/iroh-relay/certs"
+  ```
+
+- The service as in Install, with `After=network-online.target docker.service` (Docker creates
+  `docker_gwbridge`), without `AmbientCapabilities`, and with `ProtectSystem=strict`,
+  `ReadWritePaths=/var/lib/iroh-relay`.
+- `/etc/dokploy/traefik/dynamic/bodega-relay.yml`, which Traefik's file provider picks up:
+
+  ```yaml
+  tcp:
+    routers:
+      bodega-relay:
+        entryPoints: [websecure]
+        rule: "HostSNI(`relay.example.org`)"
+        service: bodega-relay
+        tls:
+          passthrough: true
+    services:
+      bodega-relay:
+        loadBalancer:
+          servers:
+            - address: "172.18.0.1:3443"
+  http:
+    routers:
+      bodega-relay-http:
+        entryPoints: [web]
+        rule: "Host(`relay.example.org`)"
+        service: bodega-relay-http
+    services:
+      bodega-relay-http:
+        loadBalancer:
+          servers:
+            - url: "http://172.18.0.1:3340"
+  ```
+
+- Open 7842/udp if the server has a firewall.

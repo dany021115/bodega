@@ -137,5 +137,15 @@ Each task below says what it reworks.
     - LN13 with a VPN host;
     - a Rosetta bottle, with the engine T17 builds;
     - a member on ETECSA.
-- [ ] T17 After the merge, with the user's go: the release notes, `release-macos` with
+- [x] T17 After the merge, with the user's go: the release notes, `release-macos` with
   `build_engine` (patch 0031), and `release-linux`.
+  - v1.22.0 is out for Linux since 2026-12-17 and for the Mac since 2026-12-18.
+  - The first `release-macos` run was cancelled: Homebrew no longer has Intel bottles, so its
+    "toolchain" step was compiling LLVM after four hours. `build.yml` now pins homebrew-core
+    (branch `ci/pin-homebrew`).
+  - The engine was built from that branch, whose `wine/` is v1.22.0's:
+    `engine-wine-11.0-20261218T030926Z-release`, with all 30 patches, 0031 included. `release-macos`
+    then packaged it from the tag.
+
+Archived on 2026-12-18 with T5, T14 and T16 open: they are the user's, and `verify.md` lists what
+is left of them.

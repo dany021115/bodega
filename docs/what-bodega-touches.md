@@ -52,8 +52,8 @@ and only while a room is open:
   broadcasts to 255.255.255.255; then the room runs as your user. A root part stays only to add
   routes to the room's interface: 255.255.255.255 when a VPN is your default route, and the other
   players' addresses below. When the room ends it removes the interface, and its routes with it.
-- **Who it talks to.** The relay, today n0's public one (`use1-1.relay.n0.iroh.link`) until
-  Bodega's own exists, or the one named in `<data folder>/lan/relay`; and the room's players. The
+- **Who it talks to.** Bodega's relay (`bodega-relay.duckdns.org`), or the one named in
+  `<data folder>/lan/relay`, or, when you join, the one in the room's code; and the room's players. The
   traffic is QUIC, encrypted end to end: the relay sees addresses and encrypted bytes only. No
   discovery service, no DNS publishing, nothing else.
 - **What goes to the room.** Whatever your computer sends on the room's interface: the games that
