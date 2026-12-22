@@ -119,7 +119,28 @@ container reaches; QUIC address discovery listens publicly.
 
 - The service as in Install, with `After=network-online.target docker.service` (Docker creates
   `docker_gwbridge`), without `AmbientCapabilities`, and with `ProtectSystem=strict`,
-  `ReadWritePaths=/var/lib/iroh-relay`.
+  `ReadWritePaths=/var/lib/iroh-relay`. Add `StartLimitIntervalSec=0` to `[Unit]`: at boot the
+  relay may start before `docker_gwbridge` exists, fail to bind and be retried, and systemd
+  must not give up.
+- A relay that hangs without exiting is not restarted by `Restart=always`, so a timer checks it
+  every minute. `/etc/systemd/system/iroh-relay-check.service`:
+
+  ```ini
+  [Service]
+  Type=oneshot
+  ExecStart=/bin/sh -c "systemctl is-active -q iroh-relay || exit 0; curl -fsS -m 10 -o /dev/null http://172.18.0.1:3340/generate_204 || curl -fsS -m 10 -o /dev/null http://172.18.0.1:3340/generate_204 || systemctl restart iroh-relay"
+  ```
+
+  and `iroh-relay-check.timer`, enabled with `systemctl enable --now iroh-relay-check.timer`:
+
+  ```ini
+  [Timer]
+  OnBootSec=3min
+  OnUnitActiveSec=1min
+
+  [Install]
+  WantedBy=timers.target
+  ```
 - `/etc/dokploy/traefik/dynamic/bodega-relay.yml`, which Traefik's file provider picks up:
 
   ```yaml
@@ -149,4 +170,11 @@ container reaches; QUIC address discovery listens publicly.
             - url: "http://172.18.0.1:3340"
   ```
 
-- Open 7842/udp if the server has a firewall.
+- With a firewall that drops what it does not allow, as `ufw` does, open 7842/udp, and let
+  Traefik's container reach the relay: to the host, its traffic comes in on `docker_gwbridge`,
+  and without this rule `relay.example.org` stops answering while Dokploy's apps still do.
+
+  ```sh
+  ufw allow in on docker_gwbridge from 172.18.0.0/16 to 172.18.0.1 port 3340,3443 proto tcp
+  ufw allow 7842/udp
+  ```
