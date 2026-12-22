@@ -480,12 +480,15 @@ void _registerBundled(
       afterCopy: afterCopy,
     );
   }
-  // shortcut: current moves only when it is missing or dangling, so a runtime
-  // the user installed stays; an update that keeps the old Wine installed
-  // keeps it as current too, until it is repointed by hand.
+  // current goes to the newest engine shipped when it is missing or dangling,
+  // and when it is an older engine of Bodega's that no wineserver runs (A5).
+  final current = '$home/runtimes/current';
   if (runtimes.isNotEmpty &&
-      !Directory('$home/runtimes/current').existsSync()) {
-    _point('$home/runtimes/current', runtimes.last);
+      (!Directory(current).existsSync() ||
+          (FileSystemEntity.isLinkSync(current) &&
+              _builtBefore(Link(current).targetSync(), runtimes.last) &&
+              !_serves(Directory(current).resolveSymbolicLinksSync())))) {
+    _point(current, runtimes.last);
   }
   final backends = _subdirs('$root/backends');
   if (backends.isNotEmpty) {
@@ -529,6 +532,39 @@ void _register(
     tmp.renameSync(dest);
   } else {
     Link(dest).createSync(source);
+  }
+}
+
+/// Whether the engine [id] was built before the engine [than], by the build
+/// time in their ids (`engine-wine-11.0-20261218T030926Z-release`). An id
+/// without one is a runtime of the user's, and compares as not older (A5).
+bool _builtBefore(String id, String than) {
+  final time = RegExp(r'-(\d{8}T\d{6}Z)(-|$)');
+  final a = time.firstMatch(id.split('/').last)?.group(1);
+  final b = time.firstMatch(than.split('/').last)?.group(1);
+  return a != null && b != null && a.compareTo(b) < 0;
+}
+
+/// Whether a wineserver of the runtime at [path] runs: a new Wine would fail
+/// with "version mismatch" beside it. When `ps` cannot tell, it counts as
+/// running (A5).
+bool _serves(String path) {
+  try {
+    final ps = Process.runSync(
+      'ps',
+      ['-A', '-o', 'command='],
+      environment: const {'LC_ALL': 'C'},
+    );
+    if (ps.exitCode != 0) return true;
+    return '${ps.stdout}'
+        .split('\n')
+        .any(
+          (command) =>
+              command.contains('$path/') &&
+              isWineserver((pid: 0, cpu: 0, command: command)),
+        );
+  } on ProcessException {
+    return true;
   }
 }
 
