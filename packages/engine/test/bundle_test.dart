@@ -101,6 +101,59 @@ void main() {
     expect(File('$dir/backends/dxmt/wine/x64/d3d11.dll').existsSync(), isTrue);
   });
 
+  group('an update moves current to the engine it ships (A5)', () {
+    const old = 'engine-wine-11.0-20261030T202616Z-primer-build';
+    const shipped = 'engine-wine-11.0-20261218T030926Z-release';
+    late String next;
+
+    setUp(() {
+      _write('$home/runtimes/$old/engine/bin/wine', 'old wine');
+      next = '$tmp/next';
+      _write('$next/runtime/$shipped/engine/bin/wine', 'new wine');
+      hostPlatform = MacPlatform(bundle: next);
+    });
+
+    String current() => Link('$home/runtimes/current').targetSync();
+
+    test('from an older engine of Bodega\'s, which stays installed', () {
+      Link('$home/runtimes/current').createSync(old);
+      bodegaHome(env);
+      expect(current(), shipped);
+      expect(File('$home/runtimes/$old/engine/bin/wine').existsSync(), isTrue);
+    });
+
+    test('not from a runtime of the user\'s, nor from a newer engine', () {
+      _write('$home/runtimes/mine/engine/bin/wine', 'wine');
+      Link('$home/runtimes/current').createSync('mine');
+      bodegaHome(env);
+      expect(current(), 'mine');
+
+      const newer = 'engine-wine-11.0-20270101T000000Z-release';
+      _write('$home/runtimes/$newer/engine/bin/wine', 'wine');
+      Link('$home/runtimes/current').updateSync(newer);
+      bodegaHome(env);
+      expect(current(), newer);
+    });
+
+    test('not while a wineserver of the older engine runs', () async {
+      Link('$home/runtimes/current').createSync(old);
+      final server = '$home/runtimes/$old/engine/bin/wineserver';
+      _write(server, '#!/bin/sh\nsleep 30\n');
+      Process.runSync('chmod', ['+x', server]);
+      final running = await Process.start(server, []);
+      addTearDown(running.kill);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+
+      bodegaHome(env);
+      expect(current(), old);
+
+      running.kill();
+      await running.exitCode;
+      bodegaHome(env);
+      expect(current(), shipped);
+    });
+  });
+
   test("the bundle's SDL2 goes into the runtime in use when it differs", () {
     const sdl = 'engine/lib/wine/x86_64-unix/libSDL2-2.0.0.dylib';
     _write('$bundle/runtime/wine-x/$sdl', 'sdl 2.30.12');

@@ -46,13 +46,24 @@
   and settings, backends with D3DMetal, installed engines, icons, logs) or the preferences.
 - The download goes to a temporary folder, outside the data folder.
 - On startup, the new version registers the engine and backends it ships only if they do not
-  exist (`_register` does not overwrite) and does not change the engine in use (`runtimes/current`).
+  exist (`_register` does not overwrite).
+- Amended 2026-12-22: it moves `runtimes/current` to the newest engine it ships when `current` is
+  an older engine of Bodega's and no wineserver of it runs. Before, `current` never moved, so an
+  update kept everyone on the engine of their first install (found with 1.22.0's engine, whose
+  patch 0031 reached new installs only). An engine's id carries its build time
+  (`engine-wine-<version>-<yyyyMMddTHHmmssZ>-<note>`), and only ids with one are compared: a
+  runtime of the user's with another name, or a newer one, stays. A running wineserver of
+  `current` keeps it until a later start, since new processes of another Wine would fail with
+  "version mismatch". Older engines stay installed.
 
 ## Scenarios
 - **Given** a data folder with a bottle, `backends/d3dmetal` and `runtimes/current`,
   **when** a version that ships another engine and other backends starts, **then** the
-  bottle, D3DMetal and `current` stay the same and the new engine is installed alongside.
-  (engine test)
+  bottle and D3DMetal stay the same and the new engine is installed alongside. (engine test)
+- **Given** `current` on an older engine of Bodega's, **when** a version that ships a newer one
+  starts, **then** `current` points at the newer one and the older one stays installed; with a
+  wineserver of the older one running, `current` stays. **Given** `current` on a runtime of the
+  user's, or on a newer engine, **then** it stays. (engine test)
 - **Given** a prepared install (test dmg), **then** the data folder has not
   changed. (test)
 - **Given** the `v1.4.0` release and the `1.3.0` app, **when** it starts, **then** the
