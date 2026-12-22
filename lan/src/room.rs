@@ -871,11 +871,14 @@ mod tests {
     }
 
     /// Run by hand (`cargo test -- --ignored`): the same through n0's
-    /// public relay, which allows tests.
+    /// public relay, which allows tests, or the one `BODEGA_TEST_RELAY` names.
     #[tokio::test(flavor = "multi_thread")]
-    #[ignore = "reaches n0's relay over the internet"]
+    #[ignore = "reaches a relay over the internet"]
     async fn the_mtu_fits_a_relayed_datagram() {
-        let relay: RelayUrl = "https://use1-1.relay.n0.iroh.link./".parse().unwrap();
+        let relay: RelayUrl = std::env::var("BODEGA_TEST_RELAY")
+            .unwrap_or_else(|_| "https://use1-1.relay.n0.iroh.link./".into())
+            .parse()
+            .unwrap();
         let server = endpoint(Some(relay.clone())).await.unwrap();
         let client = endpoint(Some(relay.clone())).await.unwrap();
         server.online().await;

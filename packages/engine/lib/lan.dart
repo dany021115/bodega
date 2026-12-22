@@ -4,11 +4,10 @@ part of 'engine.dart';
 // installed once with the system's password prompt.
 
 /// The relay rooms are opened with (LN6), unless `<home>/lan/relay` names
-/// another.
-// ponytail: n0's public relay, which n0 recommends for development and hobby
-// use only. The user chose to ship 1.22.0 with it; Bodega's own replaces it
-// later (T14).
-const lanRelay = 'https://use1-1.relay.n0.iroh.link./';
+/// another: Bodega's own, from 1.22.1 (`lan/relay/README.md`). 1.22.0 used
+/// n0's public relay; a member takes the relay from the room's code, so the
+/// two versions still meet.
+const lanRelay = 'https://bodega-relay.duckdns.org./';
 
 /// The relay a room opened from [home] uses (LN6).
 String lanRelayOf(String home) {
