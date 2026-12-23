@@ -5,6 +5,10 @@
 //! the default interface; [keep] lets through only the sends from the ports
 //! Bodega names, and [rewrite] makes each one a broadcast from this player's
 //! room address.
+//!
+//! Windows has no bottles and no capture (windows-rooms WR5): only the pure
+//! parts are used there, by [crate::alias].
+#![cfg_attr(windows, allow(dead_code))]
 
 use std::{
     collections::HashSet,
@@ -143,12 +147,14 @@ fn checksum(parts: &[&[u8]]) -> u16 {
 }
 
 /// A capture socket on the default interface, opened as root.
+#[cfg(unix)]
 pub struct Capture {
     fd: std::os::fd::OwnedFd,
     /// This computer's address on that interface.
     pub own: Ipv4Addr,
 }
 
+#[cfg(unix)]
 impl Capture {
     /// Calls [each] with every frame the filter lets through, until the
     /// socket fails.
@@ -158,6 +164,7 @@ impl Capture {
 }
 
 /// Opens the capture on the default route's interface.
+#[cfg(unix)]
 pub fn open() -> std::io::Result<Capture> {
     let iface = crate::platform::default_interface()
         .ok_or_else(|| std::io::Error::other("no default interface"))?;

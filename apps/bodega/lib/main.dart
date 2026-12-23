@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bodega/app/bloc/backends/backends_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
@@ -30,7 +32,39 @@ import 'package:toastification/toastification.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await configureDependencies();
-  runApp(const BodegaApp());
+  // windows-rooms WR1: on Windows, Bodega is only rooms.
+  runApp(Platform.isWindows ? const RoomsApp() : const BodegaApp());
+}
+
+/// Windows' app (windows-rooms WR7): the rooms, the language, the theme and
+/// updates; none of the bottles' blocs.
+class RoomsApp extends StatefulWidget {
+  const RoomsApp({super.key});
+
+  @override
+  State<RoomsApp> createState() => _RoomsAppState();
+}
+
+class _RoomsAppState extends State<RoomsApp> {
+  final GoRouter _router = createRoomsRouter();
+
+  /// As in [BodegaApp]: only a release build looks for updates.
+  final UpdateBloc _updates = kReleaseMode
+      ? (getIt<UpdateBloc>()..add(const UpdateEvent.check()))
+      : getIt<UpdateBloc>();
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: _updates),
+        BlocProvider.value(value: getIt<LanBloc>()),
+        BlocProvider.value(value: getIt<LocaleBloc>()),
+        BlocProvider(create: (_) => getIt<ThemeBloc>()),
+      ],
+      child: _AppView(router: _router),
+    );
+  }
 }
 
 class BodegaApp extends StatefulWidget {

@@ -18,13 +18,14 @@ export function pick(releases, suffix) {
         version: r.tag_name.slice(1),
         url: asset.browser_download_url,
         size: asset.size,
+        date: r.published_at,
       };
     }
   }
   return null;
 }
 
-/// The visitor's system for the hero button: 'mac', 'linux' or 'other'.
+/// The visitor's system for the hero button: 'mac', 'linux', 'windows' or 'other'.
 /// Chrome tells it in `userAgentData`; Safari and Firefox only in the
 /// user agent.
 export function systemOf(nav) {
@@ -32,6 +33,7 @@ export function systemOf(nav) {
   // An iPad's Safari says "Macintosh" too, but has a touch screen.
   if (/Mac/i.test(platform)) return nav.maxTouchPoints > 1 ? 'other' : 'mac';
   if (/Linux/i.test(platform) && !/Android/i.test(nav.userAgent)) return 'linux';
+  if (/Windows/i.test(platform)) return 'windows';
   return 'other';
 }
 

@@ -350,4 +350,33 @@ void main() {
       }
     });
   });
+
+  group('windows-rooms: Windows has only rooms', () {
+    test('WR1 the data folder is under LOCALAPPDATA, made if missing', () {
+      final home = bodegaHome({'LOCALAPPDATA': dir.path}, windows: true);
+      expect(home, '${dir.path}\\Bodega');
+      expect(Directory(home).existsSync(), isTrue);
+      expect(() => bodegaHome({}, windows: true), throwsStateError);
+    });
+
+    test(
+      'WR2 the helper is bodega-lan.exe, and installed means the service',
+      () async {
+        expect(
+          lanShippedBeside(r'C:\Program Files\Bodega', windows: true),
+          r'C:\Program Files\Bodega\bodega-lan.exe',
+        );
+        expect(
+          lanShippedBeside('/opt/bodega', windows: false),
+          '/opt/bodega/bodega-lan',
+        );
+        // No sc.exe here: not installed, and no error.
+        expect(await lanInstalled(windows: true), isFalse);
+      },
+    );
+
+    test('WR5 no bottles, so no ports', () {
+      expect(lanPorts(dir.path, windows: true), isEmpty);
+    });
+  });
 }

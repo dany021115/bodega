@@ -11,15 +11,13 @@ import 'dart:ui' as ui;
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bodega/app/bloc/add_app/add_app_bloc.dart';
-import 'package:bodega/app/bloc/app_games/app_games_bloc.dart';
 import 'package:bodega/app/bloc/backends/backends_bloc.dart';
-import 'package:bodega/app/bloc/bottle_detail/bottle_detail_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
 import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
-import 'package:bodega/app/bloc/gamepads/gamepads_bloc.dart';
 import 'package:bodega/app/bloc/graphics/graphics_bloc.dart';
 import 'package:bodega/app/bloc/install/install_bloc.dart';
+import 'package:bodega/app/bloc/lan/lan_bloc.dart';
 import 'package:bodega/app/bloc/library/library_bloc.dart';
 import 'package:bodega/app/bloc/locale/locale_bloc.dart';
 import 'package:bodega/app/bloc/sections/sections_bloc.dart';
@@ -30,8 +28,7 @@ import 'package:bodega/app/bloc/theme/theme_bloc.dart';
 import 'package:bodega/app/bloc/update/update_bloc.dart';
 import 'package:bodega/app/bloc/view_mode/view_mode_bloc.dart';
 import 'package:bodega/app/presentation/add_app/add_app_dialog.dart';
-import 'package:bodega/app/presentation/backends/backends_page.dart';
-import 'package:bodega/app/presentation/bottles/bottle_detail_page.dart';
+import 'package:bodega/app/presentation/lan/lan_page.dart';
 import 'package:bodega/app/presentation/library/library_page.dart';
 import 'package:bodega/app/shared/widgets/main_shell.dart';
 import 'package:bodega/app/shared/widgets/page_keys.dart';
@@ -42,10 +39,10 @@ import 'package:bodega/di.dart';
 import 'package:bodega/domain/entities/backend_info.dart';
 import 'package:bodega/domain/entities/backend_role.dart';
 import 'package:bodega/domain/entities/bottle.dart';
-import 'package:bodega/domain/entities/bottle_detail.dart';
 import 'package:bodega/domain/entities/catalog_app.dart';
 import 'package:bodega/domain/entities/exe_graphics.dart';
-import 'package:bodega/domain/entities/game.dart';
+import 'package:bodega/domain/entities/host_capabilities.dart';
+import 'package:bodega/domain/entities/lan_room.dart';
 import 'package:bodega/domain/entities/library_app.dart';
 import 'package:bodega/domain/entities/runtime_info.dart';
 import 'package:bodega/domain/entities/runtime_kind.dart';
@@ -69,9 +66,6 @@ class _Backends extends MockBloc<BackendsEvent, BackendsState>
 class _Bottles extends MockBloc<BottlesEvent, BottlesState>
     implements BottlesBloc {}
 
-class _Bottle extends MockBloc<BottleDetailEvent, BottleDetailState>
-    implements BottleDetailBloc {}
-
 class _AddApp extends MockBloc<AddAppEvent, AddAppState>
     implements AddAppBloc {}
 
@@ -81,6 +75,8 @@ class _Update extends MockBloc<UpdateEvent, UpdateState>
 class _Install extends MockBloc<InstallEvent, InstallState>
     implements InstallBloc {}
 
+class _Lan extends MockBloc<LanEvent, LanRoomState> implements LanBloc {}
+
 class _Library extends MockBloc<LibraryEvent, LibraryState>
     implements LibraryBloc {}
 
@@ -89,9 +85,6 @@ class _Sections extends MockBloc<SectionsEvent, SectionsState>
 
 class _ViewMode extends MockBloc<ViewModeEvent, ViewModeState>
     implements ViewModeBloc {}
-
-class _Gamepads extends MockBloc<GamepadsEvent, GamepadsState>
-    implements GamepadsBloc {}
 
 class _Setup extends MockBloc<SetupEvent, SetupState> implements SetupBloc {}
 
@@ -108,9 +101,6 @@ class _Switch extends MockBloc<SwitchEvent, SwitchState>
 
 class _Dependencies extends MockBloc<DependenciesEvent, DependenciesState>
     implements DependenciesBloc {}
-
-class _AppGames extends MockBloc<AppGamesEvent, AppGamesState>
-    implements AppGamesBloc {}
 
 class _Graphics extends MockBloc<GraphicsEvent, GraphicsState>
     implements GraphicsBloc {}
@@ -213,36 +203,6 @@ final _graphics = GraphicsState(
   },
 );
 
-final _appGames = AppGamesState(
-  bottle: _steam,
-  isLoading: false,
-  apps: [
-    for (final (title, exe, dx, backend) in _played)
-      AppGame(
-        key: 'steam:$exe',
-        title: title,
-        backend: backend,
-        origin: BackendOrigin.auto,
-        graphics: ExeGraphics(bits: 64, directx: dx),
-        verdict: GameVerdict.works,
-        runtime: RuntimeKind.mach9,
-      ),
-  ],
-);
-
-final _bottle = BottleDetailState(
-  isLoading: false,
-  detail: BottleDetail(
-    name: _steam,
-    ready: true,
-    backend: 'auto',
-    sync: 'msync',
-    runtime: RuntimeKind.mach9,
-    apps: _libraryApps.where((app) => app.bottle == _steam).toList(),
-    installedBackends: const ['wine', 'dxmt', 'mtld3d'],
-  ),
-);
-
 const _rosetta = RuntimeInfo(kind: RuntimeKind.bodega, installed: true);
 
 const _backends = BackendsState(
@@ -277,6 +237,22 @@ const _backends = BackendsState(
     ),
   ],
   nativeBottles: [_steam],
+);
+
+/// A room with three players, as one who joined it sees it.
+const _room = LanRoomState(
+  checked: true,
+  installed: true,
+  name: 'Leo',
+  phase: LanPhase.joined,
+  room: LanRoomInfo(
+    address: '10.78.42.2',
+    players: [
+      LanPlayer(name: 'Ana', address: '10.78.42.1', path: LanPath.host),
+      LanPlayer(name: 'Leo', address: '10.78.42.2', path: LanPath.direct),
+      LanPlayer(name: 'Sam', address: '10.78.42.3', path: LanPath.relay),
+    ],
+  ),
 );
 
 /// Loads [file] as each of [families], so whatever name the theme asks for
@@ -343,47 +319,28 @@ void main() {
   });
 
   /// The app in its shell at [location], in [locale], dark, with sample data;
-  /// [then] runs before the picture, to open a dialog.
+  /// [then] runs before the picture, to open a dialog. With [crop], the picture
+  /// is only that widget, with [margin] around it.
   Future<void> shot(
     WidgetTester tester,
     String name,
     String location,
     Locale locale, {
     Future<void> Function(BuildContext context)? then,
+    Finder? crop,
+    double margin = 0,
   }) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = _window;
     addTearDown(tester.view.reset);
 
-    final bottle = _showing<BottleDetailEvent, BottleDetailState, _Bottle>(
-      _Bottle(),
-      _bottle,
-    );
-    final gamepads = _showing<GamepadsEvent, GamepadsState, _Gamepads>(
-      _Gamepads(),
-      const GamepadsState(isLoading: false),
-    );
-    final appGames = _showing<AppGamesEvent, AppGamesState, _AppGames>(
-      _AppGames(),
-      _appGames,
-    );
     final addApp = _showing<AddAppEvent, AddAppState, _AddApp>(
       _AddApp(),
       const AddAppState(bottle: _games),
     );
-    getIt
-      ..registerFactory<BottleDetailBloc>(() => bottle)
-      ..registerFactory<GamepadsBloc>(() => gamepads)
-      ..registerFactory<AppGamesBloc>(() => appGames)
-      ..registerFactory<AddAppBloc>(() => addApp);
-    addTearDown(() {
-      getIt
-        ..unregister<BottleDetailBloc>()
-        ..unregister<GamepadsBloc>()
-        ..unregister<AppGamesBloc>()
-        ..unregister<AddAppBloc>();
-    });
+    getIt.registerFactory<AddAppBloc>(() => addApp);
+    addTearDown(() => getIt.unregister<AddAppBloc>());
 
     final router = GoRouter(
       initialLocation: location,
@@ -393,12 +350,7 @@ void main() {
               MainShell(child: ShellBody(child: child)),
           routes: [
             GoRoute(path: '/library', builder: (_, _) => const LibraryPage()),
-            GoRoute(
-              path: '/bottles/:name',
-              builder: (_, state) =>
-                  BottleDetailPage(name: state.pathParameters['name']!),
-            ),
-            GoRoute(path: '/backends', builder: (_, _) => const BackendsPage()),
+            GoRoute(path: '/lan', builder: (_, _) => const LanPage()),
           ],
         ),
       ],
@@ -443,6 +395,9 @@ void main() {
                 _Update(),
                 const UpdateState(),
               ),
+            ),
+            BlocProvider<LanBloc>.value(
+              value: _showing<LanEvent, LanRoomState, _Lan>(_Lan(), _room),
             ),
             BlocProvider<LibraryBloc>.value(
               value: _showing<LibraryEvent, LibraryState, _Library>(
@@ -506,7 +461,11 @@ void main() {
             BlocProvider<SetupBloc>.value(
               value: _showing<SetupEvent, SetupState, _Setup>(
                 _Setup(),
-                const SetupState(isChecking: false, runtime: true),
+                const SetupState(
+                  isChecking: false,
+                  runtime: true,
+                  capabilities: HostCapabilities(lanPlay: true),
+                ),
               ),
             ),
             BlocProvider<SwitchBloc>.value(
@@ -571,7 +530,14 @@ void main() {
     await tester.runAsync(() async {
       final render =
           boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await render.toImage(pixelRatio: _ratio);
+      final area = crop == null
+          ? Offset.zero & _window
+          : tester.getRect(crop).inflate(margin);
+      // `RenderRepaintBoundary.toImage` takes no area; its layer does.
+      final image = await (render.debugLayer! as OffsetLayer).toImage(
+        area,
+        pixelRatio: _ratio,
+      );
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       File('$_out/$name-${locale.languageCode}.png')
           .writeAsBytesSync(png!.buffer.asUint8List());
@@ -597,15 +563,26 @@ void main() {
           await tester.pump(const Duration(milliseconds: 400));
           await tester.tap(find.text(lookupAppL10n(locale).addAppTabOthers));
         },
+        crop: find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.byType(Material),
+            )
+            .first,
       );
     });
 
-    testWidgets('bottle ($lang)', skip: !asked, (tester) async {
-      await shot(tester, 'bottle', '/bottles/$_steam', locale);
-    });
-
-    testWidgets('native ($lang)', skip: !asked, (tester) async {
-      await shot(tester, 'native', '/backends', locale);
+    testWidgets('lan ($lang)', skip: !asked, (tester) async {
+      await shot(
+        tester,
+        'lan',
+        '/lan',
+        locale,
+        crop: find
+            .descendant(of: find.byType(LanPage), matching: find.byType(Column))
+            .first,
+        margin: 28,
+      );
     });
   }
 }

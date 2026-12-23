@@ -15,6 +15,10 @@ abstract class LanRoomState with _$LanRoomState {
     /// On Linux without a password prompt, the command to run (LN1).
     String? manualInstall,
 
+    /// On Windows: Bodega's installer installs the helper, and the page
+    /// speaks of no bottles (windows-rooms WR7).
+    @Default(false) bool reinstall,
+
     /// Installing or uninstalling.
     @Default(false) bool busy,
 

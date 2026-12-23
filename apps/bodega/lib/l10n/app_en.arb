@@ -4806,6 +4806,18 @@
   "@lanManualInstall": {
     "description": "On Linux without pkexec, above the command the user runs to install the helper."
   },
+  "lanIntroWindows": "Play LAN games with friends on other networks: Bodega joins your computers in a room, and your games see it as a local network. Open or join the room before you start the game.",
+  "@lanIntroWindows": {
+    "description": "First paragraph of the Play with friends page on Windows, where Bodega has only rooms."
+  },
+  "lanReinstallBody": "The rooms' service is missing. Installing Bodega again repairs it.",
+  "@lanReinstallBody": {
+    "description": "On Windows, when the service that makes the room's network is missing."
+  },
+  "lanReinstallButton": "Download Bodega",
+  "@lanReinstallButton": {
+    "description": "On Windows, button that opens the website's download section, to install Bodega again."
+  },
   "lanCheckAgain": "Check again",
   "@lanCheckAgain": {
     "description": "Button that checks again whether the helper is installed."

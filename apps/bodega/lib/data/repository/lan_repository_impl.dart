@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bodega/data/service/engine_home.dart';
 import 'package:bodega/data/service/preference.dart';
 import 'package:bodega/data/service/repository_call.dart';
@@ -21,6 +23,7 @@ class LanRepositoryImpl implements LanRepository {
     () async => LanStatus(
       installed: await engine.lanInstalled(),
       manualInstall: engine.lanManualInstall(_home.path),
+      reinstall: Platform.isWindows,
       name: _preferences.getLanName() ?? '',
     ),
   );

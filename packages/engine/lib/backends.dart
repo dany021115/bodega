@@ -409,20 +409,30 @@ Future<String> _download(
   return file.path;
 }
 
-/// The SHA-256 of [file], in hex, from the host's own tool.
+/// The SHA-256 of [file], in hex, from the host's own tool: on Windows,
+/// `certutil`, whose second line is the hash (windows-rooms WR8).
 Future<String> sha256Of(String file) async {
+  if (Platform.isWindows) {
+    final out = await _run('certutil', ['-hashfile', file, 'SHA256']);
+    return LineSplitter.split(out).elementAt(1).replaceAll(' ', '').trim();
+  }
   final (tool, args) = hostPlatform.sha256Tool;
   return (await _run(tool, [...args, file])).split(' ').first;
 }
 
 /// Whether [signature] signs [file] with the private half of [publicKeyPem],
 /// an ECDSA P-256 key in PEM (SU1), by the host's `openssl dgst -sha256
-/// -verify`. Where there is no openssl it throws [NotAvailable].
+/// -verify`. Where there is no openssl it throws [NotAvailable]. Windows has
+/// none: there [p256Verify] checks it (windows-rooms WR8).
 Future<bool> verifySignature(
   String file,
   String signature,
   String publicKeyPem,
 ) async {
+  if (Platform.isWindows) {
+    final der = File(signature).readAsBytesSync();
+    return p256Verify(await sha256Of(file), der, publicKeyPem);
+  }
   final tool =
       hostPlatform.opensslTool ??
       (throw NotAvailable('openssl', hostPlatform.displayName));

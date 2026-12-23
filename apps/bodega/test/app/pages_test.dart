@@ -49,6 +49,7 @@ import 'package:bodega/app/shared/widgets/app_card.dart';
 import 'package:bodega/app/shared/widgets/app_menu.dart';
 import 'package:bodega/app/shared/widgets/app_row.dart';
 import 'package:bodega/app/shared/widgets/language_menu.dart';
+import 'package:bodega/app/shared/widgets/rooms_shell.dart';
 import 'package:bodega/app/presentation/setup/setup_page.dart';
 import 'package:bodega/app/presentation/switch/switch_page.dart';
 import 'package:bodega/app/router.dart';
@@ -1099,6 +1100,13 @@ void main() {
         await pumpAt(tester, const BackendsPage());
         await pumpAt(tester, const GamesView());
         await pumpAt(tester, GameDetailView(id: _longGame.id));
+        // windows-rooms WR7: Windows' window, without and with the service.
+        for (final installed in [false, true]) {
+          showLan(
+            LanRoomState(checked: true, installed: installed, reinstall: true),
+          );
+          await pumpAt(tester, const RoomsShell());
+        }
       });
 
       // F-12: a playable game's page leads to its bottles, long names too.
@@ -1154,6 +1162,11 @@ void main() {
           await pumpAt(tester, page);
           expectNamedTapTargets(tester, '${page.runtimeType}');
         }
+        showLan(
+          const LanRoomState(checked: true, installed: true, reinstall: true),
+        );
+        await pumpAt(tester, const RoomsShell());
+        expectNamedTapTargets(tester, 'RoomsShell');
         handle.dispose();
       });
 

@@ -1,0 +1,248 @@
+# Builds Bodega for Windows, which has only the rooms (windows-rooms WR9), and installs it on
+# an x64 and an ARM64 runner to check it. It runs on pull requests that change Windows' build, and by hand. On any
+# ref it builds and checks, and keeps the installer one day as an artifact. Run by hand from a
+# version tag (pick it in "Use workflow from", the Tags tab), it also uploads the installer and
+# its signed checksums to that tag's GitHub release.
+name: release-windows
+
+on:
+  # Only these paths: Windows minutes count double on GitHub Free.
+  pull_request:
+    paths:
+      - "packaging/windows/**"
+      - "apps/bodega/windows/**"
+      - "lan/**"
+      - ".github/workflows/release-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run still going.
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # The project needs Dart ^3.13, which ships with Flutter 3.47.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.x
+      - name: App
+        working-directory: apps/bodega
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          flutter build windows --release
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: lan
+      - name: Rooms' helper
+        working-directory: lan
+        run: |
+          rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+          cargo build --release --locked --target x86_64-pc-windows-msvc --target aarch64-pc-windows-msvc
+      # A fresh Windows doesn't have Visual C++'s runtime: nothing Bodega ships may ask for it.
+      - name: No Visual C++ DLLs needed
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1).FullName
+          $files = @(Get-ChildItem apps\bodega\build\windows\x64\runner\Release -Recurse -Include *.exe, *.dll) + @(Get-ChildItem lan\target\*-pc-windows-msvc\release\bodega-lan.exe)
+          if ($files.Count -lt 4) { throw "only $($files.Count) binaries found" }
+          $bad = 0
+          foreach ($file in $files) {
+            $needs = & $dumpbin /nologo /dependents $file.FullName | Select-String -Pattern 'vcruntime|msvcp'
+            if ($LASTEXITCODE -ne 0) { throw "dumpbin failed on $($file.FullName)" }
+            Write-Output "$($file.FullName): $(if ($needs) { $needs -join ' ' } else { 'ok' })"
+            if ($needs) { $bad++ }
+          }
+          if ($bad) { throw "$bad binaries need Visual C++'s DLLs" }
+      - name: Installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(tool/version.sh get)
+          iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -x "$iscc" ] || choco install innosetup -y --no-progress
+          # Git Bash would take /DVersion for a path.
+          MSYS_NO_PATHCONV=1 "$iscc" "/DVersion=$version" packaging/windows/bodega.iss
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          retention-days: 1
+          path: dist/*.exe
+          if-no-files-found: error
+
+  install:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            machine: "8664"
+          - os: windows-11-arm
+            machine: "aa64"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/
+      # WR2: a silent install, then the service runs, the rule exists and the helper answers.
+      - name: Install check
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = (Get-ChildItem dist\Bodega-*-windows-setup.exe).FullName
+          $run = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LAUNCH=0', "/LOG=$PWD\install.log" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { Get-Content install.log; throw "the installer exited with $($run.ExitCode)" }
+          for ($i = 0; $i -lt 20 -and -not ((sc.exe query BodegaLan) -match 'RUNNING'); $i++) { Start-Sleep 1 }
+          sc.exe query BodegaLan
+          if (-not ((sc.exe query BodegaLan) -match 'RUNNING')) { Get-Content install.log; throw 'the service is not running' }
+          if (-not ([System.IO.Directory]::GetFiles('\\.\pipe\') -contains '\\.\pipe\bodega-lan')) { throw 'the service serves no pipe' }
+          netsh advfirewall firewall show rule name="Bodega rooms"
+          if ($LASTEXITCODE -ne 0) { throw 'the firewall rule is missing' }
+          # The helper is this processor's own: its PE machine.
+          $pe = [System.IO.File]::ReadAllBytes("$env:ProgramFiles\Bodega\bodega-lan.exe")
+          $machine = '{0:x4}' -f [BitConverter]::ToUInt16($pe, [BitConverter]::ToInt32($pe, 0x3c) + 4)
+          if ($machine -ne '${{ matrix.machine }}') { throw "bodega-lan.exe is for machine $machine" }
+          # A Windows-subsystem program: its output goes to a file.
+          Start-Process "$env:ProgramFiles\Bodega\bodega-lan.exe" -ArgumentList '--version' -RedirectStandardOutput version.txt -Wait
+          $helper = (Get-Content version.txt).Trim()
+          $want = (Select-String -Path lan\Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($helper -ne $want) { throw "bodega-lan.exe --version says '$helper', not '$want'" }
+          $driver = pnputil /enum-drivers | Select-String -Context 0,3 'oemvista.inf'
+          if (-not $driver) { throw 'the driver is not in the driver store' }
+          $driver
+      # WR4: a room on a real adapter, opened as the app does and left after a few seconds. Only
+      # here, on GitHub's disposable machines. The room's code is not printed.
+      - name: Open a room
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $relay = (Select-String -Path packages\engine\lib\lan.dart -Pattern "lanRelay = '(.+)'").Matches[0].Groups[1].Value
+          $start = [System.Diagnostics.ProcessStartInfo]::new("$env:ProgramFiles\Bodega\bodega-lan.exe")
+          $start.UseShellExecute = $false
+          $start.RedirectStandardInput = $true
+          $start.RedirectStandardOutput = $true
+          $room = [System.Diagnostics.Process]::Start($start)
+          try {
+            $room.StandardInput.WriteLine((@{ cmd = 'open'; name = 'CI'; relay = $relay } | ConvertTo-Json -Compress))
+            $room.StandardInput.Flush()
+            $opened = $null
+            $end = (Get-Date).AddSeconds(90)
+            while (-not $opened) {
+              $line = $room.StandardOutput.ReadLineAsync()
+              if (-not $line.Wait([Math]::Max(0, [int]($end - (Get-Date)).TotalMilliseconds))) { throw 'the room did not open in 90 s' }
+              if ($null -eq $line.Result) { throw 'the helper ended before the room opened' }
+              $said = $line.Result | ConvertFrom-Json
+              "event: $($said.event)"
+              if ($said.event -eq 'error') { throw "the room stopped: $($said.error)" }
+              if ($said.event -eq 'opened') { $opened = $said }
+            }
+            # The service sets the address after the event, and the category once Windows has identified the network.
+            $since = Get-Date
+            for ($i = 0; $i -lt 240; $i++) {
+              $ip = Get-NetIPInterface -InterfaceAlias 'Bodega room' -AddressFamily IPv4 -ErrorAction SilentlyContinue
+              $address = (Get-NetIPAddress -InterfaceAlias 'Bodega room' -AddressFamily IPv4 -ErrorAction SilentlyContinue).IPAddress
+              $category = (Get-NetConnectionProfile -InterfaceAlias 'Bodega room' -ErrorAction SilentlyContinue).NetworkCategory
+              if ($address -eq $opened.address -and $ip.NlMtu -eq 1100 -and $ip.InterfaceMetric -eq 1 -and $category -eq 'Private') { break }
+              Start-Sleep 1
+            }
+            "address $address, MTU $($ip.NlMtu), metric $($ip.InterfaceMetric), network $category, after $([int]((Get-Date) - $since).TotalSeconds) s"
+            if ($room.HasExited) { throw "the room stopped: $($room.StandardOutput.ReadToEnd())" }
+            if ($i -eq 240) {
+              Get-NetConnectionProfile | Format-List
+              Set-NetConnectionProfile -InterfaceAlias 'Bodega room' -NetworkCategory Private -ErrorAction Continue
+              throw "the adapter is not as WR4 says (address $($opened.address), MTU 1100, metric 1, Private)"
+            }
+            $room.StandardInput.WriteLine('{"cmd":"leave"}')
+            $room.StandardInput.Flush()
+            if (-not $room.WaitForExit(20000)) { throw 'the helper did not leave the room' }
+          } finally {
+            if (-not $room.HasExited) { $room.Kill() }
+          }
+          for ($i = 0; $i -lt 20 -and (Get-NetAdapter -Name 'Bodega room' -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+          if ($i -eq 20) { throw 'the adapter stayed after the room' }
+          'the adapter went with the room'
+
+  release:
+    needs: [build, install]
+    if: ${{ github.ref_type == 'tag' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The same checks as release-linux's.
+      - name: Check the tag
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a version tag (vX.Y.Z)."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$TAG" origin/main; then
+            echo "::error::tag $TAG is not in the history of main."
+            exit 1
+          fi
+          version=$(tool/version.sh get)
+          if [ "$version" != "${TAG#v}" ]; then
+            echo "::error::tag $TAG does not match apps/bodega/pubspec.yaml (version $version)."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          # Written outside dist/ first, so the file does not list itself.
+          (cd dist && sha256sum -- * > ../SHA256SUMS-windows)
+          mv SHA256SUMS-windows dist/
+          cat dist/SHA256SUMS-windows
+      # The app installs an update only when this signature checks against the public key it
+      # carries (packaging/release-key.pub), as on the other systems.
+      - name: Sign the checksums
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::error::The RELEASE_SIGNING_KEY secret is empty: the app would refuse this release."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/key.pem"
+          (umask 077 && printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key")
+          openssl dgst -sha256 -sign "$key" -out dist/SHA256SUMS-windows.sig dist/SHA256SUMS-windows
+          rm -f "$key"
+          openssl dgst -sha256 -verify packaging/release-key.pub \
+            -signature dist/SHA256SUMS-windows.sig dist/SHA256SUMS-windows
+      - name: Attest the installer
+        continue-on-error: true
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/*
+      # No copy to bodega-releases: that bridge is for Mac installs up to 1.4.1, and Windows
+      # never had one.
+      - name: Create the release if missing and upload the installer
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Bodega ${TAG#v}" --notes "Bodega ${TAG#v}"
+          gh release upload "$TAG" dist/* --clobber

@@ -15,6 +15,7 @@ const release = (tag, names, extra = {}) => ({
   tag_name: tag,
   draft: false,
   prerelease: false,
+  published_at: '2026-12-16T13:28:14Z',
   assets: names.map(asset),
   ...extra,
 });
@@ -39,6 +40,7 @@ test('LP2: engine releases, drafts and prereleases are skipped', () => {
     version: '1.21.0',
     url: 'https://github.com/dany021115/bodega/releases/download/Bodega-1.21.0-macos-arm64.dmg',
     size: 1000000,
+    date: '2026-12-16T13:28:14Z',
   });
 });
 
@@ -68,13 +70,13 @@ test('LP2: the hero button follows the visitor\'s system', () => {
   assert.equal(systemOf({ userAgent: ua.mac, maxTouchPoints: 5 }), 'other', 'an iPad');
   assert.equal(systemOf({ userAgent: ua.linux, maxTouchPoints: 0 }), 'linux');
   assert.equal(systemOf({ userAgent: ua.android, maxTouchPoints: 5 }), 'other');
-  assert.equal(systemOf({ userAgent: ua.windows, maxTouchPoints: 0 }), 'other');
+  assert.equal(systemOf({ userAgent: ua.windows, maxTouchPoints: 0 }), 'windows');
   assert.equal(systemOf({ userAgent: ua.iphone, maxTouchPoints: 5 }), 'other');
   // Chrome: its userAgentData wins over a frozen user agent.
   assert.equal(systemOf({ userAgentData: { platform: 'macOS' }, userAgent: ua.windows, maxTouchPoints: 0 }), 'mac');
   assert.equal(systemOf({ userAgentData: { platform: 'Linux' }, userAgent: ua.linux, maxTouchPoints: 0 }), 'linux');
   assert.equal(systemOf({ userAgentData: { platform: 'Android' }, userAgent: ua.android, maxTouchPoints: 5 }), 'other');
-  assert.equal(systemOf({ userAgentData: { platform: 'Windows' }, userAgent: ua.windows, maxTouchPoints: 0 }), 'other');
+  assert.equal(systemOf({ userAgentData: { platform: 'Windows' }, userAgent: ua.windows, maxTouchPoints: 0 }), 'windows');
 });
 
 // The rest reads the site's files as text: one hand-written page needs no
@@ -122,13 +124,16 @@ test('LP5: every absolute URL is on the allowed list', () => {
 });
 
 test('LP5: the page loads nothing from another host', () => {
+  for (const [, url] of read('style.css').matchAll(/url\("?([^")]*)"?\)/g)) {
+    statSync(join(site, url));
+  }
   for (const [, url] of html.matchAll(/<(?:link|script|img)\b[^>]*\b(?:href|src)="([^"]*)"/g)) {
     assert.ok(!/^(https?:)?\/\//.test(url), url);
   }
 });
 
 test('LP5: the Switch text has no link', () => {
-  const block = html.match(/<li id="switch">[\s\S]*?<\/li>/)?.[0];
+  const block = html.match(/<article[^>]*id="switch">[\s\S]*?<\/article>/)?.[0];
   assert.ok(block, 'the #switch element');
   const spanish = Object.entries(es).filter(([key]) => key.startsWith('switch'));
   assert.ok(spanish.length >= 2);
@@ -146,7 +151,7 @@ test('LP4, LP6: screenshots in both languages, and every image has its alt', () 
     if (alt[1]) assert.match(img, /data-i18n-alt="/, img);
   }
   const shots = images.map((img) => img.match(/data-shot="([^"]+)"/)?.[1]).filter(Boolean);
-  assert.equal(shots.length, 4);
+  assert.equal(shots.length, 3);
   for (const shot of shots) {
     assert.ok(html.includes(`src="img/${shot}-en.png"`), shot);
     for (const lang of ['en', 'es']) statSync(join(site, `img/${shot}-${lang}.png`));
@@ -166,10 +171,15 @@ test('LP7: the site is at most 8 MB', () => {
 const text = (htmlText) => htmlText.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
 
 test('LP1: the hero names no backend, engine or prefix', () => {
-  const hero = html.match(/<section class="hero">[\s\S]*?<\/h1>\s*<p[^>]*>([\s\S]*?)<\/p>/);
+  const hero = html.match(/<section class="hero">[\s\S]*?<\/section>/);
   for (const line of [hero[0], es.heroTitle, es.heroLede]) {
     assert.doesNotMatch(text(line), /wined3d|DXMT|DXVK|D3DMetal|Mach9|prefix|Rosetta/i);
   }
+});
+
+test('LP1: the launchers shown first are ones Bodega can install', () => {
+  const strip = html.match(/<section class="launchers">[\s\S]*?<\/section>/)[0];
+  assert.doesNotMatch(strip, /Epic|GOG/);
 });
 
 test("LP1: no game count, and the app's own words for its buttons", () => {
@@ -179,7 +189,7 @@ test("LP1: no game count, and the app's own words for its buttons", () => {
   }
   const en = arb('en');
   const esArb = arb('es');
-  for (const key of ['navNewBottle', 'bottleDetailAddApp', 'addAppTabOthers', 'navLibrary', 'navBackends']) {
+  for (const key of ['navNewBottle', 'bottleDetailAddApp', 'addAppTabOthers', 'navLibrary', 'navBackends', 'navLan', 'bottleLanPlay', 'bottleRetina', 'retinaAuto']) {
     assert.ok(html.includes(en[key]), `English ${key}: ${en[key]}`);
     assert.ok(spanish.includes(esArb[key]), `Spanish ${key}: ${esArb[key]}`);
   }

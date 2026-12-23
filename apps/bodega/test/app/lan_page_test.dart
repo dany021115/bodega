@@ -172,5 +172,63 @@ void main() {
         }
       });
     });
+
+    group('windows-rooms WR7 in $locale', () {
+      /// Every text on screen, to find what speaks of bottles.
+      List<String> texts(WidgetTester tester) => [
+        for (final text in tester.widgetList<Text>(find.byType(Text)))
+          text.data ?? text.textSpan?.toPlainText() ?? '',
+        for (final text in tester.widgetList<SelectableText>(
+          find.byType(SelectableText),
+        ))
+          text.data ?? '',
+      ];
+
+      void expectNoBottles(WidgetTester tester) {
+        for (final text in texts(tester)) {
+          expect(text.toLowerCase(), isNot(contains(RegExp('bottle|botella'))));
+        }
+      }
+
+      testWidgets('no service: reinstall Bodega, and no Install', (
+        tester,
+      ) async {
+        final l10n = await show(
+          tester,
+          const LanRoomState(checked: true, reinstall: true),
+          locale: locale,
+        );
+        expect(find.text(l10n.lanIntroWindows), findsOneWidget);
+        expect(find.text(l10n.lanIntro), findsNothing);
+        expect(find.text(l10n.lanReinstallBody), findsOneWidget);
+        expect(find.text(l10n.lanReinstallButton), findsOneWidget);
+        expect(find.text(l10n.lanInstall), findsNothing);
+        expect(find.text(l10n.lanInstallBody), findsNothing);
+        expectNoBottles(tester);
+      });
+
+      testWidgets('no room, in a room and an error: no bottles, no Uninstall', (
+        tester,
+      ) async {
+        final windows = ready.copyWith(reinstall: true);
+        for (final state in [
+          windows,
+          windows.copyWith(
+            phase: LanPhase.open,
+            room: const LanRoomInfo(
+              code: 'ABCD-EFGH',
+              address: '10.78.42.1',
+              players: players,
+            ),
+          ),
+          windows.copyWith(error: LanError.busy),
+          windows.copyWith(error: LanError.other, detail: 'iface: boom'),
+        ]) {
+          final l10n = await show(tester, state, locale: locale);
+          expect(find.text(l10n.lanUninstall), findsNothing);
+          expectNoBottles(tester);
+        }
+      });
+    });
   }
 }

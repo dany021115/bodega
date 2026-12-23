@@ -1,12 +1,23 @@
 //! The room's interface on each system (LN3), and what needs root around it.
 
-use std::{ffi::CString, fs::File, io, net::Ipv4Addr, process::Command};
+#[cfg(unix)]
+use std::{ffi::CString, fs::File};
+use std::{io, net::Ipv4Addr, process::Command};
 
 use tun_rs::{DeviceBuilder, Layer, SyncDevice};
 
+#[cfg(unix)]
 use crate::room::MTU;
 
+/// Whether a best route's prefix length is a default route's: 0, or 1 for a
+/// VPN's halves (LN13, windows-rooms WR6).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn default_prefix(length: u8) -> bool {
+    length <= 1
+}
+
 /// Whether an interface named [name] exists.
+#[cfg(unix)]
 fn exists(name: &str) -> bool {
     let Ok(name) = CString::new(name) else {
         return false;
@@ -17,6 +28,7 @@ fn exists(name: &str) -> bool {
 
 /// One room per computer: a lock held while the helper runs. Root-owned, in
 /// a folder only root writes.
+#[cfg(unix)]
 pub fn lock() -> Result<File, String> {
     use std::os::fd::AsRawFd;
     let path = if cfg!(target_os = "macos") {
@@ -349,10 +361,123 @@ mod sys {
     }
 }
 
+/// Windows (windows-rooms WR4, WR6): the service holds the adapter, so there
+/// is no lock, no leftovers to remove (`tun-rs` reuses an adapter of the same
+/// name and removes it on drop) and no broadcast route (the metric does it).
+#[cfg(windows)]
+mod sys {
+    use super::*;
+    use std::time::Duration;
+    use windows_sys::Win32::Foundation::ERROR_FILE_NOT_FOUND;
+
+    pub const NAME: &str = "Bodega room";
+
+    /// Without the MTU: `tun-rs`' `mtu` sets IPv6's too, and Windows refuses
+    /// one under 1280 (error 87). The room's config line sets IPv4's.
+    ///
+    /// Just after Windows makes an adapter, it may not find it yet (error 2,
+    /// seen on a first install): tried again, up to 10 times.
+    pub fn create() -> io::Result<(SyncDevice, String)> {
+        let mut tries = 0;
+        loop {
+            let made = DeviceBuilder::new()
+                .name(NAME)
+                .layer(Layer::L2)
+                .enable(true)
+                .build_sync();
+            match made {
+                Ok(device) => return Ok((device, NAME.to_string())),
+                Err(e) if e.raw_os_error() == Some(ERROR_FILE_NOT_FOUND as i32) && tries < 10 => {
+                    tries += 1;
+                    std::thread::sleep(Duration::from_secs(1));
+                }
+                Err(e) => return Err(e),
+            }
+        }
+    }
+
+    /// Marks the adapter's network Private (WR4), in its own thread. Windows
+    /// refuses while it is still identifying the network, which can take
+    /// minutes: tried every second until it is done, the adapter goes, or
+    /// 10 minutes pass.
+    pub fn set_private(index: u32) {
+        std::thread::spawn(move || {
+            let _ = Command::new("powershell.exe")
+                .args(["-NoProfile", "-NonInteractive", "-Command"])
+                .arg(format!(
+                    "$end = (Get-Date).AddMinutes(10); \
+                     while ((Get-Date) -lt $end) {{ \
+                     try {{ Set-NetConnectionProfile -InterfaceIndex {index} \
+                     -NetworkCategory Private -ErrorAction Stop; exit }} catch {{ }}; \
+                     if (-not (Get-NetAdapter -InterfaceIndex {index} \
+                     -ErrorAction SilentlyContinue)) {{ exit }}; \
+                     Start-Sleep 1 }}"
+                ))
+                .output();
+        });
+    }
+
+    /// Routes [alias] to the room's player at [via] (LN13) on the adapter
+    /// numbered [index].
+    pub fn route_alias(alias: Ipv4Addr, via: Ipv4Addr, index: u32, again: bool) {
+        if again {
+            unroute_alias(alias, index);
+        }
+        let _ = Command::new("route.exe")
+            .args(["ADD", &alias.to_string(), "MASK", "255.255.255.255"])
+            .args([&via.to_string(), "IF", &index.to_string()])
+            .output();
+    }
+
+    pub fn unroute_alias(alias: Ipv4Addr, _index: u32) {
+        let _ = Command::new("route.exe")
+            .args(["DELETE", &alias.to_string(), "MASK", "255.255.255.255"])
+            .output();
+    }
+
+    /// Whether Windows' best route to [a] is a default one (WR6).
+    pub fn routed_by_default(a: Ipv4Addr) -> bool {
+        use windows_sys::Win32::{
+            NetworkManagement::IpHelper::{GetBestRoute2, MIB_IPFORWARD_ROW2},
+            Networking::WinSock::{AF_INET, SOCKADDR_INET},
+        };
+        // SAFETY: all-zero is valid for these C structs; GetBestRoute2 only
+        // writes the two out-parameters.
+        unsafe {
+            let mut destination: SOCKADDR_INET = std::mem::zeroed();
+            destination.Ipv4.sin_family = AF_INET;
+            destination.Ipv4.sin_addr.S_un.S_addr = u32::from(a).to_be();
+            let mut route: MIB_IPFORWARD_ROW2 = std::mem::zeroed();
+            let mut source: SOCKADDR_INET = std::mem::zeroed();
+            let status = GetBestRoute2(
+                std::ptr::null(),
+                0,
+                std::ptr::null(),
+                &destination,
+                0,
+                &mut route,
+                &mut source,
+            );
+            status == 0 && default_prefix(route.DestinationPrefix.PrefixLength)
+        }
+    }
+}
+
+#[cfg(unix)]
 pub use sys::{
     create, default_interface, remove_leftovers, route_alias, route_broadcasts, routed_by_default,
     unroute_alias,
 };
+#[cfg(windows)]
+pub use sys::{create, route_alias, routed_by_default, set_private, unroute_alias};
+
+#[test]
+fn only_a_default_or_a_vpns_half_is_a_default_prefix() {
+    assert!(default_prefix(0));
+    assert!(default_prefix(1));
+    assert!(!default_prefix(24));
+    assert!(!default_prefix(32));
+}
 
 #[cfg(all(test, target_os = "macos"))]
 mod tests {

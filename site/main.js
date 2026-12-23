@@ -52,24 +52,58 @@ if (lang !== 'en') setLanguage(lang);
 
 // Downloads: every link names its file by the end of its name.
 const list = await releases();
-const meta = (file) => `${file.version}, ${Math.round(file.size / 1e6)} MB`;
+const megabytes = (file) => `${Math.round(file.size / 1e6)} MB`;
 for (const link of document.querySelectorAll('a[data-file]')) {
   const file = pick(list, link.dataset.file);
   if (!file) continue;
   link.href = file.url;
-  link.querySelector('[data-meta]').textContent = meta(file);
+  const meta = link.querySelector('[data-meta]');
+  if (meta) meta.textContent = megabytes(file);
 }
 for (const name of document.querySelectorAll('[data-name]')) {
   const file = pick(list, name.dataset.name);
   if (file) name.textContent = file.url.split('/').pop();
 }
+// A file no release has yet: a note in place of its button.
+for (const soon of document.querySelectorAll('[data-soon]')) {
+  if (list.length === 0 || pick(list, soon.dataset.soon)) continue;
+  soon.hidden = false;
+  document.querySelector(`a[data-file="${soon.dataset.soon}"]`).hidden = true;
+}
 
+function showMeta() {
+  for (const meta of document.querySelectorAll('[data-for]')) {
+    const file = pick(list, meta.dataset.for);
+    if (!file) continue;
+    const date = new Date(file.date).toLocaleDateString(document.documentElement.lang, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    const fields = { version: file.version, size: megabytes(file), date };
+    for (const el of meta.querySelectorAll('[data-field]')) el.textContent = fields[el.dataset.field];
+    meta.hidden = false;
+  }
+}
+showMeta();
+new MutationObserver(showMeta).observe(document.documentElement, { attributeFilter: ['lang'] });
+
+// The hero: the visitor's system first, the other one beside it.
 const os = systemOf(navigator);
+const hero = document.getElementById('hero-download');
+const other = document.getElementById('hero-other');
+if (os === 'linux' || os === 'windows') {
+  other.href = '#mac';
+  other.querySelector('span').textContent = 'Mac';
+}
 const heroFile = { mac: '-macos-arm64.dmg', linux: '-linux-x86_64.AppImage' }[os];
 const heroPick = heroFile && pick(list, heroFile);
-if (heroPick) {
-  const hero = document.getElementById('hero-download');
-  hero.href = heroPick.url;
+// Windows goes to its own download, which says it has only the rooms.
+if (os === 'windows') hero.href = '#windows';
+if (heroPick || os === 'windows') {
   for (const span of hero.querySelectorAll('[data-os]')) span.hidden = span.dataset.os !== os;
-  hero.querySelector('[data-meta]').textContent = meta(heroPick);
+}
+if (heroPick) {
+  hero.href = heroPick.url;
+  document.getElementById('hero-meta').textContent = `${heroPick.version}, ${megabytes(heroPick)}`;
 }

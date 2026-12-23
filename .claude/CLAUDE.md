@@ -11,9 +11,9 @@ Everything that goes into git is in English: code, comments, docs, `.sdd/` specs
 Pub workspace (root `pubspec.yaml`):
 
 - `packages/engine`: pure Dart. The engine and the `bodega` CLI. Knows nothing about Flutter. Runs on macOS and on Linux (x86_64, Ubuntu 24.04+).
-- `apps/bodega`: the app, for macOS and Linux, with TeeShot's clean architecture.
+- `apps/bodega`: the app, for macOS and Linux, with TeeShot's clean architecture. On Windows it is only the rooms (`RoomsApp`, `.sdd/windows-rooms/`), built and installed by `release-windows.yml` with `packaging/windows/bodega.iss`.
 - `wine/`: the recipe, patches and inputs that build Wine and its host libraries.
-- `lan/`: `bodega-lan`, the rooms' helper (Rust, iroh and tun-rs), installed set-user-ID root by the app on demand; `lan/relay/` says how to run the relay.
+- `lan/`: `bodega-lan`, the rooms' helper (Rust, iroh and tun-rs), installed set-user-ID root by the app on demand; on Windows, a service (`--service`, as SYSTEM) holds the TAP adapter and the room runs as the user. `lan/relay/` says how to run the relay.
 - `site/`: the website, plain HTML, CSS and JavaScript with no build step, deployed to GitHub Pages by `.github/workflows/pages.yml`. It loads nothing from other hosts but the release list from GitHub's API; `tool/site_test.mjs` holds its links to an allowed list.
 - `.sdd/`: specs, in English. They are the source of truth: if one is wrong, say so and change it, don't code around it. Finished ones are in `.sdd/archive/`.
 
@@ -96,7 +96,7 @@ See `rules/architecture.md`. The short version: `domain/` is pure Dart, **only `
 ## Working here
 
 - No `git commit` or `git push` without the user's approval. Leave a script and let them run it. Never add AI attribution to commits.
-- Agents never run the installed `bodega-lan` as root, nor create network interfaces: rooms on real interfaces are the user's checks.
+- Agents never run the installed `bodega-lan` as root, nor create network interfaces: rooms on real interfaces are the user's checks. The one exception is `release-windows.yml`, which opens a room on GitHub's own disposable runners (the user's decision of 2026-12-23).
 - Agents run Wine only headless. The user does anything with a window: games, launchers, installers, and the Switch emulator, which agents never start.
 - Never follow symlinks inside a bottle: `dosdevices/z:` points to `/`. Stop a bottle before deleting it.
 - Don't delete `../runtimes/`: 335 MB over a slow link.

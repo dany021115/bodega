@@ -3,6 +3,22 @@
 Every fact the site states must match the README and the code at the time of writing. The source
 of each fact is in `exploration.md`.
 
+*Amended on 2026-12-23: the user's own design, made in Pencil.* The page takes its layout, colors
+and type; the design's texts and pictures were samples, so the page keeps true ones. Where this
+list and a rule below differ, this list wins:
+
+- **Content (LP1).** New: Play with friends (`id="friends"`), what leaves the computer as a table,
+  and Windows' rooms in Download. The launchers named are only those Bodega can install, so not
+  Epic Games Launcher or GOG Galaxy.
+- **Downloads (LP2).** `pick` also gives the release's date. Windows' installer ends in
+  `-windows-setup.exe`; while no release has it, a note takes the place of its button. On Linux
+  the hero's second button goes to the Mac's download, elsewhere to Linux's. On Windows the first
+  goes to Windows' own download, which says it has only the rooms, and the second to the Mac's.
+- **Screenshots (LP4).** Three views, in both languages: `library`, `popular` cropped to its
+  dialog, and `lan`, a room with three players cropped to the page. `bottle` and `native` are gone.
+- **Look (LP6).** Dark only, with Privacy on paper. Colors come from the design, not from
+  `color.dart`. The fonts are served from `site/fonts/`, never from another host.
+
 ## LP1: Content
 
 **One page**, `site/index.html`, with these sections in this order:

@@ -15,6 +15,7 @@ import 'package:bodega/app/shared/widgets/custom_loading.dart';
 import 'package:bodega/app/shared/widgets/empty_state.dart';
 import 'package:bodega/app/shared/widgets/main_shell.dart';
 import 'package:bodega/app/shared/widgets/program_drop.dart';
+import 'package:bodega/app/shared/widgets/rooms_shell.dart';
 import 'package:bodega/app/shared/widgets/shell_body.dart';
 import 'package:bodega/device/router/manager.dart';
 import 'package:bodega/device/router/observer.dart';
@@ -62,6 +63,20 @@ String? setupRedirect(SetupState setup, String location) {
   if (!setup.isReady) return location == setupPage ? null : setupPage;
   return waiting ? RouterManager.path(AppRoute.library) : null;
 }
+
+/// Windows' one route: the rooms (windows-rooms WR7).
+GoRouter createRoomsRouter() => GoRouter(
+  navigatorKey: rootNavigatorKey,
+  initialLocation: RouterManager.path(AppRoute.lan),
+  errorBuilder: _notFound,
+  routes: [
+    GoRoute(
+      path: RouterManager.path(AppRoute.lan),
+      name: AppRoute.lan.name,
+      builder: (context, state) => const RoomsShell(),
+    ),
+  ],
+);
 
 GoRouter createRouter(SetupBloc setup) {
   return GoRouter(
