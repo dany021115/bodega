@@ -11,9 +11,9 @@ list and a rule below differ, this list wins:
   and Windows' rooms in Download. The launchers named are only those Bodega can install, so not
   Epic Games Launcher or GOG Galaxy.
 - **Downloads (LP2).** `pick` also gives the release's date. Windows' installer ends in
-  `-windows-setup.exe`; while no release has it, a note takes the place of its button. On Linux
-  the hero's second button goes to the Mac's download, elsewhere to Linux's. On Windows the first
-  goes to Windows' own download, which says it has only the rooms, and the second to the Mac's.
+  `-windows-setup.exe`; while no release has it, a note takes the place of its button. Under
+  the hero's button for the visitor's system are the other systems', each going to its download
+  below. On Windows the first one goes there too, as that part says it has only the rooms.
 - **Screenshots (LP4).** Three views, in both languages: `library`, `popular` cropped to its
   dialog, and `lan`, a room with three players cropped to the page. `bottle` and `native` are gone.
 - **Look (LP6).** Dark only, with Privacy on paper. Colors come from the design, not from

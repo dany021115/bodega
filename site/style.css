@@ -77,6 +77,11 @@ section, .nav, footer { padding-inline: max(var(--pad), (100% - 80rem) / 2); }
 .more { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.9375rem; text-decoration: none; }
 .more:hover span { text-decoration: underline; }
 
+/* The hero's: the visitor's system, and the others in a row under it. */
+.side .actions { width: 100%; }
+.side .button { flex: 1; justify-content: center; }
+#hero-download { flex-basis: 100%; }
+
 /* Header */
 .nav { display: flex; align-items: center; gap: 1.75rem; padding-block: 1.375rem; font-size: 0.9375rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.3125rem; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
