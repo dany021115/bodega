@@ -144,7 +144,7 @@ a local pipe costs nothing anyone can notice.
 - **New ARB keys,** in English and Spanish: `lanReinstallBody`, `lanReinstallButton`,
   `lanIntroWindows`.
 - **`update_repository_impl.dart`:**
-  - `windows` → `('Bodega-$version-windows-x86_64-setup.exe', 'SHA256SUMS-windows')`.
+  - `windows` → `('Bodega-$version-windows-setup.exe', 'SHA256SUMS-windows')`.
   - `prepare()` on Windows returns `(file, ['/SILENT'])`, and `install` starts it detached as
     today, then the app quits.
 
@@ -156,7 +156,7 @@ a local pipe costs nothing anyone can notice.
   - `ArchitecturesAllowed=x64compatible`, `ArchitecturesInstallIn64BitMode=x64compatible`;
   - `MinVersion=10.0`;
   - `CloseApplications=yes`;
-  - `OutputBaseFilename=Bodega-{#Version}-windows-x86_64-setup`.
+  - `OutputBaseFilename=Bodega-{#Version}-windows-setup`.
 - **`[Files]`:** the Flutter release folder and `bodega-lan.exe`.
 - **`[Code]`:**
   - **`PrepareToInstall`:** `net stop BodegaLan` (which waits), ignoring the result. Then, on
@@ -184,7 +184,16 @@ a local pipe costs nothing anyone can notice.
   download or install) are English only: the repo keeps Spanish to the app's and the site's
   translation files.
 
+- **ARM64 (2026-12-23):** one installer, so its name has no architecture. `IsArm64` picks the
+  helper (`aarch64-pc-windows-msvc`) and the driver's folder (`arm64`). `x64compatible` already
+  means x64, or Windows 11 on ARM64.
+- **Visual C++'s runtime** is linked inside: `crt-static` in `lan/.cargo/config.toml`, and
+  `CMAKE_MSVC_RUNTIME_LIBRARY` in `apps/bodega/windows/CMakeLists.txt`. Its DLLs are not shipped.
+
 ## 5. CI
+
+- **ARM64:** `test.yml` and the install check also run on `windows-11-arm`. The install check is
+  its own job, over the artifact that `build` made.
 
 - **`test.yml`:** the `lan` matrix adds `windows-2025`.
 - **`release-windows.yml`,** by hand (`workflow_dispatch`), and on pull requests that change

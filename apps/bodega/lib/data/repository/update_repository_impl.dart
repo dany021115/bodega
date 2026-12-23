@@ -105,7 +105,7 @@ class UpdateRepositoryImpl implements UpdateRepository {
     final (installer, sums) = switch (os) {
       'macos' => ('Bodega-$version-macos-arm64.dmg', 'SHA256SUMS-macos'),
       'windows' => (
-        'Bodega-$version-windows-x86_64-setup.exe',
+        'Bodega-$version-windows-setup.exe',
         'SHA256SUMS-windows',
       ),
       'linux' when environment.containsKey('APPIMAGE') => (

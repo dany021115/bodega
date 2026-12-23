@@ -9,7 +9,7 @@ of Bodega is useful there: on Windows, games run by themselves.
 
 ## What
 
-A Windows 10 and 11 (x86_64) build of Bodega whose only feature is rooms: open a room, join one,
+A Windows 10 and 11 build (x86_64, and ARM64 on Windows 11) of Bodega whose only feature is rooms: open a room, join one,
 see the players, leave. It speaks the same protocol (`bodega-lan/1`), so Windows, Mac and Linux
 players share rooms. Older Mac and Linux versions need no change.
 

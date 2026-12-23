@@ -1,7 +1,11 @@
 ; Bodega for Windows: only the rooms (windows-rooms WR2). Inno Setup 6.1 or newer.
 ; Built by .github/workflows/release-windows.yml:
 ;   iscc /DVersion=<X.Y.Z> packaging\windows\bodega.iss
-; after `flutter build windows --release` and `cargo build --release --locked` in lan\.
+; after `flutter build windows --release` and, in lan\, `cargo build --release --locked` for
+; x86_64-pc-windows-msvc and aarch64-pc-windows-msvc.
+;
+; One installer for x64 and for Windows 11 on ARM: there the app runs under Windows' x64
+; emulation, and the helper and the driver are ARM64, as a driver must be.
 ;
 ; It installs the app and bodega-lan.exe, OpenVPN's TAP driver (downloaded from OpenVPN's
 ; release and checked against its pinned size and SHA-256; never stored in the repo or here),
@@ -39,7 +43,7 @@ WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
 OutputDir={#Root}\dist
-OutputBaseFilename=Bodega-{#Version}-windows-x86_64-setup
+OutputBaseFilename=Bodega-{#Version}-windows-setup
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -47,7 +51,8 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Files]
 Source: "{#Root}\apps\bodega\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#Root}\lan\target\release\bodega-lan.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Root}\lan\target\x86_64-pc-windows-msvc\release\bodega-lan.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: not IsArm64
+Source: "{#Root}\lan\target\aarch64-pc-windows-msvc\release\bodega-lan.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: IsArm64
 
 [Icons]
 Name: "{autoprograms}\Bodega"; Filename: "{app}\bodega.exe"
@@ -96,7 +101,7 @@ end;
 // Any failure stops the install with a plain message.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Dir: String;
+  Dir, Arch: String;
   Code: Integer;
 begin
   Result := '';
@@ -119,7 +124,11 @@ begin
     Result := Format('Bodega could not unpack its network driver (tar %d).', [Code]);
     Exit;
   end;
-  Code := RunHidden('{sys}\pnputil.exe', '/add-driver "' + Dir + '\dist.win10\amd64\OemVista.inf"');
+  if IsArm64 then
+    Arch := 'arm64'
+  else
+    Arch := 'amd64';
+  Code := RunHidden('{sys}\pnputil.exe', '/add-driver "' + Dir + '\dist.win10\' + Arch + '\OemVista.inf"');
   // 3010: added, and Windows wants a restart.
   if (Code <> 0) and (Code <> 3010) then
     Result := Format('Bodega could not install its network driver (pnputil %d).', [Code]);

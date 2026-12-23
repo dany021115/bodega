@@ -1,5 +1,5 @@
-# Builds Bodega for Windows, which has only the rooms (windows-rooms WR9), and installs it on the
-# runner to check it. It runs on pull requests that change Windows' build, and by hand. On any
+# Builds Bodega for Windows, which has only the rooms (windows-rooms WR9), and installs it on
+# an x64 and an ARM64 runner to check it. It runs on pull requests that change Windows' build, and by hand. On any
 # ref it builds and checks, and keeps the installer one day as an artifact. Run by hand from a
 # version tag (pick it in "Use workflow from", the Tags tab), it also uploads the installer and
 # its signed checksums to that tag's GitHub release.
@@ -44,24 +44,65 @@ jobs:
           workspaces: lan
       - name: Rooms' helper
         working-directory: lan
-        run: cargo build --release --locked
+        run: |
+          rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+          cargo build --release --locked --target x86_64-pc-windows-msvc --target aarch64-pc-windows-msvc
+      # A fresh Windows doesn't have Visual C++'s runtime: nothing Bodega ships may ask for it.
+      - name: No Visual C++ DLLs needed
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1).FullName
+          $files = @(Get-ChildItem apps\bodega\build\windows\x64\runner\Release -Recurse -Include *.exe, *.dll) + @(Get-ChildItem lan\target\*-pc-windows-msvc\release\bodega-lan.exe)
+          if ($files.Count -lt 4) { throw "only $($files.Count) binaries found" }
+          $bad = 0
+          foreach ($file in $files) {
+            $needs = & $dumpbin /nologo /dependents $file.FullName | Select-String -Pattern 'vcruntime|msvcp'
+            if ($LASTEXITCODE -ne 0) { throw "dumpbin failed on $($file.FullName)" }
+            Write-Output "$($file.FullName): $(if ($needs) { $needs -join ' ' } else { 'ok' })"
+            if ($needs) { $bad++ }
+          }
+          if ($bad) { throw "$bad binaries need Visual C++'s DLLs" }
       - name: Installer
         shell: bash
         run: |
           set -euo pipefail
           version=$(tool/version.sh get)
-          echo "VERSION=$version" >> "$GITHUB_ENV"
           iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           [ -x "$iscc" ] || choco install innosetup -y --no-progress
           # Git Bash would take /DVersion for a path.
           MSYS_NO_PATHCONV=1 "$iscc" "/DVersion=$version" packaging/windows/bodega.iss
           ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          retention-days: 1
+          path: dist/*.exe
+          if-no-files-found: error
+
+  install:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            machine: "8664"
+          - os: windows-11-arm
+            machine: "aa64"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/
       # WR2: a silent install, then the service runs, the rule exists and the helper answers.
       # It opens no room.
       - name: Install check
         run: |
           $ErrorActionPreference = 'Stop'
-          $setup = "dist\Bodega-$env:VERSION-windows-x86_64-setup.exe"
+          $setup = (Get-ChildItem dist\Bodega-*-windows-setup.exe).FullName
           $run = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LAUNCH=0', "/LOG=$PWD\install.log" -Wait -PassThru
           if ($run.ExitCode -ne 0) { Get-Content install.log; throw "the installer exited with $($run.ExitCode)" }
           for ($i = 0; $i -lt 20 -and -not ((sc.exe query BodegaLan) -match 'RUNNING'); $i++) { Start-Sleep 1 }
@@ -70,21 +111,21 @@ jobs:
           if (-not ([System.IO.Directory]::GetFiles('\\.\pipe\') -contains '\\.\pipe\bodega-lan')) { throw 'the service serves no pipe' }
           netsh advfirewall firewall show rule name="Bodega rooms"
           if ($LASTEXITCODE -ne 0) { throw 'the firewall rule is missing' }
+          # The helper is this processor's own: its PE machine.
+          $pe = [System.IO.File]::ReadAllBytes("$env:ProgramFiles\Bodega\bodega-lan.exe")
+          $machine = '{0:x4}' -f [BitConverter]::ToUInt16($pe, [BitConverter]::ToInt32($pe, 0x3c) + 4)
+          if ($machine -ne '${{ matrix.machine }}') { throw "bodega-lan.exe is for machine $machine" }
           # A Windows-subsystem program: its output goes to a file.
           Start-Process "$env:ProgramFiles\Bodega\bodega-lan.exe" -ArgumentList '--version' -RedirectStandardOutput version.txt -Wait
           $helper = (Get-Content version.txt).Trim()
           $want = (Select-String -Path lan\Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           if ($helper -ne $want) { throw "bodega-lan.exe --version says '$helper', not '$want'" }
-          pnputil /enum-drivers | Select-String -Context 0,3 'oemvista.inf'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-installer
-          retention-days: 1
-          path: dist/*.exe
-          if-no-files-found: error
+          $driver = pnputil /enum-drivers | Select-String -Context 0,3 'oemvista.inf'
+          if (-not $driver) { throw 'the driver is not in the driver store' }
+          $driver
 
   release:
-    needs: build
+    needs: [build, install]
     if: ${{ github.ref_type == 'tag' }}
     runs-on: ubuntu-24.04
     permissions:

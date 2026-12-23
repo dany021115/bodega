@@ -118,7 +118,7 @@ void main() {
                           '$base/download/SHA256SUMS-macos.sig',
                     },
                   for (final name in [
-                    'Bodega-1.4.0-windows-x86_64-setup.exe',
+                    'Bodega-1.4.0-windows-setup.exe',
                     'SHA256SUMS-windows',
                     'SHA256SUMS-windows.sig',
                   ])
@@ -222,7 +222,7 @@ void main() {
       final update = await check();
       expect(
         update?.installer,
-        '$base/download/Bodega-1.4.0-windows-x86_64-setup.exe',
+        '$base/download/Bodega-1.4.0-windows-setup.exe',
       );
       expect(update?.sums, '$base/download/SHA256SUMS-windows');
       expect(update?.signature, '$base/download/SHA256SUMS-windows.sig');

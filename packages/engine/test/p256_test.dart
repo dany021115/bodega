@@ -36,7 +36,7 @@ void main() {
 
   test('an openssl signature is good, and only for its data and key', () {
     final (mine, other) = (key('mine'), key('other'));
-    const sums = 'abc123  Bodega-1.24.0-windows-x86_64-setup.exe\n';
+    const sums = 'abc123  Bodega-1.24.0-windows-setup.exe\n';
     for (var i = 0; i < 20; i++) {
       final signature = mine.sign('$sums$i');
       expect(p256Verify(sha256('$sums$i'), signature, mine.pem), isTrue);

@@ -149,8 +149,8 @@ notarized, so macOS blocks it the first time: open System Settings → Privacy &
 - `.tar.gz`: extract it and run `./bodega`.
 - Arch: `sudo pacman -U Bodega-<version>-arch-x86_64.pkg.tar.zst`
 
-**Windows 10 and 11.** Only the rooms, to play LAN games with friends on Mac and Linux. Run
-`Bodega-<version>-windows-x86_64-setup.exe`; it asks for administrator rights once, for the rooms'
+**Windows 10 and 11** (on ARM, Windows 11). Only the rooms, to play LAN games with friends on Mac and Linux. Run
+`Bodega-<version>-windows-setup.exe`; it asks for administrator rights once, for the rooms'
 network driver and service. The installer isn't signed yet, so Windows may warn about an unknown
 publisher: click **More info**, then **Run anyway**. See
 [What Bodega touches](docs/what-bodega-touches.md#windows).

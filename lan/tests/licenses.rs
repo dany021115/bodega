@@ -64,11 +64,12 @@ fn metadata(platform: &str) -> serde_json::Value {
     serde_json::from_slice(&out.stdout).unwrap()
 }
 
-/// The three systems the helper ships for, whichever this test runs on.
-const PLATFORMS: [&str; 3] = [
+/// What the helper ships for, whichever this test runs on.
+const PLATFORMS: [&str; 4] = [
     "aarch64-apple-darwin",
     "x86_64-unknown-linux-gnu",
     "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
 ];
 
 #[test]

@@ -106,6 +106,10 @@ Each task ends with its check. The (user) tasks need a Windows PC.
   - Check: `tool/version.sh check` passes.
   - Done: 1.24.0+36, and the check passes.
 
+- [ ] **T15b Windows 11 on ARM64, and a fresh Windows** (added in verify, 2026-12-23).
+  - The ARM64 helper and driver in the one installer; Visual C++'s runtime linked inside.
+  - Check: `test.yml` and `release-windows.yml` pass, on `windows-11-arm` too.
+
 ## The user's checks (Windows PC)
 
 - [ ] **T16 Install** T12's artifact: one UAC prompt, and say whether the driver asked anything.

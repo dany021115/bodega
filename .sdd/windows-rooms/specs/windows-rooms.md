@@ -9,7 +9,11 @@ protocol, the frames, the relay and the errors, holds on Windows as written ther
 
 ## WR1 What the Windows build is
 
-- **Systems:** Windows 10 and 11 on x86_64. Not Windows on ARM, and nothing older.
+- **Systems:** Windows 10 and 11 on x86_64, and Windows 11 on ARM64 (the user's decision of
+  2026-12-23). Nothing older, and not Windows 10 on ARM, which can't run x64 programs.
+  - On ARM64 the app is the x64 one, under Windows' emulation. The helper and the driver are
+    ARM64.
+- **A fresh Windows is enough:** no binary needs Visual C++'s runtime DLLs.
 - **What it has:**
   - the rooms page (LN9);
   - the language and the theme;
@@ -30,15 +34,16 @@ Scenarios:
 
 ## WR2 Installing (amends LN1 and LN11)
 
-One installer, `Bodega-<version>-windows-x86_64-setup.exe` (Inno Setup). It installs for every
+One installer, `Bodega-<version>-windows-setup.exe` (Inno Setup). It installs for every
 user of the computer, in `Program Files\Bodega`, after one UAC prompt. It:
 
-1. copies the app and `bodega-lan.exe`;
+1. copies the app and the `bodega-lan.exe` for the processor, x64 or ARM64;
 2. downloads TAP-Windows6's driver package, on every install and update (190 KB):
    - the file is `dist.win10.zip`, from OpenVPN's GitHub release `9.27.0`
      (`OpenVPN/tap-windows6`);
    - it is checked against the size and SHA-256 pinned in the installer's script, and the
      install stops with a plain message if it doesn't match or can't be downloaded;
+   - the package has the x64 and the ARM64 driver, and the installer takes the processor's;
    - the driver is added to Windows' driver store with `pnputil /add-driver`, which keeps one
      copy; the service creates the adapter from there.
 3. adds a firewall rule, "Bodega rooms", that lets `bodega-lan.exe` receive (iroh's UDP);
@@ -61,12 +66,15 @@ Scenarios:
 
 - (agent) The script's pinned size and SHA-256 equal the real file's, measured once when they
   are written down.
-- (agent) The release build makes the installer, and installs it silently on the runner. Then:
+- (agent) The release build makes the installer, and installs it silently on an x64 and
+  an ARM64 runner. Then:
   - `sc query BodegaLan` says running;
   - the firewall rule exists;
-  - `bodega-lan.exe --version` prints the version.
+  - `bodega-lan.exe --version` prints the version, and the file is for that processor;
+  - the driver is in the driver store.
 
   It opens no room.
+- (agent) The release build finds no binary that needs `vcruntime` or `msvcp` DLLs.
 - (user) Installing on a Windows PC asks once (UAC), and rooms then open without asking.
   Uninstalling removes the service and the rule.
 
@@ -201,7 +209,7 @@ Scenarios:
 
 ## WR8 Updates (amends the app-updates spec, A2 and A4)
 
-- **The installer the app picks:** `Bodega-<version>-windows-x86_64-setup.exe`, checked through
+- **The installer the app picks:** `Bodega-<version>-windows-setup.exe`, checked through
   `SHA256SUMS-windows` and its `.sig`, as on the other systems.
 - **Installing it:** the app starts the installer with `/SILENT` and quits.
   - Windows asks for UAC.
@@ -218,7 +226,7 @@ Scenarios:
 
 - **`lan/`:**
   - The Unix-only code is behind `cfg(unix)`, and the Windows code behind `cfg(windows)`.
-  - `cargo test` runs on `windows-2025` too, in `test.yml`.
+  - `cargo test` runs on `windows-2025` and `windows-11-arm` too, in `test.yml`.
   - `tun-rs` is never built with `wintun-embed`; the license test checks it.
   - New dependencies are GPL-3.0-compatible, and the license test passes.
 - **`release-windows.yml`,** dispatched by hand:
