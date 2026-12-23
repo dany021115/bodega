@@ -12,7 +12,8 @@ list and a rule below differ, this list wins:
   Epic Games Launcher or GOG Galaxy.
 - **Downloads (LP2).** `pick` also gives the release's date. Windows' installer ends in
   `-windows-setup.exe`; while no release has it, a note takes the place of its button. On Linux
-  the hero's second button goes to the Mac's download, elsewhere to Linux's.
+  the hero's second button goes to the Mac's download, elsewhere to Linux's. On Windows the first
+  goes to Windows' own download, which says it has only the rooms, and the second to the Mac's.
 - **Screenshots (LP4).** Three views, in both languages: `library`, `popular` cropped to its
   dialog, and `lan`, a room with three players cropped to the page. `bottle` and `native` are gone.
 - **Look (LP6).** Dark only, with Privacy on paper. Colors come from the design, not from

@@ -70,13 +70,13 @@ test('LP2: the hero button follows the visitor\'s system', () => {
   assert.equal(systemOf({ userAgent: ua.mac, maxTouchPoints: 5 }), 'other', 'an iPad');
   assert.equal(systemOf({ userAgent: ua.linux, maxTouchPoints: 0 }), 'linux');
   assert.equal(systemOf({ userAgent: ua.android, maxTouchPoints: 5 }), 'other');
-  assert.equal(systemOf({ userAgent: ua.windows, maxTouchPoints: 0 }), 'other');
+  assert.equal(systemOf({ userAgent: ua.windows, maxTouchPoints: 0 }), 'windows');
   assert.equal(systemOf({ userAgent: ua.iphone, maxTouchPoints: 5 }), 'other');
   // Chrome: its userAgentData wins over a frozen user agent.
   assert.equal(systemOf({ userAgentData: { platform: 'macOS' }, userAgent: ua.windows, maxTouchPoints: 0 }), 'mac');
   assert.equal(systemOf({ userAgentData: { platform: 'Linux' }, userAgent: ua.linux, maxTouchPoints: 0 }), 'linux');
   assert.equal(systemOf({ userAgentData: { platform: 'Android' }, userAgent: ua.android, maxTouchPoints: 5 }), 'other');
-  assert.equal(systemOf({ userAgentData: { platform: 'Windows' }, userAgent: ua.windows, maxTouchPoints: 0 }), 'other');
+  assert.equal(systemOf({ userAgentData: { platform: 'Windows' }, userAgent: ua.windows, maxTouchPoints: 0 }), 'windows');
 });
 
 // The rest reads the site's files as text: one hand-written page needs no

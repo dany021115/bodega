@@ -92,14 +92,18 @@ new MutationObserver(showMeta).observe(document.documentElement, { attributeFilt
 const os = systemOf(navigator);
 const hero = document.getElementById('hero-download');
 const other = document.getElementById('hero-other');
-if (os === 'linux') {
+if (os === 'linux' || os === 'windows') {
   other.href = '#mac';
   other.querySelector('span').textContent = 'Mac';
 }
 const heroFile = { mac: '-macos-arm64.dmg', linux: '-linux-x86_64.AppImage' }[os];
 const heroPick = heroFile && pick(list, heroFile);
+// Windows goes to its own download, which says it has only the rooms.
+if (os === 'windows') hero.href = '#windows';
+if (heroPick || os === 'windows') {
+  for (const span of hero.querySelectorAll('[data-os]')) span.hidden = span.dataset.os !== os;
+}
 if (heroPick) {
   hero.href = heroPick.url;
-  for (const span of hero.querySelectorAll('[data-os]')) span.hidden = span.dataset.os !== os;
   document.getElementById('hero-meta').textContent = `${heroPick.version}, ${megabytes(heroPick)}`;
 }

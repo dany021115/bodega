@@ -106,10 +106,10 @@ Each task ends with its check. The (user) tasks need a Windows PC.
   - Check: `tool/version.sh check` passes.
   - Done: 1.24.0+36, and the check passes.
 
-- [ ] **T15b Windows 11 on ARM64, and a fresh Windows** (added in verify, 2026-12-23).
+- [x] **T15b Windows 11 on ARM64, and a fresh Windows** (added in verify, 2026-12-23).
   - The ARM64 helper and driver in the one installer; Visual C++'s runtime linked inside.
   - Check: `test.yml` and `release-windows.yml` pass, on `windows-11-arm` too.
-- [ ] **T15c A room opens** (added in verify, 2026-12-23: the user's Windows 11 on ARM said
+- [x] **T15c A room opens** (added in verify, 2026-12-23: the user's Windows 11 on ARM said
   `iface: The parameter is incorrect. (os error 87)`).
   - The room's MTU goes on IPv4 only: Windows refuses an IPv6 one under 1280.
   - Creating the adapter is tried again on error 2 (windows-2025, a first install), and the

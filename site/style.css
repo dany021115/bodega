@@ -262,6 +262,7 @@ footer { padding-block: 4rem 3rem; border-top: 1px solid var(--line-soft); font-
 }
 @media (max-width: 640px) {
   .nav { gap: 0.875rem; }
+  .button.big { padding-inline: 1.125rem; font-size: 1rem; }
   .lang { flex: none; margin-left: auto; }
   .github { display: none; } /* the footer has it */
   .games li { flex-wrap: wrap; }
