@@ -1,5 +1,13 @@
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
+
+# Bodega: Visual C++'s runtime inside each binary, plugins included. A fresh
+# Windows doesn't have its DLLs, and the app would not start. The policy must be
+# set before project(); the default is for the plugins, which ask for CMake 3.14.
+cmake_policy(SET CMP0091 NEW)
+set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 project(bodega LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
@@ -23,10 +31,6 @@ else()
       "Debug" "Profile" "Release")
   endif()
 endif()
-# Bodega: Visual C++'s runtime inside each binary, plugins included. A fresh
-# Windows doesn't have its DLLs, and the app would not start.
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-
 # Define settings for the Profile build mode.
 set(CMAKE_EXE_LINKER_FLAGS_PROFILE "${CMAKE_EXE_LINKER_FLAGS_RELEASE}")
 set(CMAKE_SHARED_LINKER_FLAGS_PROFILE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE}")

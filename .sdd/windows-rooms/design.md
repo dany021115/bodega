@@ -188,7 +188,8 @@ a local pipe costs nothing anyone can notice.
   helper (`aarch64-pc-windows-msvc`) and the driver's folder (`arm64`). `x64compatible` already
   means x64, or Windows 11 on ARM64.
 - **Visual C++'s runtime** is linked inside: `crt-static` in `lan/.cargo/config.toml`, and
-  `CMAKE_MSVC_RUNTIME_LIBRARY` in `apps/bodega/windows/CMakeLists.txt`. Its DLLs are not shipped.
+  `CMAKE_MSVC_RUNTIME_LIBRARY` in `apps/bodega/windows/CMakeLists.txt`. CMake heeds it only with
+  policy CMP0091 set before `project()`, and by default for the plugins. Its DLLs are not shipped.
 
 ## 5. CI
 
