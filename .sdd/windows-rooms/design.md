@@ -77,8 +77,8 @@ a local pipe costs nothing anyone can notice.
     - `create()`: `DeviceBuilder::new().name("Bodega room").layer(Layer::L2).enable(true)`, tried again
       while Windows does not find the adapter it just made (error 2). The MTU comes with the config.
       `tun-rs` reuses an adapter of that name, and with `persist` off removes it on drop.
-    - `set_private(index)`: one `powershell.exe`, in a thread, that puts the network back to
-      Private every second for 60 s if Windows has it as Public.
+    - `set_private(index)`: one `powershell.exe`, in a thread, that tries every second to set
+      Private until it can, the adapter goes, or 10 minutes pass.
     - `route_alias` / `unroute_alias`: `route ADD|DELETE <alias> MASK 255.255.255.255 <via> IF <n>`.
     - `routed_by_default(alias)`: `GetBestRoute2` through `windows-sys`. True when the best
       route's `DestinationPrefix.PrefixLength` is 0 or 1. The prefix test is a pure function,

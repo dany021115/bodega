@@ -149,16 +149,17 @@ jobs:
               if ($said.event -eq 'opened') { $opened = $said }
             }
             # The service sets the address after the event, and the category once Windows has identified the network.
-            for ($i = 0; $i -lt 45; $i++) {
+            $since = Get-Date
+            for ($i = 0; $i -lt 240; $i++) {
               $ip = Get-NetIPInterface -InterfaceAlias 'Bodega room' -AddressFamily IPv4 -ErrorAction SilentlyContinue
               $address = (Get-NetIPAddress -InterfaceAlias 'Bodega room' -AddressFamily IPv4 -ErrorAction SilentlyContinue).IPAddress
               $category = (Get-NetConnectionProfile -InterfaceAlias 'Bodega room' -ErrorAction SilentlyContinue).NetworkCategory
               if ($address -eq $opened.address -and $ip.NlMtu -eq 1100 -and $ip.InterfaceMetric -eq 1 -and $category -eq 'Private') { break }
               Start-Sleep 1
             }
-            "address $address, MTU $($ip.NlMtu), metric $($ip.InterfaceMetric), network $category"
+            "address $address, MTU $($ip.NlMtu), metric $($ip.InterfaceMetric), network $category, after $([int]((Get-Date) - $since).TotalSeconds) s"
             if ($room.HasExited) { throw "the room stopped: $($room.StandardOutput.ReadToEnd())" }
-            if ($i -eq 45) {
+            if ($i -eq 240) {
               Get-NetConnectionProfile | Format-List
               Set-NetConnectionProfile -InterfaceAlias 'Bodega room' -NetworkCategory Private -ErrorAction Continue
               throw "the adapter is not as WR4 says (address $($opened.address), MTU 1100, metric 1, Private)"

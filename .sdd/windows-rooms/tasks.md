@@ -113,7 +113,7 @@ Each task ends with its check. The (user) tasks need a Windows PC.
   `iface: The parameter is incorrect. (os error 87)`).
   - The room's MTU goes on IPv4 only: Windows refuses an IPv6 one under 1280.
   - Creating the adapter is tried again on error 2 (windows-2025, a first install), and the
-    network is kept Private for a minute (it stayed Public on windows-11-arm).
+    network is made Private once Windows has identified it (it stayed Public on both runners).
   - Check: `release-windows.yml` opens a room on both runners.
 
 ## The user's checks (Windows PC)

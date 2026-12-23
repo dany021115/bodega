@@ -396,18 +396,21 @@ mod sys {
         }
     }
 
-    /// Keeps the adapter's network Private (WR4) for the room's first minute,
-    /// in its own thread: Windows lists the network late, and makes it Public
-    /// once it has identified it.
+    /// Marks the adapter's network Private (WR4), in its own thread. Windows
+    /// refuses while it is still identifying the network, which can take
+    /// minutes: tried every second until it is done, the adapter goes, or
+    /// 10 minutes pass.
     pub fn set_private(index: u32) {
         std::thread::spawn(move || {
             let _ = Command::new("powershell.exe")
                 .args(["-NoProfile", "-NonInteractive", "-Command"])
                 .arg(format!(
-                    "for ($i = 0; $i -lt 60; $i++) {{ \
-                     Get-NetConnectionProfile -InterfaceIndex {index} -ErrorAction SilentlyContinue | \
-                     Where-Object NetworkCategory -eq Public | \
-                     Set-NetConnectionProfile -NetworkCategory Private -ErrorAction SilentlyContinue; \
+                    "$end = (Get-Date).AddMinutes(10); \
+                     while ((Get-Date) -lt $end) {{ \
+                     try {{ Set-NetConnectionProfile -InterfaceIndex {index} \
+                     -NetworkCategory Private -ErrorAction Stop; exit }} catch {{ }}; \
+                     if (-not (Get-NetAdapter -InterfaceIndex {index} \
+                     -ErrorAction SilentlyContinue)) {{ exit }}; \
                      Start-Sleep 1 }}"
                 ))
                 .output();
