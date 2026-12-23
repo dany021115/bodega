@@ -88,14 +88,10 @@ function showMeta() {
 showMeta();
 new MutationObserver(showMeta).observe(document.documentElement, { attributeFilter: ['lang'] });
 
-// The hero: the visitor's system first, the other one beside it.
+// The hero: the visitor's system first, the others under it.
 const os = systemOf(navigator);
 const hero = document.getElementById('hero-download');
-const other = document.getElementById('hero-other');
-if (os === 'linux' || os === 'windows') {
-  other.href = '#mac';
-  other.querySelector('span').textContent = 'Mac';
-}
+for (const other of document.querySelectorAll('[data-other]')) other.hidden = other.dataset.other === os;
 const heroFile = { mac: '-macos-arm64.dmg', linux: '-linux-x86_64.AppImage' }[os];
 const heroPick = heroFile && pick(list, heroFile);
 // Windows goes to its own download, which says it has only the rooms.
