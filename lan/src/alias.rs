@@ -110,8 +110,9 @@ impl Table {
     }
 
     /// A frame from this computer into the room: to an alias, only a
-    /// bottle's UDP goes on, to that player's room address. False drops it.
-    pub fn outbound(&mut self, frame: &mut [u8], ports: &HashSet<u16>) -> bool {
+    /// bottle's UDP goes on, to that player's room address; with no [ports]
+    /// (Windows, which has no bottles), any program's UDP. False drops it.
+    pub fn outbound(&mut self, frame: &mut [u8], ports: Option<&HashSet<u16>>) -> bool {
         let Some((ip, _)) = capture::ipv4(frame) else {
             return true;
         };
@@ -123,7 +124,7 @@ impl Table {
         };
         let ip = &mut frame[ETHERNET..ETHERNET + len];
         let (mine, theirs) = (port(ip, ihl), port(ip, ihl + 2));
-        if !ports.contains(&mine) {
+        if ports.is_some_and(|ports| !ports.contains(&mine)) {
             return false;
         }
         if self.flows.len() >= MAX_FLOWS {
@@ -156,16 +157,22 @@ impl Table {
 pub struct Aliased<I> {
     pub inner: I,
     pub table: Arc<Mutex<Table>>,
-    /// The bottles' UDP ports, as for the broadcasts (LN7).
-    pub ports: Arc<RwLock<HashSet<u16>>>,
+    /// The bottles' UDP ports, as for the broadcasts (LN7); none on Windows
+    /// (windows-rooms WR6).
+    pub ports: Option<Arc<RwLock<HashSet<u16>>>>,
 }
 
 impl<I: Iface> Iface for Aliased<I> {
     async fn recv(&self, buf: &mut [u8]) -> io::Result<usize> {
         loop {
             let n = self.inner.recv(buf).await?;
-            let ports = self.ports.read().unwrap();
-            if self.table.lock().unwrap().outbound(&mut buf[..n], &ports) {
+            let ports = self.ports.as_ref().map(|p| p.read().unwrap());
+            if self
+                .table
+                .lock()
+                .unwrap()
+                .outbound(&mut buf[..n], ports.as_deref())
+            {
                 return Ok(n);
             }
         }
@@ -259,7 +266,7 @@ mod tests {
         let ports = HashSet::from([3074]);
 
         let mut out = frame(ME, VPN, 3074, 3074);
-        assert!(table.outbound(&mut out, &ports));
+        assert!(table.outbound(&mut out, Some(&ports)));
         assert_eq!(out, frame(ME, ANA, 3074, 3074));
 
         let mut back = frame(ANA, ME, 3074, 3074);
@@ -278,16 +285,31 @@ mod tests {
         table.set(HashMap::from([(VPN, ANA)]));
         let ports = HashSet::from([3074]);
         // Another program's datagram to the alias (a DNS query, say) is dropped.
-        assert!(!table.outbound(&mut frame(ME, VPN, 53000, 53), &ports));
+        assert!(!table.outbound(&mut frame(ME, VPN, 53000, 53), Some(&ports)));
         // Room traffic is untouched.
         let mut room = frame(ME, ANA, 53000, 53);
-        assert!(table.outbound(&mut room, &ports));
+        assert!(table.outbound(&mut room, Some(&ports)));
         assert_eq!(room, frame(ME, ANA, 53000, 53));
         // A player who left: its flows go with its routes.
-        assert!(table.outbound(&mut frame(ME, VPN, 3074, 3074), &ports));
+        assert!(table.outbound(&mut frame(ME, VPN, 3074, 3074), Some(&ports)));
         table.set(HashMap::new());
         let mut back = frame(ANA, ME, 3074, 3074);
         table.inbound(&mut back);
         assert_eq!(back, frame(ANA, ME, 3074, 3074));
+    }
+
+    #[test]
+    fn with_no_bottles_any_udp_reaches_an_alias_but_not_tcp() {
+        let mut table = Table::default();
+        table.set(HashMap::from([(VPN, ANA)]));
+        let mut out = frame(ME, VPN, 53000, 6112);
+        assert!(table.outbound(&mut out, None));
+        assert_eq!(out, frame(ME, ANA, 53000, 6112));
+        let mut back = frame(ANA, ME, 6112, 53000);
+        table.inbound(&mut back);
+        assert_eq!(back, frame(VPN, ME, 6112, 53000));
+        let mut tcp = frame(ME, VPN, 53000, 6112);
+        tcp[14 + 9] = 6;
+        assert!(!table.outbound(&mut tcp, None));
     }
 }

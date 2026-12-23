@@ -117,6 +117,15 @@ void main() {
                       'browser_download_url':
                           '$base/download/SHA256SUMS-macos.sig',
                     },
+                  for (final name in [
+                    'Bodega-1.4.0-windows-x86_64-setup.exe',
+                    'SHA256SUMS-windows',
+                    'SHA256SUMS-windows.sig',
+                  ])
+                    {
+                      'name': name,
+                      'browser_download_url': '$base/download/$name',
+                    },
                 ],
               },
             ]),
@@ -205,6 +214,23 @@ void main() {
     expect(update?.command, contains('1.4.0'));
     expect(update?.page, '$base/page');
   });
+
+  test(
+    'windows-rooms WR8: Windows gets the setup, which runs with /SILENT',
+    () async {
+      repository.os = 'windows';
+      final update = await check();
+      expect(
+        update?.installer,
+        '$base/download/Bodega-1.4.0-windows-x86_64-setup.exe',
+      );
+      expect(update?.sums, '$base/download/SHA256SUMS-windows');
+      expect(update?.signature, '$base/download/SHA256SUMS-windows.sig');
+      final (command, args) = await repository.prepare(r'C:\Temp\setup.exe');
+      expect(command, r'C:\Temp\setup.exe');
+      expect(args, ['/SILENT']);
+    },
+  );
 
   test('the download must match its SHA-256 (A4)', () async {
     final update = (await check())!;

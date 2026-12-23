@@ -10,10 +10,17 @@ import 'package:bodega/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// The website's downloads, where Windows gets Bodega again (WR7).
+final downloadPage = Uri.parse('https://dany021115.github.io/bodega/#download');
 
 /// Play with friends: rooms for LAN games across networks (LN9).
 class LanPage extends StatefulWidget {
-  const LanPage({super.key});
+  /// Below the page, in its list: Windows' settings (windows-rooms WR7).
+  final Widget? footer;
+
+  const LanPage({super.key, this.footer});
 
   @override
   State<LanPage> createState() => _LanPageState();
@@ -63,7 +70,10 @@ class _LanPageState extends State<LanPage> {
                   children: [
                     Text(l10n.navLan, style: styles.screenTitle),
                     const SizedBox(height: AppSpacing.sm),
-                    Text(l10n.lanIntro, style: styles.body),
+                    Text(
+                      state.reinstall ? l10n.lanIntroWindows : l10n.lanIntro,
+                      style: styles.body,
+                    ),
                     if (_problem(context, state) case final problem?) ...[
                       const SizedBox(height: AppSpacing.md),
                       SelectableText(
@@ -73,6 +83,10 @@ class _LanPageState extends State<LanPage> {
                     ],
                     const SizedBox(height: AppSpacing.lg),
                     ..._body(context, state),
+                    if (widget.footer case final footer?) ...[
+                      const SizedBox(height: AppSpacing.xxl),
+                      footer,
+                    ],
                   ],
                 ),
               ),
@@ -118,6 +132,21 @@ class _LanPageState extends State<LanPage> {
     final styles = AppTextStyle(context);
     final lan = context.read<LanBloc>();
     final manual = state.manualInstall;
+    if (state.reinstall) {
+      return [
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              title: l10n.lanReinstallBody,
+              trailing: FilledButton(
+                onPressed: () => launchUrl(downloadPage),
+                child: Text(l10n.lanReinstallButton),
+              ),
+            ),
+          ],
+        ),
+      ];
+    }
     return [
       SettingsGroup(
         title: l10n.lanInstallTitle,
@@ -216,16 +245,19 @@ class _LanPageState extends State<LanPage> {
           ),
         ],
       ),
-      const SizedBox(height: AppSpacing.xl),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton(
-          onPressed: state.busy
-              ? null
-              : () => lan.add(const LanEvent.uninstall()),
-          child: Text(l10n.lanUninstall),
+      // On Windows, Bodega's uninstaller removes it (WR2).
+      if (!state.reinstall) ...[
+        const SizedBox(height: AppSpacing.xl),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: state.busy
+                ? null
+                : () => lan.add(const LanEvent.uninstall()),
+            child: Text(l10n.lanUninstall),
+          ),
         ),
-      ),
+      ],
     ];
   }
 

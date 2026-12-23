@@ -18,43 +18,25 @@ pub fn local_networks() -> Vec<(Ipv4Addr, Ipv4Addr)> {
 }
 
 /// This computer's IPv4 addresses: interface, address, netmask, and whether
-/// the interface takes broadcasts.
+/// the interface takes broadcasts. On Windows the name is the adapter's own.
 pub fn local_interfaces() -> Vec<(String, Ipv4Addr, Ipv4Addr, bool)> {
-    let mut out = vec![];
-    let mut list: *mut libc::ifaddrs = std::ptr::null_mut();
-    // SAFETY: getifaddrs fills [list], which freeifaddrs releases; every
-    // pointer is checked before it is read.
-    unsafe {
-        if libc::getifaddrs(&mut list) != 0 {
-            return out;
-        }
-        let mut item = list;
-        while !item.is_null() {
-            let ifa = &*item;
-            if !ifa.ifa_addr.is_null()
-                && !ifa.ifa_netmask.is_null()
-                && i32::from((*ifa.ifa_addr).sa_family) == libc::AF_INET
-            {
-                let addr = &*(ifa.ifa_addr as *const libc::sockaddr_in);
-                let mask = &*(ifa.ifa_netmask as *const libc::sockaddr_in);
-                let name = std::ffi::CStr::from_ptr(ifa.ifa_name)
-                    .to_string_lossy()
-                    .into_owned();
-                out.push((
-                    name,
-                    Ipv4Addr::from(u32::from_be(addr.sin_addr.s_addr)),
-                    Ipv4Addr::from(u32::from_be(mask.sin_addr.s_addr)),
-                    ifa.ifa_flags & libc::IFF_BROADCAST as libc::c_uint != 0,
-                ));
-            }
-            item = ifa.ifa_next;
-        }
-        libc::freeifaddrs(list);
-    }
-    out
+    let Ok(list) = getifaddrs::getifaddrs() else {
+        return vec![];
+    };
+    list.filter_map(|i| match i.address {
+        getifaddrs::Address::V4(net) => Some((
+            i.name,
+            net.address,
+            net.netmask?,
+            i.flags.contains(getifaddrs::InterfaceFlags::BROADCAST),
+        )),
+        _ => None,
+    })
+    .collect()
 }
 
 /// The IPv4 address of the interface named [name].
+#[cfg(unix)]
 pub fn address_of(name: &str) -> Option<Ipv4Addr> {
     local_interfaces()
         .into_iter()
@@ -64,6 +46,7 @@ pub fn address_of(name: &str) -> Option<Ipv4Addr> {
 
 /// Whether the interface named [name] takes broadcasts: a VPN's tunnel
 /// doesn't.
+#[cfg(unix)]
 pub fn broadcasts(name: &str) -> bool {
     local_interfaces()
         .iter()

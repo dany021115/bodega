@@ -1,5 +1,7 @@
 # Spec: lan-play
 
+For Windows, see `.sdd/windows-rooms/specs/windows-rooms.md`, which amends LN1, LN2, LN3, LN7, LN8, LN9, LN11, LN12 and LN13.
+
 Bodega's own virtual LAN: rooms. Each requirement has scenarios that can be checked.
 
 - **(agent):** an agent checks it, with tests or headless.

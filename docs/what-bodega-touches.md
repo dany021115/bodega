@@ -66,6 +66,33 @@ and only while a room is open:
   router's, or one a VPN routes specially. Only those bottles' UDP goes to them, to the player who
   named them; anything else sent to them is dropped until the room ends.
 
+## Windows
+
+Bodega for Windows has only the rooms, to play LAN games with friends on Mac and Linux. What it
+touches besides the network section above:
+
+- **The installer** asks for administrator rights once. It puts Bodega in `C:\Program Files\Bodega`
+  and, each time it runs, downloads OpenVPN's TAP-Windows driver 9.27.0 (`dist.win10.zip`) from
+  OpenVPN's release on `github.com`, checks its size and SHA-256 against the ones pinned in the
+  installer, and adds it to Windows' driver store with `pnputil`. Bodega never stores the driver.
+  Uninstalling Bodega leaves the driver, which other VPNs may use.
+- **The service.** `bodega-lan.exe --service`, the service "Bodega rooms" (`BodegaLan`), starts
+  with Windows and runs as SYSTEM. It waits on the pipe `\\.\pipe\bodega-lan`, which only this
+  computer's signed-in users can open, for one room at a time. For a room it creates the network
+  adapter "Bodega room", passes the room's frames between the adapter and the room, sets the
+  room's address on it, and adds and removes the other players' routes after the same checks as
+  on the Mac and Linux. It takes nothing else from the room: no paths, commands or settings. When
+  the room ends, it removes the adapter and its routes. The room itself runs as your user, with
+  no administrator rights.
+- **The adapter** gets the lowest metric and the Private network category. So while a room is
+  open, any program's broadcast to 255.255.255.255 goes to the room instead of your own network.
+  That is how games find each other in the room.
+- **The firewall** gets one rule, "Bodega rooms", which lets `bodega-lan.exe` take incoming
+  connections, so players can connect directly. Uninstalling Bodega removes it, and the service.
+- **Folders.** Bodega keeps its own data in `%LOCALAPPDATA%\Bodega`. An update is downloaded to
+  the temporary folder, checked like on the other systems, and run with `/SILENT`; it asks for
+  administrator rights again.
+
 ## Folders
 
 | Folder | What Bodega does there |

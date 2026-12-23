@@ -59,6 +59,9 @@ abstract class LanStatus with _$LanStatus {
     required bool installed,
     String? manualInstall,
 
+    /// Only Bodega's installer installs it: on Windows (windows-rooms WR7).
+    @Default(false) bool reinstall,
+
     /// The name last used, remembered (LN9).
     @Default('') String name,
   }) = _LanStatus;

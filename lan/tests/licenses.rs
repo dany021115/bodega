@@ -42,8 +42,8 @@ fn expressions_are_read() {
     assert!(!allowed("MIT AND SSPL-1.0"));
 }
 
-#[test]
-fn every_dependency_is_gpl_compatible() {
+/// The resolved dependency graph for [platform], from `cargo metadata`.
+fn metadata(platform: &str) -> serde_json::Value {
     let out = Command::new(env!("CARGO"))
         .args([
             "metadata",
@@ -51,12 +51,8 @@ fn every_dependency_is_gpl_compatible() {
             "1",
             "--locked",
             "--filter-platform",
+            platform,
         ])
-        .arg(if cfg!(target_os = "macos") {
-            "aarch64-apple-darwin"
-        } else {
-            "x86_64-unknown-linux-gnu"
-        })
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .expect("cargo metadata runs");
@@ -65,23 +61,60 @@ fn every_dependency_is_gpl_compatible() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let metadata: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    // Only what the resolver keeps: normal dependencies of this platform.
-    let used: Vec<&str> = metadata["resolve"]["nodes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|n| n["id"].as_str().unwrap())
-        .collect();
-    let bad: Vec<String> = metadata["packages"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|p| used.contains(&p["id"].as_str().unwrap()))
-        .filter_map(|p| {
-            let license = p["license"].as_str().unwrap_or("none");
-            (!allowed(license)).then(|| format!("{} {}: {license}", p["name"], p["version"]))
-        })
-        .collect();
-    assert!(bad.is_empty(), "not GPL-3.0-compatible: {bad:#?}");
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+/// The three systems the helper ships for, whichever this test runs on.
+const PLATFORMS: [&str; 3] = [
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+];
+
+#[test]
+fn every_dependency_is_gpl_compatible() {
+    for platform in PLATFORMS {
+        let metadata = metadata(platform);
+        // Only what the resolver keeps: normal dependencies of this platform.
+        let used: Vec<&str> = metadata["resolve"]["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n["id"].as_str().unwrap())
+            .collect();
+        let bad: Vec<String> = metadata["packages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|p| used.contains(&p["id"].as_str().unwrap()))
+            .filter_map(|p| {
+                let license = p["license"].as_str().unwrap_or("none");
+                (!allowed(license)).then(|| format!("{} {}: {license}", p["name"], p["version"]))
+            })
+            .collect();
+        assert!(
+            bad.is_empty(),
+            "{platform}: not GPL-3.0-compatible: {bad:#?}"
+        );
+    }
+}
+
+/// `tun-rs` vendors Wintun's DLL, whose license doesn't fit the GPL; it is
+/// built in only with `wintun-embed` (windows-rooms WR9).
+#[test]
+fn wintun_is_never_built_in() {
+    for platform in PLATFORMS {
+        let metadata = metadata(platform);
+        let tun = metadata["resolve"]["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["id"].as_str().unwrap().contains("tun-rs"))
+            .expect("tun-rs is a dependency");
+        let features = tun["features"].as_array().unwrap();
+        assert!(
+            !features.iter().any(|f| f == "wintun-embed"),
+            "{platform}: {features:?}"
+        );
+    }
 }

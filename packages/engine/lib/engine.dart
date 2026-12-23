@@ -27,6 +27,7 @@ part 'failures.dart';
 part 'fixes.dart';
 part 'lan.dart';
 part 'mach9.dart';
+part 'p256.dart';
 part 'processes.dart';
 part 'platform.dart';
 part 'platform_linux.dart';
@@ -37,8 +38,14 @@ part 'runtimes.dart';
 part 'switch.dart';
 
 /// The data root (R1): `BODEGA_HOME`, or else the folder the user chose
-/// (M16), or else the host's default, created and canonical.
-String bodegaHome(Map<String, String> env) {
+/// (M16), or else the host's default, created and canonical. On Windows,
+/// which has only rooms, `%LOCALAPPDATA%\Bodega` (windows-rooms WR1).
+String bodegaHome(Map<String, String> env, {bool? windows}) {
+  if (windows ?? Platform.isWindows) {
+    final local = env['LOCALAPPDATA'];
+    if (local == null) throw StateError('LOCALAPPDATA is not set');
+    return (Directory('$local\\Bodega')..createSync(recursive: true)).path;
+  }
   final chosen = env['BODEGA_HOME'] == null ? chosenHome(env) : null;
   // Never created here: an unplugged disk would get a folder on this one.
   if (chosen != null && !Directory('$chosen/bottles').existsSync()) {

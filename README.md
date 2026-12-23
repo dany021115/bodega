@@ -67,7 +67,8 @@ On Linux, see [Install](#install), then follow the same steps from step 5.
   Downloads, and in the folders right inside it, for a file named `prod.keys`, without opening it,
   and offers its folder: nothing is copied until you click. Bodega launches the games with Ryubing, and also opens
   Switch games you made into Mac apps with nxnative.
-- **Play with friends.** LAN games with friends on other networks, on the Mac and on Linux: one
+- **Play with friends.** LAN games with friends on other networks, on the Mac, on Linux and on
+  Windows (where Bodega has only the rooms): one
   of you opens a room and sends its code, and up to 8 players join it, as if on one network.
   Bodega installs a small helper once, after your system's own password prompt, to make the
   room's network card. Turn on **LAN games in the room** in a bottle so the game's search for
@@ -148,6 +149,12 @@ notarized, so macOS blocks it the first time: open System Settings → Privacy &
 - `.tar.gz`: extract it and run `./bodega`.
 - Arch: `sudo pacman -U Bodega-<version>-arch-x86_64.pkg.tar.zst`
 
+**Windows 10 and 11.** Only the rooms, to play LAN games with friends on Mac and Linux. Run
+`Bodega-<version>-windows-x86_64-setup.exe`; it asks for administrator rights once, for the rooms'
+network driver and service. The installer isn't signed yet, so Windows may warn about an unknown
+publisher: click **More info**, then **Run anyway**. See
+[What Bodega touches](docs/what-bodega-touches.md#windows).
+
 The Linux section of [apps/bodega/README.md](apps/bodega/README.md#linux) has the details: data
 folders, gamepads, ntsync, HUD.
 
@@ -197,11 +204,11 @@ releases.
 
 | Path | What it holds |
 |---|---|
-| [apps/bodega](apps/bodega) | The Flutter app, for macOS and Linux |
+| [apps/bodega](apps/bodega) | The Flutter app, for macOS and Linux, and its rooms-only build for Windows |
 | [packages/engine](packages/engine) | The engine (pure Dart) and the `bodega` CLI |
 | [wine](wine) | The recipe and patches that build Wine and its host libraries |
 | [lan](lan) | `bodega-lan`, the rooms' helper (Rust), and how to run the relay |
-| [packaging](packaging) | Packaging files for Linux (Debian, Arch, AppImage) and macOS |
+| [packaging](packaging) | Packaging files for Linux (Debian, Arch, AppImage), macOS and Windows (Inno Setup) |
 | [tool](tool) | Versioning and packaging scripts |
 | [.sdd](.sdd) | Specs, written before the code; finished ones are in `.sdd/archive/` |
 

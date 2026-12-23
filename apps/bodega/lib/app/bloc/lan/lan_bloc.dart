@@ -65,6 +65,7 @@ class LanBloc extends Bloc<LanEvent, LanRoomState> {
           checked: true,
           installed: status.installed,
           manualInstall: status.manualInstall,
+          reinstall: status.reinstall,
           name: state.name.isEmpty ? status.name : state.name,
         ),
       ),

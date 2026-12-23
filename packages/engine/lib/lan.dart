@@ -20,8 +20,11 @@ String lanRelayOf(String home) {
   return lanRelay;
 }
 
-/// Where the installed helper lives (LN1).
-String get lanInstalledPath => hostPlatform is MacPlatform
+/// Where the installed helper lives (LN1). On Windows the app starts the
+/// shipped one, as the user; what is installed is the service (WR2).
+String get lanInstalledPath => Platform.isWindows
+    ? lanShippedPath
+    : hostPlatform is MacPlatform
     ? '/Library/PrivilegedHelperTools/bodega-lan'
     : '/usr/local/libexec/bodega/bodega-lan';
 
@@ -29,7 +32,17 @@ String get lanInstalledPath => hostPlatform is MacPlatform
 /// `bodega-cli`), or `BODEGA_LAN_HELPER` for a development build.
 String get lanShippedPath =>
     Platform.environment['BODEGA_LAN_HELPER'] ??
-    '${File(Platform.resolvedExecutable).parent.path}/bodega-lan';
+    lanShippedBeside(
+      File(Platform.resolvedExecutable).parent.path,
+      windows: Platform.isWindows,
+    );
+
+/// The helper's file in the folder [dir] (WR2: `bodega-lan.exe` on Windows).
+String lanShippedBeside(String dir, {required bool windows}) =>
+    windows ? '$dir\\bodega-lan.exe' : '$dir/bodega-lan';
+
+/// The rooms' service on Windows (WR2, WR3), which its installer sets up.
+const lanService = 'BodegaLan';
 
 /// A helper's `--version`, or null when it can't run.
 Future<String?> _lanVersionOf(String path) async {
@@ -44,12 +57,21 @@ Future<String?> _lanVersionOf(String path) async {
 
 /// Whether the helper is installed (LN1): [target] exists, has the
 /// set-user-ID bit, belongs to [owner] (root), and its `--version` equals
-/// [shipped]'s. False after an update that changed it.
+/// [shipped]'s. False after an update that changed it. On Windows, whether
+/// the service exists (WR2).
 Future<bool> lanInstalled({
   String? target,
   String? shipped,
   int owner = 0,
+  bool? windows,
 }) async {
+  if (windows ?? Platform.isWindows) {
+    try {
+      return (await Process.run('sc.exe', ['query', lanService])).exitCode == 0;
+    } on ProcessException {
+      return false;
+    }
+  }
   target ??= lanInstalledPath;
   final file = File(target);
   if (!file.existsSync() || file.statSync().mode & 0x800 == 0) return false;
@@ -142,9 +164,11 @@ String lanStage(String home) {
 }
 
 /// On Linux without `pkexec`, the line the user runs to install the helper,
-/// which Bodega shows (LN1); null where the system's prompt does it.
+/// which Bodega shows (LN1); null where the system's prompt does it, and on
+/// Windows, where Bodega's installer does it (WR2).
 String? lanManualInstall(String home) =>
-    hostPlatform is MacPlatform ||
+    Platform.isWindows ||
+        hostPlatform is MacPlatform ||
         _hasPkexec ||
         !File(lanShippedPath).existsSync()
     ? null
@@ -154,6 +178,7 @@ String? lanManualInstall(String home) =>
 /// failed. Throws when it can't ask: this build has no helper, or Linux has
 /// no `pkexec` (see [lanManualInstall]).
 Future<bool> lanInstall(String home) async {
+  if (Platform.isWindows) throw StateError(_lanReinstall);
   if (!File(lanShippedPath).existsSync()) {
     throw StateError('This build has no bodega-lan: $lanShippedPath');
   }
@@ -170,6 +195,7 @@ Future<bool> lanInstall(String home) async {
 
 /// Removes the installed helper (LN1): false when the prompt was cancelled.
 Future<bool> lanUninstall() async {
+  if (Platform.isWindows) throw StateError(_lanReinstall);
   final command = lanUninstallCommand();
   if (command == null) {
     throw StateError('Run this: sudo rm -f ${_shellQuote(lanInstalledPath)}');
@@ -177,6 +203,11 @@ Future<bool> lanUninstall() async {
   final run = await Process.run(command.first, command.skip(1).toList());
   return run.exitCode == 0;
 }
+
+/// On Windows Bodega's installer sets up the rooms' service, and its
+/// uninstaller removes it (WR2).
+const _lanReinstall =
+    "Install Bodega again: its installer sets up the rooms' service.";
 
 /// A player in a room: room address, and how it reaches the creator
 /// (`host`, `direct`, `relay` or `unknown`).
@@ -299,7 +330,9 @@ Set<int> lanPortsOf(
 };
 
 /// [lanPortsOf] for the bottles under [home] now.
-Set<int> lanPorts(String home) {
+Set<int> lanPorts(String home, {bool? windows}) {
+  // Windows has no bottles: none (WR5).
+  if (windows ?? Platform.isWindows) return const {};
   final mac = hostPlatform is MacPlatform;
   final bottles =
       <({bool lanPlay, bool mach9, List<ProcessPorts> processes})>[];

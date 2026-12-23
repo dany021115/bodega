@@ -104,6 +104,10 @@ class UpdateRepositoryImpl implements UpdateRepository {
     // A2: what this machine can install by itself.
     final (installer, sums) = switch (os) {
       'macos' => ('Bodega-$version-macos-arm64.dmg', 'SHA256SUMS-macos'),
+      'windows' => (
+        'Bodega-$version-windows-x86_64-setup.exe',
+        'SHA256SUMS-windows',
+      ),
       'linux' when environment.containsKey('APPIMAGE') => (
         'Bodega-$version-linux-x86_64.AppImage',
         'SHA256SUMS-linux',
@@ -227,6 +231,9 @@ class UpdateRepositoryImpl implements UpdateRepository {
   /// once the app closes (design §3, §4). Touches nothing else (A5).
   @visibleForTesting
   Future<(String, List<String>)> prepare(String file) async {
+    // windows-rooms WR8: the installer asks for UAC, replaces the app and
+    // opens it again.
+    if (os == 'windows') return (file, const ['/SILENT']);
     if (environment['APPIMAGE'] case final appImage? when os == 'linux') {
       final next = '$appImage.new';
       File(file).copySync(next);
