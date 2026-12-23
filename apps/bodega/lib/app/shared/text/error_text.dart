@@ -129,6 +129,7 @@ extension AppErrorText on AppError {
     UpdateNoSignatureError(:final file) => l10n.errUpdateNoSignature(file),
     UpdateBadSignatureError(:final file) => l10n.errUpdateBadSignature(file),
     UpdateNoOpensslError() => l10n.errUpdateNoOpenssl,
+    UpdateAdminDeniedError() => l10n.errUpdateAdminDenied,
     NetworkError() => l10n.errNetwork,
     UnknownError() => l10n.errUnknown,
   };

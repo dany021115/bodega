@@ -2395,6 +2395,7 @@ void main() {
         ['SHA256SUMS-macos'],
       ),
       (const AppError.updateNoOpenssl(detail: detail), ['openssl']),
+      (const AppError.updateAdminDenied(detail: detail), []),
       (const AppError.network(detail: detail), []),
       (const AppError.unknown(detail: detail), []),
     ];
@@ -2402,7 +2403,7 @@ void main() {
     test('the cases hold every code', () {
       expect({
         for (final (error, _) in codes) error.runtimeType,
-      }, hasLength(50));
+      }, hasLength(51));
     });
 
     for (final (language, l10n) in [('en', en), ('es', es)]) {
@@ -2539,10 +2540,7 @@ void main() {
       const big = AppError.notEnoughSpace(2468000000, 1234000000);
       expect(big.localized(en), contains('needs 2.5 GB'));
       expect(big.localized(en), contains('has 1.2 GB'));
-      expect(
-        big.localized(es),
-        allOf(contains('2,5 GB'), contains('1,2 GB')),
-      );
+      expect(big.localized(es), allOf(contains('2,5 GB'), contains('1,2 GB')));
       const small = AppError.notEnoughSpace(300000000, 999000000);
       expect(small.localized(en), contains('needs 300 MB'));
       expect(small.localized(en), contains('has 999 MB'));

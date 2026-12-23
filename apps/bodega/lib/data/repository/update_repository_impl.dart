@@ -47,6 +47,13 @@ fi
 open "$2"
 ''';
 
+/// Run by `sh` apart from the app: waits for Bodega to close, then opens the
+/// installed app again after a package update.
+const _restart = r'''
+while kill -0 "$1" 2>/dev/null; do sleep 0.5; done
+exec "$2"
+''';
+
 @LazySingleton(as: UpdateRepository)
 class UpdateRepositoryImpl implements UpdateRepository {
   final Dio _dio;
@@ -80,6 +87,28 @@ class UpdateRepositoryImpl implements UpdateRepository {
   @visibleForTesting
   String downloads = '${Directory.systemTemp.path}/bodega-update';
 
+  /// The Linux package Bodega runs from (`deb` or `arch`), or null for an
+  /// AppImage, a `.tar.gz`, or another kind of copy. Tests replace it.
+  @visibleForTesting
+  String? Function() linuxPackageKind = _detectLinuxPackage;
+
+  /// Whether Linux can ask for administrator rights through `pkexec`.
+  @visibleForTesting
+  bool Function() pkexecAvailable = _hasPkexec;
+
+  /// Runs the package manager and waits for it. Tests replace it.
+  @visibleForTesting
+  Future<ProcessResult> Function(String command, List<String> args) runInstall =
+      _runInstall;
+
+  /// Starts a detached process. Tests replace it.
+  @visibleForTesting
+  Future<void> Function(String command, List<String> args) detach = _detach;
+
+  /// The installed app opened again after a Linux package update.
+  @visibleForTesting
+  String linuxApp = '/opt/bodega/bodega';
+
   @override
   Future<Either<AppError, AppUpdate?>> check() => repositoryCall(() async {
     // Every start asks: "Not now" saves nothing, so a newer version shows
@@ -102,14 +131,23 @@ class UpdateRepositoryImpl implements UpdateRepository {
             asset['browser_download_url'] as String,
     };
     // A2: what this machine can install by itself.
+    final linux = os == 'linux' && !environment.containsKey('APPIMAGE')
+        ? linuxPackageKind()
+        : null;
+    final canInstallLinux = linux != null && pkexecAvailable();
     final (installer, sums) = switch (os) {
       'macos' => ('Bodega-$version-macos-arm64.dmg', 'SHA256SUMS-macos'),
-      'windows' => (
-        'Bodega-$version-windows-setup.exe',
-        'SHA256SUMS-windows',
-      ),
+      'windows' => ('Bodega-$version-windows-setup.exe', 'SHA256SUMS-windows'),
       'linux' when environment.containsKey('APPIMAGE') => (
         'Bodega-$version-linux-x86_64.AppImage',
+        'SHA256SUMS-linux',
+      ),
+      'linux' when canInstallLinux && linux == 'deb' => (
+        'Bodega-$version-linux-amd64.deb',
+        'SHA256SUMS-linux',
+      ),
+      'linux' when canInstallLinux && linux == 'arch' => (
+        'Bodega-$version-arch-x86_64.pkg.tar.zst',
         'SHA256SUMS-linux',
       ),
       _ => (null, null),
@@ -122,11 +160,9 @@ class UpdateRepositoryImpl implements UpdateRepository {
       installer: assets[installer],
       sums: assets[sums],
       signature: assets['$sums.sig'],
-      command: installer != null
-          ? ''
-          : File('/usr/bin/pacman').existsSync()
-          ? 'sudo pacman -U Bodega-$version-arch-x86_64.pkg.tar.zst'
-          : 'sudo apt install ./Bodega-$version-linux-amd64.deb',
+      command: installer == null && os == 'linux'
+          ? _manualUpdateCommand(version, linux)
+          : '',
     );
   });
 
@@ -220,7 +256,34 @@ class UpdateRepositoryImpl implements UpdateRepository {
   Future<Either<AppError, Unit>> install(String file) =>
       repositoryCall(() async {
         final (command, args) = await prepare(file);
-        await Process.start(command, args, mode: ProcessStartMode.detached);
+        if (os == 'linux' && !environment.containsKey('APPIMAGE')) {
+          final ProcessResult result;
+          try {
+            result = await runInstall(command, args);
+          } on ProcessException catch (e) {
+            throw AppError.processFailed(command, null, detail: e.message);
+          }
+          if (result.exitCode != 0) {
+            final said = '${result.stderr}'.trim();
+            final output = '${result.stdout}'.trim();
+            final detail = said.isEmpty ? output : said;
+            if (command == 'pkexec' &&
+                (result.exitCode == 126 || result.exitCode == 127)) {
+              throw AppError.updateAdminDenied(
+                detail: detail.isEmpty ? null : detail,
+              );
+            }
+            throw AppError.processFailed(
+              command,
+              result.exitCode,
+              detail: detail.isEmpty ? null : detail,
+            );
+          }
+          if (File(file).existsSync()) File(file).deleteSync();
+          await _restartAfterExit();
+          return unit;
+        }
+        await detach(command, args);
         return unit;
       });
 
@@ -242,6 +305,17 @@ class UpdateRepositoryImpl implements UpdateRepository {
       File(next).renameSync(appImage);
       File(file).deleteSync();
       return (appImage, <String>[]);
+    }
+    if (os == 'linux') {
+      final package = file.toLowerCase();
+      if (package.endsWith('.deb')) {
+        if (!pkexecAvailable()) throw const AppError.updateNotInstallable();
+        return ('pkexec', ['/usr/bin/apt-get', 'install', '-y', file]);
+      }
+      if (package.endsWith('.pkg.tar.zst')) {
+        if (!pkexecAvailable()) throw const AppError.updateNotInstallable();
+        return ('pkexec', ['/usr/bin/pacman', '-U', '--noconfirm', file]);
+      }
     }
     if (os != 'macos' || !appPath.endsWith('.app')) {
       throw const AppError.updateNotInstallable();
@@ -296,6 +370,67 @@ class UpdateRepositoryImpl implements UpdateRepository {
       ..writeAsStringSync(_swap);
     return ('/bin/sh', [script.path, '$pid', appPath, staged]);
   }
+
+  /// Opens the installed app after this process exits.
+  Future<void> _restartAfterExit() async {
+    final script = File('$downloads/restart.sh')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(_restart);
+    await detach('/bin/sh', [script.path, '$pid', linuxApp]);
+  }
+}
+
+/// The manual command for a Linux update: the package manager that matches
+/// the installed package, or the host's own when the copy is unknown.
+String _manualUpdateCommand(String version, String? package) =>
+    switch (package) {
+      'deb' => 'sudo apt install ./Bodega-$version-linux-amd64.deb',
+      'arch' => 'sudo pacman -U Bodega-$version-arch-x86_64.pkg.tar.zst',
+      _ =>
+        File('/usr/bin/pacman').existsSync()
+            ? 'sudo pacman -U Bodega-$version-arch-x86_64.pkg.tar.zst'
+            : 'sudo apt install ./Bodega-$version-linux-amd64.deb',
+    };
+
+/// Which Linux package Bodega runs from, by what the package databases say.
+String? _detectLinuxPackage() {
+  try {
+    final status = Process.runSync('/usr/bin/dpkg-query', [
+      '-W',
+      r'-f=${Status}',
+      'bodega',
+    ]);
+    if (status.exitCode == 0 &&
+        '${status.stdout}'.trim().replaceAll(RegExp(r'\s+'), ' ') ==
+            'install ok installed') {
+      return 'deb';
+    }
+  } on ProcessException {
+    // Not a dpkg system.
+  }
+  try {
+    if (Process.runSync('/usr/bin/pacman', ['-Q', 'bodega']).exitCode == 0) {
+      return 'arch';
+    }
+  } on ProcessException {
+    // Not an Arch system.
+  }
+  return null;
+}
+
+/// Whether `pkexec` is on the PATH, to ask for the package manager's rights.
+bool _hasPkexec() {
+  final path = Platform.environment['PATH'] ?? '';
+  return path
+      .split(':')
+      .any((dir) => dir.isNotEmpty && File('$dir/pkexec').existsSync());
+}
+
+Future<ProcessResult> _runInstall(String command, List<String> args) =>
+    Process.run(command, args);
+
+Future<void> _detach(String command, List<String> args) async {
+  await Process.start(command, args, mode: ProcessStartMode.detached);
 }
 
 /// `X.Y.Z`, with or without `v`, as numbers; null for anything else.

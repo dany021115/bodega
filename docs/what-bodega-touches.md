@@ -100,6 +100,7 @@ touches besides the network section above:
 | `~/Library/Application Support/Bodega` on a Mac; `~/.local/share/bodega`, or `$XDG_DATA_HOME/bodega`, on Linux | Its own data: bottles, engines, backends, downloads and cache |
 | The system's temporary folder | A downloaded update, until it is installed; its sums file and signature, until they are checked |
 | The folder `Bodega.app`, or the AppImage, is in | An update replaces it there, after Bodega closes |
+| `/opt/bodega` | The package manager replaces it when a `.deb` or Arch package update runs after the system's password prompt |
 | `/Applications` and `~/Applications` | Looks for `Mach9.app` and for the Switch emulator's app, and reads their `Info.plist` |
 | `~/Downloads` and its direct subfolders, on a Mac | Lists file names to find one called `prod.keys`, and never opens it. Only while the Switch page is open and the keys are missing, every 3 seconds. macOS asks you once to allow it. |
 | The Switch emulator's data folder: its `portable` folder if it has one, otherwise `~/Library/Application Support/Ryujinx` | Checks that the keys and the firmware are there. Copies the keys you choose, as they are, into its `system` folder. A file of the same name already there is first renamed, as it is, to `<name>.<yyyyMMdd-HHmmss>.bak` beside it. |
@@ -124,12 +125,15 @@ Window size, language and similar preferences go where the system keeps each app
 - An update's SHA-256 comes from the `SHA256SUMS-macos` file of the same GitHub release, and that
   file must be signed with Bodega's release key: `SHA256SUMS-macos.sig`, an ECDSA P-256 signature
   that the release workflow makes and the app checks with the public key it carries
-  (`packaging/release-key.pub`), using `/usr/bin/openssl`, part of macOS. On Linux the AppImage uses
-  `openssl` from the `PATH`; without it, the app does not install the update and shows its release
-  page. A release with no signature, or one that does not check, is not installed from the app.
-  Both files are downloaded to a temporary folder that is deleted after the check. The DMG is
-  mounted read-only, its app is copied next to the running one, and a small script swaps them once
-  Bodega has closed.
+  (`packaging/release-key.pub`), using `/usr/bin/openssl`, part of macOS. On Linux the AppImage,
+  `.deb` and Arch packages use `openssl` from the `PATH`; without it, the app does not install
+  the update and shows its release page. A release with no signature, or one that does not check,
+  is not installed from the app. The `.deb` and Arch packages ask for administrator permission
+  with `pkexec` and run `apt-get` or `pacman`; without `pkexec`, the app shows the package-manager
+  command instead. Both files are downloaded to a temporary folder that is deleted after the
+  check. The DMG is mounted read-only, its app is copied next to the running one, and a small
+  script swaps them once Bodega has closed. A Linux package update opens the installed app again
+  once Bodega has closed.
 
 ## Versions inside a release
 

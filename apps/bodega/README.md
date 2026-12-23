@@ -67,6 +67,12 @@ The catalog's statuses and notes were seen on a Mac. On Linux every app shows as
 - GPU per bottle: `auto` or `discrete`. `discrete` uses the PRIME offload variables (NVIDIA and Mesa).
 - GameMode: if `gamemoderun` is installed, it wraps the launch.
 
+ ### Updates
+
+The AppImage, `.deb` and Arch packages update from the app. The AppImage replaces itself; the
+packages ask for administrator permission with `pkexec` and run `apt-get` or `pacman`. Without
+`pkexec`, or with the `.tar.gz`, Bodega shows the command to run instead.
+
 ### Controllers
 
 Wine uses the system's SDL2 for controllers and, without it, `udev`. Bodega does not configure anything in the bottle. `bodega pads` lists the controllers the kernel sees, whether your user can open them and whether SDL2 is missing, with the package for your distro.

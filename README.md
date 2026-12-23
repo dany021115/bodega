@@ -76,12 +76,14 @@ On Linux, see [Install](#install), then follow the same steps from step 5.
   [What Bodega touches](docs/what-bodega-touches.md#your-network).
 - **Gamepads** through SDL2.
 - **Updates.** A release build looks for a new release once per start, or when you click **Check
-  now** in Settings, and asks before installing it. On macOS, and with the Linux AppImage, it then
-  checks that the release's sums file is signed with Bodega's own release key, downloads the
-  release, and checks its SHA-256 against that file: so the update proves both that it is intact
-  and that it was built by Bodega's release workflow. A release without that signature is not
-  installed from the app. On Linux the check needs `openssl`. The `.deb` and Arch packages show
-  the command to run instead. Your bottles and settings stay.
+  now** in Settings, and asks before installing it. On macOS, and on Linux with the AppImage or
+  the `.deb` and Arch packages, it then checks that the release's sums file is signed with
+  Bodega's own release key, downloads the release, and checks its SHA-256 against that file: so
+  the update proves both that it is intact and that it was built by Bodega's release workflow. A
+  release without that signature is not installed from the app. On Linux the check needs
+  `openssl`. The `.deb` and Arch packages ask for administrator permission with the system's
+  `pkexec` prompt before running the package manager; without `pkexec`, or with the `.tar.gz`,
+  Bodega shows the command to run instead. Your bottles and settings stay.
 - **A command-line tool**, `bodega`, built on the same engine as the app.
 
 ## Which engine for which game
