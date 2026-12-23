@@ -18,6 +18,7 @@ export function pick(releases, suffix) {
         version: r.tag_name.slice(1),
         url: asset.browser_download_url,
         size: asset.size,
+        date: r.published_at,
       };
     }
   }
