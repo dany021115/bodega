@@ -1,6 +1,8 @@
 // The website's checks (.sdd/archive/2026-12-16-landing/specs/site.md): node --test tool/site_test.mjs
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
@@ -97,6 +99,7 @@ test('LP3: every translated text has its Spanish, and every Spanish is used', ()
 });
 
 // LP5: the only hosts a link or a resource may name.
+const feedbackSql = 'supabase/migrations/20261223180000_feedback.sql';
 const allowed = [
   'https://github.com/dany021115/bodega',
   'https://api.github.com/repos/dany021115/bodega/',
@@ -105,6 +108,7 @@ const allowed = [
   'https://github.com/gauthierpiarrette/highball',
   'https://github.com/athei/mach9',
   'https://areweanticheatyet.com',
+  'https://rbtavsmkdyvoauxncbph.supabase.co',
 ];
 
 test('LP5: every absolute URL is on the allowed list', () => {
@@ -113,6 +117,7 @@ test('LP5: every absolute URL is on the allowed list', () => {
     'es.json': read('es.json'),
     'main.js': read('main.js'),
     'release.mjs': read('release.mjs'),
+    'feedback.mjs': read('feedback.mjs'),
   };
   for (const [file, text] of Object.entries(texts)) {
     for (const [url] of text.matchAll(/(?:https?:)?\/\/[^\s"'<>`)\\]+/g)) {
@@ -120,6 +125,16 @@ test('LP5: every absolute URL is on the allowed list', () => {
       if (url.startsWith('//') && !/^\/\/[\w-]+\.[\w.-]+\//.test(url)) continue;
       assert.ok(allowed.some((prefix) => url.startsWith(prefix)), `${file}: ${url}`);
     }
+  }
+});
+
+test('SF7: no secret key, and the opinions\' messages are all there', () => {
+  for (const file of readdirSync(site, { recursive: true }).filter((f) => /\.(html|m?js|json|sql|css)$/.test(f))) {
+    assert.doesNotMatch(read(file), /sb_secret_|service_role|eyJhbGci/, file);
+  }
+  for (const [, reason] of read(feedbackSql).matchAll(/raise exception '(\w+)'/g)) {
+    // 'vote' is only for a call the page never makes.
+    if (reason !== 'vote') assert.ok(html.includes(`data-said="${reason}"`), reason);
   }
 });
 
@@ -195,4 +210,114 @@ test("LP1: no game count, and the app's own words for its buttons", () => {
   }
   assert.ok(html.includes('Open Anyway'));
   assert.ok(spanish.includes('Abrir igualmente'));
+});
+
+// The comments' database (.sdd/site-feedback, SF1 to SF4), in a PostgreSQL
+// made for the test, with the roles and the open defaults Supabase has.
+const bin = ['pg_config', '/opt/homebrew/bin/pg_config', '/usr/bin/pg_config']
+  .map((tool) => spawnSync(tool, ['--bindir'], { encoding: 'utf8' }).stdout?.trim())
+  .concat(existsSync('/usr/lib/postgresql') ? readdirSync('/usr/lib/postgresql').map((v) => `/usr/lib/postgresql/${v}/bin`) : [])
+  .find((dir) => dir && existsSync(join(dir, 'initdb')));
+
+test('SF1 to SF4: the comments\' database', { skip: !bin && !process.env.CI && 'no PostgreSQL here' }, () => {
+  assert.ok(bin, 'GitHub\'s runner has PostgreSQL');
+  const dir = mkdtempSync(join(tmpdir(), 'bodega-'));
+  const run = (tool, args, input) => {
+    const out = spawnSync(join(bin, tool), args, { encoding: 'utf8', input, env: { ...process.env, LC_ALL: 'C' } });
+    return { ok: out.status === 0, out: out.stdout?.trim(), error: out.stderr?.trim() };
+  };
+  const sql = (text) => run('psql', ['-XqAt', '-v', 'ON_ERROR_STOP=1', '-h', dir, '-U', 'postgres'], text);
+  const must = (text) => {
+    const answer = sql(text);
+    assert.ok(answer.ok, answer.error);
+    return answer.out;
+  };
+  // As the page calls it: the public key's role, from an address.
+  const asked = (text, address = '1.1.1.1') =>
+    sql(`set role anon; set request.headers = '{"cf-connecting-ip":"${address}"}'; ${text};`);
+  const call = (text, address) => {
+    const answer = asked(`select ${text}`, address);
+    assert.ok(answer.ok, answer.error);
+    return JSON.parse(answer.out);
+  };
+  const refused = (why, text, address) => assert.match(asked(`select ${text}`, address).error, new RegExp(why));
+  const [ana, leo] = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'];
+  try {
+    const made = run('initdb', ['-D', join(dir, 'data'), '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--no-sync']);
+    assert.ok(made.ok, made.error);
+    // Its log goes to a file: with a pipe, spawnSync would wait for the server.
+    const started = run('pg_ctl', ['-D', join(dir, 'data'), '-w', '-l', join(dir, 'log'), '-o', `-c listen_addresses='' -k '${dir}'`, 'start']);
+    assert.ok(started.ok, started.error);
+    must(`create role anon; create role authenticated;
+      grant usage on schema public to anon, authenticated;
+      alter default privileges grant all on tables to anon, authenticated;
+      alter default privileges grant all on functions to anon, authenticated;`);
+    must(read(feedbackSql));
+    must(read(feedbackSql)); // again, over itself
+
+    // SF1: one vote each, changed or taken back.
+    const totals = ({ up, down, mine }) => [up, down, mine];
+    assert.deepEqual(totals(call(`vote('${ana}', 1)`)), [1, 0, 1]);
+    assert.deepEqual(totals(call(`vote('${ana}', 1)`)), [1, 0, 1]);
+    assert.deepEqual(totals(call(`vote('${leo}', 1)`)), [2, 0, 1]);
+    assert.deepEqual(totals(call(`vote('${ana}', -1)`)), [1, 1, -1]);
+    assert.deepEqual(totals(call(`vote('${ana}', 0)`)), [1, 0, 0]);
+    assert.deepEqual(totals(call('feedback()')), [1, 0, 0]);
+    refused('vote', `vote('${ana}', 5)`);
+    refused('vote', `vote('${ana}', null)`);
+
+    // SF2 and SF3: what is kept, and what is refused.
+    const html = '<img src=x onerror=alert(1)>';
+    assert.equal(call(`comment('', '${html}')`).body, html);
+    assert.equal(call(`comment(E' A\\nna ', E'  \\u202Euno\\n\\n\\n\\ndos 👨‍👩‍👧 ')`).body, 'uno\n\ndos 👨‍👩‍👧');
+    assert.deepEqual(call('feedback()').comments.map((c) => c.name), ['A na', '']);
+    assert.deepEqual(Object.keys(call('feedback()').comments[0]), ['name', 'body', 'at']);
+    refused('length', `comment('', ' ab ')`);
+    refused('length', `comment('', null)`);
+    refused('length', `comment('', repeat('a', 501))`);
+    refused('length', `comment(repeat('a', 31), 'hola')`);
+    for (const link of ['http://x', 'www.x', 'mira Ejemplo.COM/a', 'a.co\u200Bm']) refused('links', `comment('', '${link}')`);
+    refused('links', `comment('x.com', 'hola')`);
+    refused('repeated', `comment('', '${html.toUpperCase()}')`, '2.2.2.2');
+    assert.equal(call(`comment('', 'Va bien con steam.exe, muy bueno.Me gusta')`).name, '');
+
+    // The hour's limits: 5 from one address, 60 from everyone, 30 votes.
+    call(`comment('', 'cuatro')`);
+    call(`comment('', 'cinco')`);
+    refused('slow', `comment('', 'seis')`);
+    call(`comment('', 'seis')`, '2.2.2.2');
+    must(`insert into private.hits (who, kind) select 'x' || n, 'comment' from generate_series(1, 54) n`);
+    refused('slow', `comment('', 'siete')`, '3.3.3.3');
+    must(`update private.hits set at = now() - interval '2 hours'`);
+    call(`comment('', 'siete')`);
+    for (let n = 0; n < 30; n++) call(`vote('${leo}', 1)`, '4.4.4.4');
+    refused('slow', `vote('${leo}', 1)`, '4.4.4.4');
+    // SF5: a day later the address's hash is gone, and it was never the address.
+    assert.equal(must(`select count(*) from private.hits where who like '%.%'`), '0');
+    must(`update private.hits set at = now() - interval '25 hours'`);
+    call(`vote('${leo}', 1)`);
+    assert.equal(must('select count(*) from private.hits'), '1');
+
+    // SF4: hidden, it is off the page.
+    must(`update public.comments set hidden = true where body = 'siete'`);
+    assert.ok(!call('feedback()').comments.some((c) => c.body === 'siete'));
+
+    // SF3: nothing else is open to the public key.
+    for (const table of ['public.votes', 'public.comments', 'private.hits', 'private.salt']) {
+      for (const text of [`select * from ${table}`, `delete from ${table}`, `insert into ${table} default values`]) {
+        assert.match(asked(text).error, /permission denied/, text);
+      }
+    }
+    assert.match(asked('update public.comments set hidden = true').error, /permission denied/);
+    refused('permission denied', `private.count_hit('vote', 1, 1)`);
+    assert.equal(
+      must(`select string_agg(p.proname, ',' order by p.proname) from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')`),
+      'comment,feedback,vote',
+    );
+  } finally {
+    run('pg_ctl', ['-D', join(dir, 'data'), '-m', 'immediate', 'stop']);
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

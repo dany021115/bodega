@@ -17,6 +17,7 @@
   <link rel="apple-touch-icon" href="img/icon.png">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="main.js"></script>
+  <script type="module" src="feedback.mjs"></script>
 </head>
 <body>
   <!-- Icons: Lucide (ISC). -->
@@ -28,6 +29,7 @@
     <symbol id="i-laptop" viewBox="0 0 24 24"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
     <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></symbol>
     <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4M9 18c-4.51 2-5-2-7-2"/></symbol>
   </svg>
 
@@ -245,8 +247,48 @@ $ bodega open Games steam
           <div><dt data-i18n="ledgerDownloads">Launchers, runtimes and Mach9</dt><dd data-i18n="ledgerAsk">When you ask</dd></div>
           <div><dt data-i18n="ledgerRooms">Rooms with friends, encrypted</dt><dd data-i18n="ledgerOpen">While one is open</dd></div>
         </dl>
-        <p class="fine" data-i18n="privacySite">This page doesn't track you either: no analytics and no cookies. Your browser asks GitHub once for the latest release.</p>
+        <p class="fine" data-i18n="privacySite">This page doesn't track you either: no analytics and no cookies. Your browser asks GitHub for the latest release, and Supabase for the opinions below. If you give yours, Supabase keeps your vote with a random number your browser made, and your comment with its name and date. A code made from your address is kept for a day, only to stop spam.</p>
       </div>
+    </section>
+
+    <!-- Shown by feedback.mjs, once it has a server. -->
+    <section id="feedback" hidden>
+      <div class="opinions">
+        <div>
+          <div class="head">
+            <p class="eyebrow" data-i18n="fbEyebrow">Your opinion</p>
+            <h2 data-i18n="fbTitle">What do you think of Bodega?</h2>
+          </div>
+          <div class="votes" role="group" data-i18n-label="fbVotes" aria-label="Your vote">
+            <button type="button" class="button ghost" data-vote="1" aria-pressed="false"><svg class="icon"><use href="#i-up"/></svg><span data-i18n="fbLike">I like it</span><b></b></button>
+            <button type="button" class="button ghost" data-vote="-1" aria-pressed="false"><svg class="icon down"><use href="#i-up"/></svg><span data-i18n="fbDislike">I don't like it</span><b></b></button>
+          </div>
+          <p class="status" role="status" data-status="vote">
+              <span data-said="slow" hidden data-i18n="fbSlow">Too many in a short time. Try again in an hour.</span>
+              <span data-said="later" hidden data-i18n="fbLater">It couldn't be saved. Try again later.</span>
+          </p>
+        </div>
+        <form>
+          <label for="fb-author" data-i18n="fbName">Name (optional)</label>
+          <input id="fb-author" name="author" maxlength="30" autocomplete="nickname">
+          <label for="fb-words" data-i18n="fbWords">Comment</label>
+          <textarea id="fb-words" name="words" rows="5" minlength="3" maxlength="500" required aria-describedby="fb-public"></textarea>
+          <p class="fine" id="fb-public" data-i18n="fbPublic">Everyone can see it at once. No links.</p>
+          <button class="button" data-i18n="fbSend">Post comment</button>
+          <p class="status" role="status" data-status="comment">
+            <span data-said="sent" hidden data-i18n="fbSent">Posted. Thank you!</span>
+            <span data-said="slow" hidden data-i18n="fbSlow">Too many in a short time. Try again in an hour.</span>
+            <span data-said="links" hidden data-i18n="fbLinks">Links aren't allowed. Take them out and post it again.</span>
+            <span data-said="length" hidden data-i18n="fbLength">Write between 3 and 500 characters.</span>
+            <span data-said="repeated" hidden data-i18n="fbRepeated">Someone already posted that text today.</span>
+            <span data-said="later" hidden data-i18n="fbLater">It couldn't be saved. Try again later.</span>
+          </p>
+        </form>
+      </div>
+      <h3 data-i18n="fbComments">Comments</h3>
+      <p class="none" data-i18n="fbNone">No comments yet. Yours can be the first.</p>
+      <span data-anonymous hidden data-i18n="fbAnonymous">Anonymous</span>
+      <ul class="comments" tabindex="0" data-i18n-label="fbComments" aria-label="Comments"></ul>
     </section>
 
     <section id="download">
@@ -339,6 +381,7 @@ $ bodega open Games steam
           <li><a href="https://github.com/dany021115/bodega">GitHub</a></li>
           <li><a href="https://github.com/dany021115/bodega/releases" data-i18n="footReleases">Releases</a></li>
           <li><a href="https://github.com/dany021115/bodega/issues" data-i18n="footBug">Report a bug</a></li>
+          <li hidden><a href="#feedback" data-i18n="fbEyebrow">Your opinion</a></li>
         </ul>
         <ul>
           <li class="eyebrow" data-i18n="footDocs">Docs</li>

@@ -180,7 +180,8 @@ Scenarios:
 
 - **What the page loads:** only files from `site/`. The one exception is the release list from
   `api.github.com/repos/dany021115/bodega/`. There is no analytics, no font, script, style or
-  image from another host, and no embed.
+  image from another host, and no embed. *Amended (2026-12-23):* visitors' opinions are a second
+  exception, asked of Bodega's Supabase project as `.sdd/site-feedback/` says.
 - **Every absolute URL** in `index.html`, `es.json`, `main.js` and `release.mjs` starts with one of:
   - `https://github.com/dany021115/bodega`
   - `https://api.github.com/repos/dany021115/bodega/`
