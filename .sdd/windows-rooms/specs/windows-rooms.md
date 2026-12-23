@@ -71,9 +71,9 @@ Scenarios:
   - `sc query BodegaLan` says running;
   - the firewall rule exists;
   - `bodega-lan.exe --version` prints the version, and the file is for that processor;
-  - the driver is in the driver store.
-
-  It opens no room.
+  - the driver is in the driver store;
+  - a room opens through Bodega's relay, its adapter is as WR4 says, and the adapter goes when
+    the room is left (the user's decision of 2026-12-23).
 - (agent) The release build finds no binary that needs `vcruntime` or `msvcp` DLLs.
 - (user) Installing on a Windows PC asks once (UAC), and rooms then open without asking.
   Uninstalling removes the service and the rule.
@@ -137,6 +137,8 @@ Scenarios:
   - A leftover adapter with that name, left by a crash, is reused, then removed when that room
     ends.
 - **Address and MTU:** the room's address and the MTU 1100, as on the Mac and Linux.
+  - On IPv4 only: Windows refuses an IPv6 MTU under 1280 (error 87, found on Windows 11 on ARM
+    on 2026-12-23).
 - **Metric 1,** so that Windows sends limited broadcasts out of it (WR5).
 - **The network category Private,** so that the firewall's usual rules for games, which Windows
   allows on Private networks by default, apply to the room.

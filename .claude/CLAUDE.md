@@ -96,7 +96,7 @@ See `rules/architecture.md`. The short version: `domain/` is pure Dart, **only `
 ## Working here
 
 - No `git commit` or `git push` without the user's approval. Leave a script and let them run it. Never add AI attribution to commits.
-- Agents never run the installed `bodega-lan` as root, nor create network interfaces: rooms on real interfaces are the user's checks.
+- Agents never run the installed `bodega-lan` as root, nor create network interfaces: rooms on real interfaces are the user's checks. The one exception is `release-windows.yml`, which opens a room on GitHub's own disposable runners (the user's decision of 2026-12-23).
 - Agents run Wine only headless. The user does anything with a window: games, launchers, installers, and the Switch emulator, which agents never start.
 - Never follow symlinks inside a bottle: `dosdevices/z:` points to `/`. Stop a bottle before deleting it.
 - Don't delete `../runtimes/`: 335 MB over a slow link.

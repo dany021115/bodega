@@ -74,7 +74,7 @@ a local pipe costs nothing anyone can notice.
 - **`platform.rs`:**
   - **Unix:** `lock()` and the Mac and Linux modules, behind `cfg(unix)`.
   - **`cfg(windows)`:**
-    - `create()`: `DeviceBuilder::new().name("Bodega room").layer(Layer::L2).mtu(MTU).enable(true)`.
+    - `create()`: `DeviceBuilder::new().name("Bodega room").layer(Layer::L2).mtu_v4(MTU).enable(true)`.
       `tun-rs` reuses an adapter of that name, and with `persist` off removes it on drop.
     - `set_private(index)`:
       `powershell -NoProfile -Command Set-NetConnectionProfile -InterfaceIndex <n> -NetworkCategory Private`,

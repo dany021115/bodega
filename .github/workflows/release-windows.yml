@@ -11,6 +11,7 @@ on:
     paths:
       - "packaging/windows/**"
       - "apps/bodega/windows/**"
+      - "lan/**"
       - ".github/workflows/release-windows.yml"
   workflow_dispatch:
 
@@ -98,7 +99,6 @@ jobs:
           name: windows-installer
           path: dist/
       # WR2: a silent install, then the service runs, the rule exists and the helper answers.
-      # It opens no room.
       - name: Install check
         run: |
           $ErrorActionPreference = 'Stop'
@@ -123,6 +123,51 @@ jobs:
           $driver = pnputil /enum-drivers | Select-String -Context 0,3 'oemvista.inf'
           if (-not $driver) { throw 'the driver is not in the driver store' }
           $driver
+      # WR4: a room on a real adapter, opened as the app does and left after a few seconds. Only
+      # here, on GitHub's disposable machines. The room's code is not printed.
+      - name: Open a room
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $relay = (Select-String -Path packages\engine\lib\lan.dart -Pattern "lanRelay = '(.+)'").Matches[0].Groups[1].Value
+          $start = [System.Diagnostics.ProcessStartInfo]::new("$env:ProgramFiles\Bodega\bodega-lan.exe")
+          $start.UseShellExecute = $false
+          $start.RedirectStandardInput = $true
+          $start.RedirectStandardOutput = $true
+          $room = [System.Diagnostics.Process]::Start($start)
+          try {
+            $room.StandardInput.WriteLine((@{ cmd = 'open'; name = 'CI'; relay = $relay } | ConvertTo-Json -Compress))
+            $room.StandardInput.Flush()
+            $opened = $null
+            $end = (Get-Date).AddSeconds(90)
+            while (-not $opened) {
+              $line = $room.StandardOutput.ReadLineAsync()
+              if (-not $line.Wait([Math]::Max(0, [int]($end - (Get-Date)).TotalMilliseconds))) { throw 'the room did not open in 90 s' }
+              if ($null -eq $line.Result) { throw 'the helper ended before the room opened' }
+              $said = $line.Result | ConvertFrom-Json
+              "event: $($said.event)"
+              if ($said.event -eq 'error') { throw "the room stopped: $($said.error)" }
+              if ($said.event -eq 'opened') { $opened = $said }
+            }
+            # The service sets the address after the event, and the category up to 10 s later.
+            for ($i = 0; $i -lt 20; $i++) {
+              $ip = Get-NetIPInterface -InterfaceAlias 'Bodega room' -AddressFamily IPv4 -ErrorAction SilentlyContinue
+              $address = (Get-NetIPAddress -InterfaceAlias 'Bodega room' -AddressFamily IPv4 -ErrorAction SilentlyContinue).IPAddress
+              $category = (Get-NetConnectionProfile -InterfaceAlias 'Bodega room' -ErrorAction SilentlyContinue).NetworkCategory
+              if ($address -eq $opened.address -and $ip.NlMtu -eq 1100 -and $ip.InterfaceMetric -eq 1 -and $category -eq 'Private') { break }
+              Start-Sleep 1
+            }
+            "address $address, MTU $($ip.NlMtu), metric $($ip.InterfaceMetric), network $category"
+            if ($room.HasExited) { throw "the room stopped: $($room.StandardOutput.ReadToEnd())" }
+            if ($i -eq 20) { throw "the adapter is not as WR4 says (address $($opened.address), MTU 1100, metric 1, Private)" }
+            $room.StandardInput.WriteLine('{"cmd":"leave"}')
+            $room.StandardInput.Flush()
+            if (-not $room.WaitForExit(20000)) { throw 'the helper did not leave the room' }
+          } finally {
+            if (-not $room.HasExited) { $room.Kill() }
+          }
+          for ($i = 0; $i -lt 20 -and (Get-NetAdapter -Name 'Bodega room' -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+          if ($i -eq 20) { throw 'the adapter stayed after the room' }
+          'the adapter went with the room'
 
   release:
     needs: [build, install]

@@ -109,6 +109,10 @@ Each task ends with its check. The (user) tasks need a Windows PC.
 - [ ] **T15b Windows 11 on ARM64, and a fresh Windows** (added in verify, 2026-12-23).
   - The ARM64 helper and driver in the one installer; Visual C++'s runtime linked inside.
   - Check: `test.yml` and `release-windows.yml` pass, on `windows-11-arm` too.
+- [ ] **T15c A room opens** (added in verify, 2026-12-23: the user's Windows 11 on ARM said
+  `iface: The parameter is incorrect. (os error 87)`).
+  - The room's MTU goes on IPv4 only: Windows refuses an IPv6 one under 1280.
+  - Check: `release-windows.yml` opens a room on both runners.
 
 ## The user's checks (Windows PC)
 

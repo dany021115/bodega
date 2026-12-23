@@ -374,7 +374,9 @@ mod sys {
         let device = DeviceBuilder::new()
             .name(NAME)
             .layer(Layer::L2)
-            .mtu(MTU)
+            // IPv4 only: `mtu` sets IPv6's too, and Windows refuses one under
+            // 1280 with error 87. Rooms use IPv4.
+            .mtu_v4(MTU)
             .enable(true)
             .build_sync()?;
         Ok((device, NAME.to_string()))
