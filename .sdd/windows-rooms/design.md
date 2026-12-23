@@ -187,7 +187,10 @@ a local pipe costs nothing anyone can notice.
 ## 5. CI
 
 - **`test.yml`:** the `lan` matrix adds `windows-2025`.
-- **`release-windows.yml`,** with `workflow_dispatch` only:
+- **`release-windows.yml`,** by hand (`workflow_dispatch`), and on pull requests that change
+  `packaging/windows/`, `apps/bodega/windows/` or the workflow itself. Found in verify: GitHub
+  dispatches only workflows that are on the default branch, so a new one can't be run by hand
+  from its own branch before it is merged:
   - **`build`** (`windows-2025`, any ref):
     - `subosito/flutter-action` 3.47.x;
     - `dart run build_runner build`;

@@ -1,14 +1,26 @@
 # Builds Bodega for Windows, which has only the rooms (windows-rooms WR9), and installs it on the
-# runner to check it. Manual dispatch only. From any branch it builds and checks, and keeps the
-# installer one day as an artifact. From a version tag (pick it in "Use workflow from", the Tags
-# tab) it also uploads the installer and its signed checksums to that tag's GitHub release.
+# runner to check it. It runs on pull requests that change Windows' build, and by hand. On any
+# ref it builds and checks, and keeps the installer one day as an artifact. Run by hand from a
+# version tag (pick it in "Use workflow from", the Tags tab), it also uploads the installer and
+# its signed checksums to that tag's GitHub release.
 name: release-windows
 
 on:
+  # Only these paths: Windows minutes count double on GitHub Free.
+  pull_request:
+    paths:
+      - "packaging/windows/**"
+      - "apps/bodega/windows/**"
+      - ".github/workflows/release-windows.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A new push to the same pull request cancels the run still going.
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:

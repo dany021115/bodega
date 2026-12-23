@@ -1,7 +1,9 @@
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/router.dart';
+import 'package:bodega/device/router/manager.dart';
 import 'package:bodega/domain/entities/host_issue.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
   const ready = SetupState(isChecking: false, runtime: true);
@@ -29,5 +31,14 @@ void main() {
     expect(setupRedirect(checking, '/'), isNull);
     expect(setupRedirect(checking, '/setup'), isNull);
     expect(setupRedirect(checking, '/library'), '/');
+  });
+
+  test('windows-rooms WR1: Windows has one route, the rooms', () {
+    final router = createRoomsRouter();
+    addTearDown(router.dispose);
+    final routes = router.configuration.routes;
+    expect(routes, hasLength(1));
+    expect((routes.single as GoRoute).path, RouterManager.path(AppRoute.lan));
+    expect(routes.single.routes, isEmpty);
   });
 }
