@@ -19,6 +19,9 @@ void main() {
   var requests = 0;
   var dmg = utf8.encode('new dmg');
   var sums = '';
+  var linuxSums = '';
+  var deb = utf8.encode('new deb');
+  var arch = utf8.encode('new arch');
   // SU2: whether the release has a signature, and the key that signs it.
   var signed = true;
   var signer = 'release';
@@ -52,6 +55,9 @@ void main() {
     tmp = Directory.systemTemp.createTempSync('bodega-update');
     tag = 'v1.4.0';
     requests = 0;
+    linuxSums = '';
+    deb = utf8.encode('new deb');
+    arch = utf8.encode('new arch');
     signed = true;
     signer = 'release';
     installerFetched = 0;
@@ -126,6 +132,16 @@ void main() {
                       'name': name,
                       'browser_download_url': '$base/download/$name',
                     },
+                  for (final name in [
+                    'Bodega-1.4.0-linux-amd64.deb',
+                    'Bodega-1.4.0-arch-x86_64.pkg.tar.zst',
+                    'SHA256SUMS-linux',
+                    'SHA256SUMS-linux.sig',
+                  ])
+                    {
+                      'name': name,
+                      'browser_download_url': '$base/download/$name',
+                    },
                 ],
               },
             ]),
@@ -141,6 +157,17 @@ void main() {
           response.add(
             fixedSignature ??
                 openssl(['dgst', '-sha256', '-sign', '$signer.pem', 'sums']),
+          );
+        case '/download/Bodega-1.4.0-linux-amd64.deb':
+          response.add(deb);
+        case '/download/Bodega-1.4.0-arch-x86_64.pkg.tar.zst':
+          response.add(arch);
+        case '/download/SHA256SUMS-linux':
+          response.write(linuxSums);
+        case '/download/SHA256SUMS-linux.sig':
+          File('${tmp.path}/sums-linux').writeAsStringSync(linuxSums);
+          response.add(
+            openssl(['dgst', '-sha256', '-sign', '$signer.pem', 'sums-linux']),
           );
         default:
           response.statusCode = 404;
@@ -162,6 +189,9 @@ void main() {
           ..environment = const {}
           ..downloads = '${tmp.path}/downloads'
           ..publicKey = File('${tmp.path}/release.pub').readAsStringSync();
+    repository
+      ..linuxPackageKind = _noLinuxPackage
+      ..pkexecAvailable = _noPkexec;
   });
 
   tearDown(() async {
@@ -214,6 +244,146 @@ void main() {
     expect(update?.command, contains('1.4.0'));
     expect(update?.page, '$base/page');
   });
+
+  test('a .deb or Arch package updates from its release asset through '
+      'pkexec and the package manager', () async {
+    for (final pkg in [
+      (
+        kind: 'deb',
+        asset: 'Bodega-1.4.0-linux-amd64.deb',
+        bytes: deb,
+        manager: '/usr/bin/apt-get',
+        managerArgs: ['install', '-y'],
+      ),
+      (
+        kind: 'arch',
+        asset: 'Bodega-1.4.0-arch-x86_64.pkg.tar.zst',
+        bytes: arch,
+        manager: '/usr/bin/pacman',
+        managerArgs: ['-U', '--noconfirm'],
+      ),
+    ]) {
+      linuxSums = '${sha(pkg.bytes)}  ${pkg.asset}\n';
+      String? ranCommand;
+      List<String>? ranArgs;
+      String? detachedCommand;
+      List<String>? detachedArgs;
+      repository
+        ..os = 'linux'
+        ..environment = const {}
+        ..linuxPackageKind = (() => pkg.kind)
+        ..pkexecAvailable = (() => true)
+        ..runInstall = ((command, args) async {
+          ranCommand = command;
+          ranArgs = args;
+          return ProcessResult(0, 0, '', '');
+        })
+        ..detach = ((command, args) async {
+          detachedCommand = command;
+          detachedArgs = args;
+        });
+      final update = await check();
+      expect(update?.installer, '$base/download/${pkg.asset}');
+      expect(update?.sums, '$base/download/SHA256SUMS-linux');
+      expect(update?.signature, '$base/download/SHA256SUMS-linux.sig');
+      expect(update?.installable, isTrue);
+      expect(update?.command, isEmpty);
+      final file = (await repository.download(
+        update!,
+        (_, _) {},
+      )).getOrElse((error) => fail('$error'));
+      expect(File(file!).readAsStringSync(), utf8.decode(pkg.bytes));
+      final (command, args) = await repository.prepare(file);
+      expect(command, 'pkexec');
+      expect(args, [pkg.manager, ...pkg.managerArgs, file]);
+      final installed = await repository.install(file);
+      expect(installed.isRight(), isTrue);
+      expect(ranCommand, 'pkexec');
+      expect(ranArgs, [pkg.manager, ...pkg.managerArgs, file]);
+      expect(File(file).existsSync(), isFalse);
+      expect(detachedCommand, '/bin/sh');
+      expect(detachedArgs, [
+        '${tmp.path}/downloads/restart.sh',
+        '$pid',
+        '/opt/bodega/bodega',
+      ]);
+      final script = File(detachedArgs!.first);
+      expect(script.readAsStringSync(), contains(r'exec "$2"'));
+      final ran = await Process.run('/bin/sh', [
+        script.path,
+        '999999',
+        '/bin/true',
+      ]);
+      expect(ran.exitCode, 0, reason: '${ran.stderr}');
+    }
+  });
+
+  test('without pkexec, .deb and Arch keep their own manual command', () async {
+    for (final entry in [
+      (
+        kind: 'deb',
+        asset: 'Bodega-1.4.0-linux-amd64.deb',
+        command: 'sudo apt install ./Bodega-1.4.0-linux-amd64.deb',
+      ),
+      (
+        kind: 'arch',
+        asset: 'Bodega-1.4.0-arch-x86_64.pkg.tar.zst',
+        command: 'sudo pacman -U Bodega-1.4.0-arch-x86_64.pkg.tar.zst',
+      ),
+    ]) {
+      repository
+        ..os = 'linux'
+        ..environment = const {}
+        ..linuxPackageKind = (() => entry.kind)
+        ..pkexecAvailable = (() => false);
+      final update = await check();
+      expect(update?.installer, isNull);
+      expect(update?.installable, isFalse);
+      expect(update?.command, entry.command);
+      final file = _write('${tmp.path}/${entry.asset}', utf8.encode('package'));
+      expect(
+        (await repository.install(file)).getLeft().toNullable(),
+        const AppError.updateNotInstallable(),
+      );
+    }
+  });
+
+  test(
+    'a refused or failed package install keeps the app and the file',
+    () async {
+      repository
+        ..os = 'linux'
+        ..environment = const {}
+        ..linuxPackageKind = (() => 'deb')
+        ..pkexecAvailable = (() => true);
+      final file = _write(
+        '${tmp.path}/Bodega-1.4.0-linux-amd64.deb',
+        utf8.encode('package'),
+      );
+      var detached = false;
+      repository.detach = (command, args) async => detached = true;
+
+      repository.runInstall = (command, args) async =>
+          ProcessResult(0, 126, '', 'dismissed');
+      final denied = await repository.install(file);
+      expect(denied.getLeft().toNullable(), isA<UpdateAdminDeniedError>());
+      expect(File(file).existsSync(), isTrue);
+      expect(detached, isFalse);
+
+      repository.runInstall = (command, args) async =>
+          ProcessResult(0, 100, '', 'dpkg failed');
+      final failed = await repository.install(file);
+      final error = failed.getLeft().toNullable();
+      expect(
+        error,
+        isA<ProcessFailedError>()
+            .having((e) => e.exitCode, 'exitCode', 100)
+            .having((e) => e.detail, 'detail', contains('dpkg failed')),
+      );
+      expect(File(file).existsSync(), isTrue);
+      expect(detached, isFalse);
+    },
+  );
 
   test(
     'windows-rooms WR8: Windows gets the setup, which runs with /SILENT',
@@ -512,3 +682,7 @@ class _NoOpenssl extends engine.MacPlatform {
   @override
   String? get opensslTool => null;
 }
+
+String? _noLinuxPackage() => null;
+
+bool _noPkexec() => false;

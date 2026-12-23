@@ -327,6 +327,7 @@
   "errUpdateBadSignature": "{file} no está firmado con la clave de Bodega, así que Bodega no la instala. Descárgala desde la página de la versión.",
   "errUpdateNoOpenssl": "Bodega necesita openssl para comprobar la firma de la actualización. Instala openssl, o descarga la actualización desde la página de la versión.",
   "errUpdateNotWritable": "Bodega no puede escribir en {folder}. Actualiza a mano desde la página de la versión.",
+  "errUpdateAdminDenied": "Bodega no obtuvo permiso de administrador para instalar la actualización.",
   "errNetwork": "No se pudo conectar. Revisa la red y vuelve a intentarlo.",
   "errUnknown": "Algo salió mal.",
   "problemPathMissing": "No existe {path}.",

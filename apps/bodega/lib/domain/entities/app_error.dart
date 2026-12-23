@@ -307,6 +307,11 @@ sealed class AppError with _$AppError implements Exception {
   /// The new version cannot be put in [folder], where Bodega is.
   const factory AppError.updateNotWritable(String folder, {String? detail}) =
       UpdateNotWritableError;
+
+  /// The Linux password prompt was dismissed or refused (pkexec code 126 or
+  /// 127), so the package manager did not install the update.
+  const factory AppError.updateAdminDenied({String? detail}) =
+      UpdateAdminDeniedError;
   const factory AppError.network({String? detail}) = NetworkError;
   const factory AppError.unknown({String? detail}) = UnknownError;
 }

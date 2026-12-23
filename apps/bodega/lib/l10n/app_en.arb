@@ -2009,6 +2009,10 @@
       }
     }
   },
+  "errUpdateAdminDenied": "Bodega didn't get administrator permission to install the update.",
+  "@errUpdateAdminDenied": {
+    "description": "Error, in the update dialog on Linux: the user dismissed or refused the system password prompt that lets the package manager install the update."
+  },
   "errNetwork": "Couldn't connect. Check your network and try again.",
   "@errNetwork": {
     "description": "Error, in the error panel of the screen that failed or in a toast: a download, or a request to a server, failed."
