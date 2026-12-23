@@ -6,6 +6,7 @@ use std::{io, net::Ipv4Addr, process::Command};
 
 use tun_rs::{DeviceBuilder, Layer, SyncDevice};
 
+#[cfg(unix)]
 use crate::room::MTU;
 
 /// Whether a best route's prefix length is a default route's: 0, or 1 for a
@@ -367,39 +368,49 @@ mod sys {
 mod sys {
     use super::*;
     use std::time::Duration;
+    use windows_sys::Win32::Foundation::ERROR_FILE_NOT_FOUND;
 
     pub const NAME: &str = "Bodega room";
 
+    /// Without the MTU: `tun-rs`' `mtu` sets IPv6's too, and Windows refuses
+    /// one under 1280 (error 87). The room's config line sets IPv4's.
+    ///
+    /// Just after Windows makes an adapter, it may not find it yet (error 2,
+    /// seen on a first install): tried again, up to 10 times.
     pub fn create() -> io::Result<(SyncDevice, String)> {
-        let device = DeviceBuilder::new()
-            .name(NAME)
-            .layer(Layer::L2)
-            // IPv4 only: `mtu` sets IPv6's too, and Windows refuses one under
-            // 1280 with error 87. Rooms use IPv4.
-            .mtu_v4(MTU)
-            .enable(true)
-            .build_sync()?;
-        Ok((device, NAME.to_string()))
+        let mut tries = 0;
+        loop {
+            let made = DeviceBuilder::new()
+                .name(NAME)
+                .layer(Layer::L2)
+                .enable(true)
+                .build_sync();
+            match made {
+                Ok(device) => return Ok((device, NAME.to_string())),
+                Err(e) if e.raw_os_error() == Some(ERROR_FILE_NOT_FOUND as i32) && tries < 10 => {
+                    tries += 1;
+                    std::thread::sleep(Duration::from_secs(1));
+                }
+                Err(e) => return Err(e),
+            }
+        }
     }
 
-    /// Marks the adapter's network Private (WR4), once Windows lists it:
-    /// tried every second for up to 10 s, in its own thread.
+    /// Keeps the adapter's network Private (WR4) for the room's first minute,
+    /// in its own thread: Windows lists the network late, and makes it Public
+    /// once it has identified it.
     pub fn set_private(index: u32) {
         std::thread::spawn(move || {
-            for _ in 0..10 {
-                let done = Command::new("powershell.exe")
-                    .args(["-NoProfile", "-NonInteractive", "-Command"])
-                    .arg(format!(
-                        "Set-NetConnectionProfile -InterfaceIndex {index} \
-                         -NetworkCategory Private -ErrorAction Stop"
-                    ))
-                    .output()
-                    .is_ok_and(|out| out.status.success());
-                if done {
-                    return;
-                }
-                std::thread::sleep(Duration::from_secs(1));
-            }
+            let _ = Command::new("powershell.exe")
+                .args(["-NoProfile", "-NonInteractive", "-Command"])
+                .arg(format!(
+                    "for ($i = 0; $i -lt 60; $i++) {{ \
+                     Get-NetConnectionProfile -InterfaceIndex {index} -ErrorAction SilentlyContinue | \
+                     Where-Object NetworkCategory -eq Public | \
+                     Set-NetConnectionProfile -NetworkCategory Private -ErrorAction SilentlyContinue; \
+                     Start-Sleep 1 }}"
+                ))
+                .output();
         });
     }
 

@@ -148,8 +148,8 @@ jobs:
               if ($said.event -eq 'error') { throw "the room stopped: $($said.error)" }
               if ($said.event -eq 'opened') { $opened = $said }
             }
-            # The service sets the address after the event, and the category up to 10 s later.
-            for ($i = 0; $i -lt 20; $i++) {
+            # The service sets the address after the event, and the category once Windows has identified the network.
+            for ($i = 0; $i -lt 45; $i++) {
               $ip = Get-NetIPInterface -InterfaceAlias 'Bodega room' -AddressFamily IPv4 -ErrorAction SilentlyContinue
               $address = (Get-NetIPAddress -InterfaceAlias 'Bodega room' -AddressFamily IPv4 -ErrorAction SilentlyContinue).IPAddress
               $category = (Get-NetConnectionProfile -InterfaceAlias 'Bodega room' -ErrorAction SilentlyContinue).NetworkCategory
@@ -158,7 +158,11 @@ jobs:
             }
             "address $address, MTU $($ip.NlMtu), metric $($ip.InterfaceMetric), network $category"
             if ($room.HasExited) { throw "the room stopped: $($room.StandardOutput.ReadToEnd())" }
-            if ($i -eq 20) { throw "the adapter is not as WR4 says (address $($opened.address), MTU 1100, metric 1, Private)" }
+            if ($i -eq 45) {
+              Get-NetConnectionProfile | Format-List
+              Set-NetConnectionProfile -InterfaceAlias 'Bodega room' -NetworkCategory Private -ErrorAction Continue
+              throw "the adapter is not as WR4 says (address $($opened.address), MTU 1100, metric 1, Private)"
+            }
             $room.StandardInput.WriteLine('{"cmd":"leave"}')
             $room.StandardInput.Flush()
             if (-not $room.WaitForExit(20000)) { throw 'the helper did not leave the room' }

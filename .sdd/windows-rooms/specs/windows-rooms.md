@@ -142,7 +142,8 @@ Scenarios:
 - **Metric 1,** so that Windows sends limited broadcasts out of it (WR5).
 - **The network category Private,** so that the firewall's usual rules for games, which Windows
   allows on Private networks by default, apply to the room.
-  - The category is set once Windows lists the room's network, trying for up to 10 s.
+  - It is kept for the room's first minute: Windows lists the network late, and may make it
+    Public again once it has identified it (seen on Windows 11 on ARM, 2026-12-23).
 
 Scenarios:
 
