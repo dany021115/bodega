@@ -212,7 +212,7 @@ test("LP1: no game count, and the app's own words for its buttons", () => {
   assert.ok(spanish.includes('Abrir igualmente'));
 });
 
-// The comments' database (.sdd/site-feedback, SF1 to SF4), in a PostgreSQL
+// The comments' database (.sdd/archive/2026-12-23-site-feedback, SF1 to SF4), in a PostgreSQL
 // made for the test, with the roles and the open defaults Supabase has.
 const bin = ['pg_config', '/opt/homebrew/bin/pg_config', '/usr/bin/pg_config']
   .map((tool) => spawnSync(tool, ['--bindir'], { encoding: 'utf8' }).stdout?.trim())
