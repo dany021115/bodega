@@ -14,4 +14,4 @@
   key, and which address header can't be forged. *Done 2026-12-23:* a forged
   `cf-connecting-ip` is refused with 403, and other forged headers change nothing. The one test
   comment is hidden.
-- [ ] **T7 Pull request,** after the user's go.
+- [x] **T7 Pull request,** after the user's go. *PR #72, live and verified 2026-12-23.*

@@ -1,4 +1,4 @@
-// Likes and comments (.sdd/site-feedback), kept in Bodega's Supabase project.
+// Likes and comments (.sdd/archive/2026-12-23-site-feedback), kept in Bodega's Supabase project.
 // The key is public by design: the migration in supabase/ holds every rule. Never the secret
 // one here. With no `url`, or when it doesn't answer, the section is hidden.
 const server = {
