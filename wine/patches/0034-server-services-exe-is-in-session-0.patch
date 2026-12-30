@@ -1,0 +1,63 @@
+services.exe is reported in session 0, as on Windows.
+
+A .NET or Go program finds out whether it runs as a Windows service by
+looking at its parent: services.exe, in session 0 (WindowsServiceHelpers,
+golang.org/x/sys/windows/svc). Wine runs everything in session 1, so
+Autodesk's licensing and installer services took themselves for console
+programs, never answered the service manager, and the start timed out.
+
+Only the session id that is reported for system32\services.exe changes. Its
+children, the services included, and every named object stay in session 1:
+moving them would put a service's Global\ and Local\ names out of reach of
+the programs that a game's launcher starts, which is a larger change for
+every bottle than this problem needs.
+
+Written for Bodega. Upstream: 12.0-rc3 has the same behaviour; not sent.
+
+Checked 2026-12-30 with tests/revit/revitcheck.c on upstream Wine 11.0 for
+x86-64 Linux with this series: the one services.exe is in session 0 and the
+program itself is not. Without it services.exe is in session 1. The same as a
+32-bit program. On an Apple M6 with macOS 27.3, on the CrossOver tree, the
+same day: the same results, 64 and 32-bit. Not run with Revit yet.
+
+diff --git a/server/mapping.c b/server/mapping.c
+index 905d528..9c3411f 100644
+--- a/server/mapping.c
++++ b/server/mapping.c
+@@ -452,6 +452,24 @@ static int generate_dll_event( struct thread *thread, int code, struct memory_vi
+     return 1;
+ }
+ 
++/* check whether an image is Wine's service control manager */
++static int is_service_manager( const struct unicode_str *name )
++{
++    static const char path[] = "\\system32\\services.exe";
++    data_size_t i, len = name->len / sizeof(WCHAR);
++    const WCHAR *p;
++
++    if (!name->str || len < sizeof(path) - 1) return 0;
++    p = name->str + len - (sizeof(path) - 1);
++    for (i = 0; i < sizeof(path) - 1; i++)
++    {
++        WCHAR ch = p[i];
++        if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
++        if (ch != path[i]) return 0;
++    }
++    return 1;
++}
++
+ /* add a view to the process list */
+ /* return 1 if this is the main exe view */
+ static int add_process_view( struct thread *thread, struct memory_view *view )
+@@ -472,6 +490,11 @@ static int add_process_view( struct thread *thread, struct memory_view *view )
+             process->image = NULL;
+             if (get_view_nt_name( view, &name ) && (process->image = memdup( name.str, name.len )))
+                 process->imagelen = name.len;
++            /* On Windows services.exe runs in session 0. Services find out that they
++             * run as such by looking for a parent with that name in that session (Go's
++             * svc.IsWindowsService and .NET's WindowsServiceHelpers do). Only what other
++             * processes are told changes: its objects stay in the session it started in. */
++            if (process->image && is_service_manager( &name )) process->session_id = 0;
+             process->image_info = view->image;
+             list_add_head( &process->views, &view->entry );
+             return 1;

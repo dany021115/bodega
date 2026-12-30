@@ -1,0 +1,141 @@
+GetProcAddress finds a function while another thread holds the loader lock.
+
+Windows looks up an export of a loaded module without that lock. In Wine the
+lookup waited for it, so a thread that calls GetProcAddress while another one
+runs a DllMain that waits for the first never came back: Revit hung that way
+when it opened a model. The lookup still takes the lock when it is free, so
+nothing changes in the common case; only when it is taken does it search
+without it, and only in a module that has finished loading and for an export
+that is not forwarded to another module.
+
+From github.com/Jabern/revit-linux (patch 47, LGPL-2.1-or-later). Upstream:
+not in 12.0-rc3; not sent.
+
+Checked 2026-12-30 with tests/revit/revitcheck.c on upstream Wine 11.0 for
+x86-64 Linux with this series: the lookup returns at once while another thread
+holds the lock, and gives the same addresses with and without it. Without it
+the lookup waited all of the test's 20 seconds. The same as a 32-bit program.
+Not run on macOS, on the CrossOver tree or with Revit yet.
+
+diff --git a/dlls/ntdll/loader.c b/dlls/ntdll/loader.c
+index 0751d63..977c4f8 100644
+--- a/dlls/ntdll/loader.c
++++ b/dlls/ntdll/loader.c
+@@ -186,6 +186,8 @@ static RTL_BITMAP tls_bitmap;
+ static RTL_BITMAP tls_expansion_bitmap;
+ 
+ static WINE_MODREF *cached_modref;
++/* guards base_address_index_tree for lookups done without the loader_section */
++static RTL_SRWLOCK module_tree_lock = RTL_SRWLOCK_INIT;
+ static WINE_MODREF *last_failed_modref;
+ 
+ static LDR_DDAG_NODE *node_ntdll, *node_kernel32;
+@@ -1590,8 +1592,10 @@ static WINE_MODREF *alloc_module( HMODULE hModule, const UNICODE_STRING *nt_name
+     InsertTailList(&NtCurrentTeb()->Peb->LdrData->InMemoryOrderModuleList,
+                    &wm->ldr.InMemoryOrderLinks);
+     InsertTailList(&hash_table[hash_basename( &wm->ldr.BaseDllName )], &wm->ldr.HashLinks);
++    RtlAcquireSRWLockExclusive( &module_tree_lock );
+     if (rtl_rb_tree_put( &base_address_index_tree, wm->ldr.DllBase, &wm->ldr.BaseAddressIndexNode, base_address_compare ))
+         ERR( "rtl_rb_tree_put failed.\n" );
++    RtlReleaseSRWLockExclusive( &module_tree_lock );
+     /* wait until init is called for inserting into InInitializationOrderModuleList */
+ 
+     /* Data execution prevention follows the main executable, as on Windows: a
+@@ -2173,6 +2177,60 @@ NTSTATUS WINAPI LdrUnlockLoaderLock( ULONG flags, ULONG_PTR magic )
+ }
+ 
+ 
++/******************************************************************
++ *		find_export_unlocked
++ *
++ * Look up an export of a loaded module without the loader_section, the way
++ * Windows does. Returns FALSE when the loader_section is needed: the module
++ * is not in the module tree, is not attached yet, or the export is forwarded.
++ */
++static BOOL find_export_unlocked( HMODULE module, const ANSI_STRING *name, ULONG ord,
++                                  void **address, NTSTATUS *status )
++{
++    const IMAGE_EXPORT_DIRECTORY *exports;
++    RTL_BALANCED_NODE *node;
++    const DWORD *functions;
++    DWORD exp_size, ordinal;
++    BOOL ret = FALSE;
++    void *proc;
++
++    RtlAcquireSRWLockShared( &module_tree_lock );
++    if (!(node = rtl_rb_tree_get( &base_address_index_tree, module, base_address_compare ))) goto done;
++    /* a module that is still loading (imports not fixed up, DllMain not run) or failing
++     * to load: the loader_section path waits for its load to end */
++    if (!(CONTAINING_RECORD( node, LDR_DATA_TABLE_ENTRY, BaseAddressIndexNode )->Flags & LDR_PROCESS_ATTACHED))
++        goto done;
++
++    ret = TRUE;
++    *status = STATUS_PROCEDURE_NOT_FOUND;
++    if (!(exports = RtlImageDirectoryEntryToData( module, TRUE, IMAGE_DIRECTORY_ENTRY_EXPORT, &exp_size )))
++        goto done;
++    if (name)
++    {
++        int pos = find_name_in_exports( module, exports, name->Buffer );
++        if (pos == -1) goto done;
++        ordinal = pos;
++    }
++    else ordinal = ord - exports->Base;
++    if (ordinal >= exports->NumberOfFunctions) goto done;
++    functions = get_rva( module, exports->AddressOfFunctions );
++    if (!functions[ordinal]) goto done;
++
++    proc = get_rva( module, functions[ordinal] );
++    if ((const char *)proc >= (const char *)exports && (const char *)proc < (const char *)exports + exp_size)
++    {
++        ret = FALSE;  /* forwarded: may need to load a module */
++        goto done;
++    }
++    *address = proc;
++    *status = STATUS_SUCCESS;
++
++done:
++    RtlReleaseSRWLockShared( &module_tree_lock );
++    return ret;
++}
++
++
+ /******************************************************************
+  *		LdrGetProcedureAddress  (NTDLL.@)
+  */
+@@ -2184,7 +2242,15 @@ NTSTATUS WINAPI LdrGetProcedureAddress(HMODULE module, const ANSI_STRING *name,
+     DWORD exp_size;
+     NTSTATUS ret = STATUS_PROCEDURE_NOT_FOUND;
+ 
+-    RtlEnterCriticalSection( &loader_section );
++    /* Don't wait for a thread that holds the loader_section (for example one
++     * running DLL_THREAD_DETACH) when the export can be found without it. */
++    if (!RtlTryEnterCriticalSection( &loader_section ))
++    {
++        if (!TRACE_ON(relay) && !TRACE_ON(snoop) &&
++            find_export_unlocked( module, name, ord, address, &ret ))
++            return ret;
++        RtlEnterCriticalSection( &loader_section );
++    }
+ 
+     /* check if the module itself is invalid to return the proper error */
+     if (!(wm = get_modref( module ))) ret = STATUS_DLL_NOT_FOUND;
+@@ -2410,7 +2476,9 @@ static NTSTATUS build_module( LPCWSTR load_path, const UNICODE_STRING *nt_name,
+             RemoveEntryList(&wm->ldr.InLoadOrderLinks);
+             RemoveEntryList(&wm->ldr.InMemoryOrderLinks);
+             RemoveEntryList(&wm->ldr.HashLinks);
++            RtlAcquireSRWLockExclusive( &module_tree_lock );
+             RtlRbRemoveNode( &base_address_index_tree, &wm->ldr.BaseAddressIndexNode );
++            RtlReleaseSRWLockExclusive( &module_tree_lock );
+ 
+             /* FIXME: there are several more dangling references
+              * left. Including dlls loaded by this dll before the
+@@ -4144,7 +4212,9 @@ static void free_modref( WINE_MODREF *wm )
+     RemoveEntryList(&wm->ldr.InLoadOrderLinks);
+     RemoveEntryList(&wm->ldr.InMemoryOrderLinks);
+     RemoveEntryList(&wm->ldr.HashLinks);
++    RtlAcquireSRWLockExclusive( &module_tree_lock );
+     RtlRbRemoveNode( &base_address_index_tree, &wm->ldr.BaseAddressIndexNode );
++    RtlReleaseSRWLockExclusive( &module_tree_lock );
+     if (wm->ldr.InInitializationOrderLinks.Flink)
+         RemoveEntryList(&wm->ldr.InInitializationOrderLinks);
+ 

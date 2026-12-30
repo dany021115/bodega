@@ -1,0 +1,48 @@
+SetThreadIdealProcessorEx works for the first processor group, instead of
+always failing with ERROR_CALL_NOT_IMPLEMENTED. .NET's server garbage collector
+places its threads with it. Revit 2027 is a .NET program; it uses that
+collector only when asked to (DOTNET_gcServer=1).
+
+From github.com/Jabern/revit-linux (patch 40, LGPL-2.1-or-later). Upstream:
+still a stub in 12.0-rc3; not sent.
+
+Checked 2026-12-30 with tests/revit/revitcheck.c on upstream Wine 11.0 for
+x86-64 Linux with this series: it succeeds. Without it:
+ERROR_CALL_NOT_IMPLEMENTED (120). The same as a 32-bit program. Not run on
+macOS, on the CrossOver tree or with Revit yet.
+
+diff --git a/dlls/kernelbase/thread.c b/dlls/kernelbase/thread.c
+index a692443..e7c3ad1 100644
+--- a/dlls/kernelbase/thread.c
++++ b/dlls/kernelbase/thread.c
+@@ -587,8 +587,28 @@ DWORD WINAPI DECLSPEC_HOTPATCH SetThreadIdealProcessor( HANDLE thread, DWORD pro
+ BOOL WINAPI DECLSPEC_HOTPATCH SetThreadIdealProcessorEx( HANDLE thread, PROCESSOR_NUMBER *ideal,
+                                                          PROCESSOR_NUMBER *previous )
+ {
+-    FIXME( "(%p %p %p): stub\n", thread, ideal, previous );
+-    SetLastError( ERROR_CALL_NOT_IMPLEMENTED );
++    ULONG proc;
++    NTSTATUS status;
++
++    TRACE( "(%p %p %p)\n", thread, ideal, previous );
++
++    if (!ideal)
++    {
++        SetLastError( ERROR_INVALID_PARAMETER );
++        return FALSE;
++    }
++
++    if (previous)
++    {
++        memset( previous, 0, sizeof(*previous) );
++        NtQueryInformationThread( thread, ThreadIdealProcessorEx, previous, sizeof(*previous), NULL );
++    }
++
++    proc = ideal->Number;
++    status = NtSetInformationThread( thread, ThreadIdealProcessor, &proc, sizeof(proc) );
++    if (NT_SUCCESS(status)) return TRUE;
++
++    SetLastError( RtlNtStatusToDosError( status ));
+     return FALSE;
+ }
+ 

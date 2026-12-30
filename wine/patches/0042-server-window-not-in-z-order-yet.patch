@@ -1,0 +1,58 @@
+GetWindow and FindWindowEx answer for a window that is still being created,
+instead of hanging the wineserver.
+
+While a window gets WM_NCCREATE it has a parent but isn't in the parent's list
+of children yet. Asking the server for its next or previous sibling walked a
+list it isn't on, which could loop forever inside the wineserver and stop every
+program in the bottle (WineHQ bug 60349). It has no siblings yet, so the answer
+is now none.
+
+Written for Bodega. Upstream: bug 60349 is open; not sent.
+
+Checked 2026-12-30 with tests/revit/revitcheck.c on upstream Wine 11.0 for
+x86-64 Linux with this series: windows that list their siblings from
+WM_NCCREATE are created, in the right order. The same as a 32-bit program. Not
+run on macOS, on the CrossOver tree or with Revit yet.
+
+diff --git a/server/window.c b/server/window.c
+index d58f643..73ce992 100644
+--- a/server/window.c
++++ b/server/window.c
+@@ -209,17 +209,18 @@ static int is_orphan_window( struct window *win )
+     return 0;
+ }
+ 
+-/* get next window in Z-order list */
++/* get next window in Z-order list; a window that is not in it, because it is being created
++ * or destroyed, is in its parent's unlinked list, which must not be followed from here */
+ static inline struct window *get_next_window( struct window *win )
+ {
+-    struct list *ptr = list_next( &win->parent->children, &win->entry );
++    struct list *ptr = win->is_linked ? list_next( &win->parent->children, &win->entry ) : NULL;
+     return ptr ? LIST_ENTRY( ptr, struct window, entry ) : NULL;
+ }
+ 
+ /* get previous window in Z-order list */
+ static inline struct window *get_prev_window( struct window *win )
+ {
+-    struct list *ptr = list_prev( &win->parent->children, &win->entry );
++    struct list *ptr = win->is_linked ? list_prev( &win->parent->children, &win->entry ) : NULL;
+     return ptr ? LIST_ENTRY( ptr, struct window, entry ) : NULL;
+ }
+ 
+@@ -356,6 +357,7 @@ static int link_window( struct window *win, struct window *previous )
+ 
+     old_prev = win->is_linked ? win->entry.prev : NULL;
+     list_remove( &win->entry );  /* unlink it from the previous location */
++    win->is_linked = 1;
+ 
+     if (previous == WINPTR_BOTTOM)
+     {
+@@ -397,7 +399,6 @@ static int link_window( struct window *win, struct window *previous )
+         }
+     }
+ 
+-    win->is_linked = 1;
+     return old_prev != win->entry.prev;
+ }
+ 

@@ -1,0 +1,71 @@
+# Autodesk Revit 2027 in Bodega
+
+**Not proven yet.** Nobody has run Revit in Bodega. These are the pieces that Revit needed on other Wine builds, and the
+steps to try it. The first goal is small: install Revit, open a `.rvt`, create a wall, save, open it again.
+
+Nothing here touches Autodesk's installer, licence checks or sign-in. The engine patches add Windows behaviour that Wine
+lacks; Autodesk's own programs then decide. Each person needs their own Autodesk account and licence or trial, downloads
+Revit from Autodesk and accepts its terms themselves. Autodesk does not support Revit on Wine, and Revit LT was reported
+not to work.
+
+## What it needs
+
+| Need | Where it comes from |
+|---|---|
+| App package signatures, registry hives, services in session 0, `.config` folders, RichEdit's object model and more | engine patches `0032` to `0044` |
+| .NET Framework 4.8 | Bodega, `deps install <bottle> dotnet48 all` |
+| WebView2, for sign-in and the Home page | Bodega, `deps install <bottle> webview2 x64` |
+| .NET Desktop 10, Visual C++ 2022 | Autodesk's own installer |
+| Windows PowerShell 5.1 | `install_powershell.sh`, from Microsoft's own packages |
+| A program on the Mac for `adskidmgr:` and `adsk.idmgr:` addresses | `sign_in_handler.sh` |
+| 60 GB free, an Autodesk account | you |
+
+## Steps
+
+1. Check that the patches apply to the pinned source: `tool/check_wine_patches.sh`.
+2. Build the engine with the `build-engine` workflow, or the same commands on an Intel toolchain, and install it with
+   `bodega install <engine.tar.gz> <hostlibs.tar.gz>`. Use a data folder of its own (`BODEGA_HOME`), so that the games you
+   have stay on the engine they use.
+3. Run [`wine/tests/revit`](../../wine/tests/revit/README.md) on that engine. Every line should say `ok`.
+4. `tool/revit/prepare_bottle.sh revit`. .NET takes about an hour.
+5. `tool/revit/install_powershell.sh revit`. It ends with a check; don't go on until it says that PowerShell works.
+6. `tool/revit/sign_in_handler.sh revit`, and `--remove` when you no longer want it.
+7. Download Revit 2027 from your Autodesk account, unpack it in the bottle and run its `Setup.exe` there:
+   `bodega run revit 'C:\Autodesk\…\Setup.exe'`.
+8. Before the first start, set `UseUDAHomeAsDefault=0` under `[Misc]` in `Revit.ini`: the classic Home page, one of
+   Revit's own settings, does not need the web view.
+9. Start Revit, sign in, open a small `.rvt` of the same version or older, draw a wall, save as a new file, close, and
+   open that file again. Keep `bodega run`'s log at every step that fails.
+
+Revit can stay in memory after its window closes; `bodega stop revit` ends it.
+
+## PowerShell
+
+Two signed programs in Autodesk's installer (`Revit_DictionaryPermissions.exe`, `Revit2027_SamplesAttributes.exe`) load
+`System.Management.Automation` 3.0.0.0 from Windows PowerShell. Wine has none, and the installer rolls back when they fail.
+
+`install_powershell.sh` takes it from Microsoft:
+
+| File | From | SHA-256 |
+|---|---|---|
+| `Win7AndW2K8R2-KB3191566-x64.zip`, WMF 5.1, 65 MB | download.microsoft.com | `f383c34aa65332662a17d95409a2ddedadceda74427e35d05024cd0a6a2fa647` |
+| `msdelta.dll`, from Windows 7 SP1 (KB976932), 11 MB | catalog.s.download.windowsupdate.com | `9b57d563ad6535adf6a83da33b3391bb80ac3266f5663077cff0cee43700ef47` |
+
+The package is delta compressed: `wmfextract.cs` has Microsoft's `msdelta.dll` put the files together, inside the bottle, and
+checks each against the SHA-256 in Microsoft's index. Nine assemblies go to the bottle's assembly cache, the type files and
+module manifests to `WindowsPowerShell\v1.0`, and the engine's values to the registry. No window opens.
+
+`psprobe.cs` then hosts PowerShell as Autodesk's programs do and changes a file's attributes and permissions.
+`install_powershell.sh --check revit` repeats only that. Wait for it to pass before Autodesk's installer.
+
+The method and the pinned hashes are those of github.com/Exon833/Autodesk-Revit-Wine (GPL-3.0), where Revit 2027 installed
+with them. Here it ran only against a stand-in package on Linux; the hashes were not measured by us. Microsoft writes the
+licence terms of these packages for people with a licence of Windows; who installs them decides.
+
+A stand-in that answers in PowerShell's place exists elsewhere. It isn't used: the installer would believe a step ran that
+did not.
+
+## Known to be missing or untested
+
+Reports from other Wine builds on a Mac, not from Bodega: views may not stay on screen, and Home and the Project Browser may
+be blank. Steel connections (SQL LocalDB), cloud models and printing are out of the first goal.

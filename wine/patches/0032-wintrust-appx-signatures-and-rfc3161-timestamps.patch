@@ -1,0 +1,441 @@
+WinVerifyTrust verifies the signature of an app package, and accepts a
+signature whose certificate has expired when an RFC 3161 timestamp shows that
+it was made while the certificate was valid.
+
+Autodesk's installer unpacks MSIX packages. Microsoft's MSIX code hands
+WinVerifyTrust the package's AppxSignature.p7x in memory (WTD_CHOICE_BLOB, the
+bytes "PKCX" and then a PKCS #7 message). Wine 11.0 has no support for a blob
+there, so every package was refused. And Wine read only the old Authenticode
+countersignature: a modern signature carries its timestamp as an RFC 3161
+token in the attribute 1.3.6.1.4.1.311.3.3.1, which Wine ignored, so a file
+signed with a certificate that has since expired was refused as well.
+
+The checks are the full ones, nothing is waved through:
+- the message's digest attribute must match its content, or
+  TRUST_E_BAD_DIGEST, and its signature must verify with the signer's
+  certificate, whose chain is checked as for any file;
+- a timestamp counts only when its message imprint is the hash of this
+  signature, its own digest attribute and signature are right, and its
+  certificate chains to a trusted root, for time stamping, at the time that
+  the token states. Then the signer's chain is checked at that time;
+- a package whose timestamp doesn't pass gets TRUST_E_TIME_STAMP. For a file
+  such a timestamp is ignored, as every RFC 3161 one was before, so a file
+  that verified still does.
+
+One old hole stays open for files, on purpose, and is closed for packages:
+SoftpubAuthenticode reads the certificate's signature hash into 20 bytes, that
+fails for SHA-256, and the function then fails without an error, which counts
+as valid. So Wine accepts a file whose signer chains to no trusted root. Closing
+it for files would make every launcher's check stricter at once; it deserves a
+patch and a round of tests of its own.
+
+What the package's content is, block by block, is the caller's to check
+against the hashes that this signature covers; Microsoft's code does.
+
+Written for Bodega. Upstream: Wine 11.0 to 12.0-rc3 have no blob support; not
+sent.
+
+Checked 2026-12-30 with tests/revit/revitcheck.c on upstream Wine 11.0 for
+x86-64 Linux with this series: a package signature with a good timestamp and
+an expired certificate verifies; a changed content, a changed timestamp,
+another signature's timestamp, an expired certificate without a timestamp and
+an unknown authority are each refused with their own error. Without it every
+one gets ERROR_INVALID_PARAMETER (0x57). The same as a 32-bit program. On an
+Apple M6 with macOS 27.3, on the CrossOver tree, the same day: the same
+results, 64 and 32-bit. Not run with Revit yet.
+
+diff --git a/dlls/wintrust/softpub.c b/dlls/wintrust/softpub.c
+index 609d240..4382b83 100644
+--- a/dlls/wintrust/softpub.c
++++ b/dlls/wintrust/softpub.c
+@@ -18,6 +18,8 @@
+  */
+ 
+ #include <stdarg.h>
++#include <stdlib.h>
++#include <string.h>
+ 
+ #include "windef.h"
+ #include "winbase.h"
+@@ -556,6 +558,152 @@ error:
+     return err;
+ }
+ 
++/* Reads one DER tag and length at *p. On success *p is moved to the contents,
++ * whose size is returned; returns -1 when the encoding is invalid or longer
++ * than what is left. */
++static int der_read_header(const BYTE **p, const BYTE *end, BYTE *tag)
++{
++    DWORD len, count;
++
++    if (end - *p < 2)
++        return -1;
++    *tag = *(*p)++;
++    len = *(*p)++;
++    if (len & 0x80)
++    {
++        count = len & 0x7f;
++        if (!count || count > 3 || end - *p < count)
++            return -1;
++        for (len = 0; count; count--)
++            len = (len << 8) | *(*p)++;
++    }
++    if (len > end - *p)
++        return -1;
++    return len;
++}
++
++/* Returns whether the digest of data, with the algorithm oid, is the expected one. */
++static BOOL WINTRUST_CompareDigest(const char *oid, const BYTE *data, DWORD size,
++ const BYTE *expected, DWORD expected_size)
++{
++    BYTE hash[64];
++    DWORD hash_size = sizeof(hash);
++    ALG_ID alg = CertOIDToAlgId(oid);
++
++    if (!alg || GET_ALG_CLASS(alg) != ALG_CLASS_HASH)
++    {
++        FIXME("unsupported digest algorithm %s\n", debugstr_a(oid));
++        return FALSE;
++    }
++    if (!CryptHashCertificate(0, alg, 0, data, size, hash, &hash_size))
++        return FALSE;
++    return hash_size == expected_size && !memcmp(hash, expected, hash_size);
++}
++
++static void *WINTRUST_GetMsgParam(HCRYPTMSG msg, DWORD param, DWORD index, DWORD *size)
++{
++    void *ret;
++
++    *size = 0;
++    if (!CryptMsgGetParam(msg, param, index, NULL, size) || !*size)
++        return NULL;
++    if (!(ret = malloc(*size)))
++        return NULL;
++    if (!CryptMsgGetParam(msg, param, index, ret, size))
++    {
++        free(ret);
++        return NULL;
++    }
++    return ret;
++}
++
++/* A signer's signature covers its authenticated attributes, and the messageDigest
++ * attribute ties them to the message's content. CryptMsgControl() only checks the
++ * former, so check the latter here. The digest is that of the content without its
++ * outer tag and length (RFC 2315, 9.3; RFC 5652, 5.4). */
++static BOOL WINTRUST_CheckContentDigest(HCRYPTMSG msg, DWORD index)
++{
++    CMSG_SIGNER_INFO *signer;
++    const BYTE *p, *digest;
++    BYTE *content, tag;
++    int len, digest_len;
++    DWORD size, i;
++    BOOL ret = FALSE;
++
++    signer = WINTRUST_GetMsgParam(msg, CMSG_SIGNER_INFO_PARAM, index, &size);
++    content = WINTRUST_GetMsgParam(msg, CMSG_CONTENT_PARAM, 0, &size);
++    if (!signer || !content)
++        goto done;
++
++    p = content;
++    if ((len = der_read_header(&p, content + size, &tag)) < 0)
++        goto done;
++
++    for (i = 0; i < signer->AuthAttrs.cAttr; i++)
++    {
++        const CRYPT_ATTRIBUTE *attr = &signer->AuthAttrs.rgAttr[i];
++
++        if (strcmp(attr->pszObjId, szOID_RSA_messageDigest))
++            continue;
++        if (attr->cValue != 1)
++            break;
++        digest = attr->rgValue[0].pbData;
++        digest_len = der_read_header(&digest, digest + attr->rgValue[0].cbData, &tag);
++        if (digest_len > 0 && tag == 0x04)
++            ret = WINTRUST_CompareDigest(signer->HashAlgorithm.pszObjId, p, len, digest, digest_len);
++        break;
++    }
++
++done:
++    free(content);
++    free(signer);
++    return ret;
++}
++
++/* A signature passed in memory. The AppX and MSIX packaging libraries pass a
++ * package's AppxSignature.p7x this way: "PKCX" followed by a PKCS #7 SignedData
++ * whose content holds the digests of the package's parts, which the library itself
++ * compares with the package. */
++static DWORD SOFTPUB_LoadBlobMessage(CRYPT_PROVIDER_DATA *data)
++{
++    const WINTRUST_BLOB_INFO *blob = data->pWintrustData->pBlob;
++    DWORD size, count, i, err;
++    const BYTE *msg;
++
++    if (!blob || !WVT_IS_CBSTRUCT_GT_MEMBEROFFSET(WINTRUST_BLOB_INFO, blob->cbStruct, pbMemObject)
++            || !blob->pbMemObject || !blob->cbMemObject)
++        return ERROR_INVALID_PARAMETER;
++
++    msg = blob->pbMemObject;
++    size = blob->cbMemObject;
++    if (size <= 4 || memcmp(msg, "PKCX", 4))
++    {
++        FIXME("unsupported blob, subject %s\n", wine_dbgstr_guid(&blob->gSubject));
++        return TRUST_E_SUBJECT_FORM_UNKNOWN;
++    }
++    msg += 4;
++    size -= 4;
++
++    /* there is no file whose time could stand in for it */
++    GetSystemTimeAsFileTime(&data->sftSystemTime);
++    data->pPDSip->gSubject = blob->gSubject;
++    data->dwEncoding = X509_ASN_ENCODING | PKCS_7_ASN_ENCODING;
++    if (!(data->hMsg = CryptMsgOpenToDecode(data->dwEncoding, 0, 0, data->hProv, NULL, NULL)))
++        return GetLastError();
++    if (!CryptMsgUpdate(data->hMsg, msg, size, TRUE))
++        return TRUST_E_NOSIGNATURE;
++    size = sizeof(count);
++    if (!CryptMsgGetParam(data->hMsg, CMSG_SIGNER_COUNT_PARAM, 0, &count, &size) || !count)
++        return TRUST_E_NOSIGNATURE;
++    for (i = 0; i < count; i++)
++        if (!WINTRUST_CheckContentDigest(data->hMsg, i))
++            return TRUST_E_BAD_DIGEST;
++
++    if ((err = SOFTPUB_CreateStoreFromMessage(data)))
++        return err;
++    return SOFTPUB_DecodeInnerContent(data);
++}
++
+ static DWORD SOFTPUB_LoadCatalogMessage(CRYPT_PROVIDER_DATA *data)
+ {
+     DWORD err;
+@@ -615,6 +763,9 @@ HRESULT WINAPI SoftpubLoadMessage(CRYPT_PROVIDER_DATA *data)
+     case WTD_CHOICE_CATALOG:
+         err = SOFTPUB_LoadCatalogMessage(data);
+         break;
++    case WTD_CHOICE_BLOB:
++        err = SOFTPUB_LoadBlobMessage(data);
++        break;
+     default:
+         FIXME("unimplemented for %ld\n", data->pWintrustData->dwUnionChoice);
+         err = ERROR_INVALID_PARAMETER;
+@@ -686,6 +837,138 @@ static BOOL WINTRUST_GetTimeFromCounterSigner(
+     return foundTimeStamp;
+ }
+ 
++#define OID_RFC3161_COUNTERSIGN "1.3.6.1.4.1.311.3.3.1"
++#define OID_TST_INFO            "1.2.840.113549.1.9.16.1.4"
++
++/* Verifies that the only signer of a timestamp token signed it, and that its
++ * certificate chains, at the token's time, to a trusted root for timestamping. */
++static BOOL WINTRUST_VerifyTimestampSigner(HCRYPTMSG msg, FILETIME *time)
++{
++    static char usage[] = szOID_PKIX_KP_TIMESTAMP_SIGNING;
++    CMSG_CTRL_VERIFY_SIGNATURE_EX_PARA verify = { sizeof(verify) };
++    CERT_CHAIN_PARA para = { sizeof(para) };
++    const CERT_CHAIN_CONTEXT *chain;
++    const CERT_CONTEXT *cert = NULL;
++    HCERTSTORE store;
++    char *usages[] = { usage };
++    CERT_INFO *info;
++    DWORD size;
++    BOOL ret = FALSE;
++
++    store = CertOpenStore(CERT_STORE_PROV_MSG, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, 0, 0, msg);
++    info = WINTRUST_GetMsgParam(msg, CMSG_SIGNER_CERT_INFO_PARAM, 0, &size);
++    if (store && info)
++        cert = CertGetSubjectCertificateFromStore(store, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, info);
++    if (cert)
++    {
++        verify.dwSignerType = CMSG_VERIFY_SIGNER_CERT;
++        verify.pvSigner = (void *)cert;
++        para.RequestedUsage.dwType = USAGE_MATCH_TYPE_AND;
++        para.RequestedUsage.Usage.cUsageIdentifier = 1;
++        para.RequestedUsage.Usage.rgpszUsageIdentifier = usages;
++        if (!CryptMsgControl(msg, 0, CMSG_CTRL_VERIFY_SIGNATURE_EX, &verify))
++            WARN("the timestamp's signature is not valid\n");
++        else if (CertGetCertificateChain(NULL, cert, time, store, &para, 0, NULL, &chain))
++        {
++            if (chain->TrustStatus.dwErrorStatus)
++                WARN("timestamp certificate chain status %#lx\n", chain->TrustStatus.dwErrorStatus);
++            else
++                ret = TRUE;
++            CertFreeCertificateChain(chain);
++        }
++        CertFreeCertificateContext(cert);
++    }
++    free(info);
++    if (store)
++        CertCloseStore(store, 0);
++    return ret;
++}
++
++/* Reads the time of an RFC 3161 timestamp token over signature, after verifying
++ * the token. The token is a SignedData whose content is
++ *   TSTInfo ::= SEQUENCE { version INTEGER, policy OBJECT IDENTIFIER,
++ *     messageImprint SEQUENCE { hashAlgorithm SEQUENCE { OBJECT IDENTIFIER, ... },
++ *                               hashedMessage OCTET STRING },
++ *     serialNumber INTEGER, genTime GeneralizedTime, ... }
++ * inside an OCTET STRING. */
++static BOOL WINTRUST_GetTimeFromRFC3161(const CRYPT_ATTR_BLOB *token,
++ const CRYPT_DATA_BLOB *signature, FILETIME *time)
++{
++    const BYTE *p, *end, *imprint, *imprint_end, *start;
++    CRYPT_OBJID_BLOB alg_blob;
++    char *type = NULL, *alg = NULL;
++    BYTE *content = NULL, tag;
++    HCRYPTMSG msg;
++    DWORD size, count;
++    BOOL ret = FALSE;
++    int len;
++
++    if (!(msg = CryptMsgOpenToDecode(X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, 0, 0, 0, NULL, NULL)))
++        return FALSE;
++    if (!CryptMsgUpdate(msg, token->pbData, token->cbData, TRUE))
++        goto done;
++    size = sizeof(count);
++    if (!CryptMsgGetParam(msg, CMSG_SIGNER_COUNT_PARAM, 0, &count, &size) || count != 1)
++        goto done;
++    if (!(type = WINTRUST_GetMsgParam(msg, CMSG_INNER_CONTENT_TYPE_PARAM, 0, &size))
++            || strcmp(type, OID_TST_INFO))
++        goto done;
++    if (!(content = WINTRUST_GetMsgParam(msg, CMSG_CONTENT_PARAM, 0, &size)))
++        goto done;
++
++    p = content;
++    if ((len = der_read_header(&p, content + size, &tag)) < 0 || tag != 0x04) goto done;
++    end = p + len;
++    if ((len = der_read_header(&p, end, &tag)) < 0 || tag != 0x30) goto done;
++    end = p + len;
++    if ((len = der_read_header(&p, end, &tag)) < 0 || tag != 0x02) goto done;
++    p += len;
++    if ((len = der_read_header(&p, end, &tag)) < 0 || tag != 0x06) goto done;
++    p += len;
++    if ((len = der_read_header(&p, end, &tag)) < 0 || tag != 0x30) goto done;
++    imprint = p;
++    imprint_end = p += len;
++    if ((len = der_read_header(&p, end, &tag)) < 0 || tag != 0x02) goto done;
++    start = p += len;
++    if ((len = der_read_header(&p, end, &tag)) < 0 || tag != 0x18) goto done;
++    size = sizeof(*time);
++    if (!CryptDecodeObjectEx(X509_ASN_ENCODING, X509_CHOICE_OF_TIME, start, p + len - start, 0, NULL,
++            time, &size))
++        goto done;
++
++    /* the token has to be about this signature */
++    if ((len = der_read_header(&imprint, imprint_end, &tag)) < 0 || tag != 0x30) goto done;
++    p = imprint;
++    imprint += len;
++    start = p;
++    if ((len = der_read_header(&p, imprint, &tag)) < 0 || tag != 0x06) goto done;
++    alg_blob.pbData = (BYTE *)start;
++    alg_blob.cbData = p + len - start;
++    if (!CryptDecodeObjectEx(X509_ASN_ENCODING, X509_OBJECT_IDENTIFIER, alg_blob.pbData, alg_blob.cbData,
++            CRYPT_DECODE_ALLOC_FLAG, NULL, &alg, &size))
++        goto done;
++    if ((len = der_read_header(&imprint, imprint_end, &tag)) <= 0 || tag != 0x04) goto done;
++    if (!WINTRUST_CompareDigest(*(char **)alg, signature->pbData, signature->cbData, imprint, len))
++    {
++        WARN("the timestamp belongs to another signature\n");
++        goto done;
++    }
++
++    if (!WINTRUST_CheckContentDigest(msg, 0))
++    {
++        WARN("the timestamp's content does not match its signature\n");
++        goto done;
++    }
++    ret = WINTRUST_VerifyTimestampSigner(msg, time);
++
++done:
++    LocalFree(alg);
++    free(content);
++    free(type);
++    CryptMsgClose(msg);
++    return ret;
++}
++
+ static LPCSTR filetime_to_str(const FILETIME *time)
+ {
+     static char date[80];
+@@ -700,8 +983,12 @@ static LPCSTR filetime_to_str(const FILETIME *time)
+     return date;
+ }
+ 
+-static FILETIME WINTRUST_GetTimeFromSigner(const CRYPT_PROVIDER_DATA *data,
+- const CMSG_SIGNER_INFO *signerInfo)
++/* Sets *time to when the signature was made, according to its timestamp, or to the
++ * system time. A timestamp that cannot be verified never counts: it fails the
++ * verification of a signature in memory, which has no older behaviour to keep, and
++ * is ignored, as RFC 3161 timestamps always were, for the others. */
++static DWORD WINTRUST_GetTimeFromSigner(const CRYPT_PROVIDER_DATA *data,
++ const CMSG_SIGNER_INFO *signerInfo, FILETIME *ret_time)
+ {
+     DWORD i;
+     FILETIME time;
+@@ -733,6 +1020,17 @@ static FILETIME WINTRUST_GetTimeFromSigner(const CRYPT_PROVIDER_DATA *data,
+                 }
+             }
+         }
++        else if (!strcmp(signerInfo->UnauthAttrs.rgAttr[i].pszObjId, OID_RFC3161_COUNTERSIGN))
++        {
++            const CRYPT_ATTRIBUTE *attr = &signerInfo->UnauthAttrs.rgAttr[i];
++            DWORD j;
++
++            for (j = 0; !foundTimeStamp && j < attr->cValue; j++)
++                foundTimeStamp = WINTRUST_GetTimeFromRFC3161(&attr->rgValue[j],
++                 &signerInfo->EncryptedHash, &time);
++            if (!foundTimeStamp && data->pWintrustData->dwUnionChoice == WTD_CHOICE_BLOB)
++                return TRUST_E_TIME_STAMP;
++        }
+     }
+     if (!foundTimeStamp)
+     {
+@@ -742,7 +1040,8 @@ static FILETIME WINTRUST_GetTimeFromSigner(const CRYPT_PROVIDER_DATA *data,
+     }
+     else
+         TRACE("returning time from message %s\n", filetime_to_str(&time));
+-    return time;
++    *ret_time = time;
++    return ERROR_SUCCESS;
+ }
+ 
+ static DWORD WINTRUST_SaveSigner(CRYPT_PROVIDER_DATA *data, DWORD signerIdx)
+@@ -755,8 +1054,9 @@ static DWORD WINTRUST_SaveSigner(CRYPT_PROVIDER_DATA *data, DWORD signerIdx)
+         CRYPT_PROVIDER_SGNR sgnr = { sizeof(sgnr), { 0 } };
+ 
+         sgnr.psSigner = signerInfo;
+-        sgnr.sftVerifyAsOf = WINTRUST_GetTimeFromSigner(data, signerInfo);
+-        if (!data->psPfns->pfnAddSgnr2Chain(data, FALSE, signerIdx, &sgnr))
++        if ((err = WINTRUST_GetTimeFromSigner(data, signerInfo, &sgnr.sftVerifyAsOf)))
++            data->psPfns->pfnFree(signerInfo);
++        else if (!data->psPfns->pfnAddSgnr2Chain(data, FALSE, signerIdx, &sgnr))
+             err = GetLastError();
+         else
+             err = ERROR_SUCCESS;
+@@ -1264,8 +1564,13 @@ HRESULT WINAPI SoftpubAuthenticode(CRYPT_PROVIDER_DATA *data)
+         ret = TRUE;
+         for (i = 0; ret && i < data->csSigners; i++)
+         {
+-            BYTE hash[20];
+-            DWORD size = sizeof(hash);
++            /* FIXME: a certificate signed with SHA-256 has a longer hash. Getting
++             * it into 20 bytes fails, and this function then fails without an
++             * error, which its callers take for a valid signature. That is left as
++             * it was for files; a signature in memory is checked. */
++            BOOL blob = data->pWintrustData->dwUnionChoice == WTD_CHOICE_BLOB;
++            BYTE hash[64];
++            DWORD size = blob ? sizeof(hash) : 20;
+ 
+             /* First make sure cert isn't disallowed */
+             if ((ret = CertGetCertificateContextProperty(
+@@ -1294,6 +1599,8 @@ HRESULT WINAPI SoftpubAuthenticode(CRYPT_PROVIDER_DATA *data)
+                     CertCloseStore(disallowed, 0);
+                 }
+             }
++            else if (blob)
++                policyStatus.dwError = TRUST_E_SUBJECT_NOT_TRUSTED;
+             if (ret)
+             {
+                 CERT_CHAIN_POLICY_PARA policyPara = { sizeof(policyPara), 0 };
