@@ -1,0 +1,95 @@
+x64 programs on macOS read their own thread id from %gs:0x48.
+
+MSVC-built code reads ClientId.UniqueThread straight from the TEB; Qt 6 tells
+its main thread by it. On macOS %gs is the host's thread block, and offset
+0x48 is pthread's slot 9, so the program saw a host value. The slot is now
+swapped at the same crossings as 0009 and 0011 swap theirs. Programs only read
+it, so nothing goes back to the TEB.
+
+Upstream: not a bug there, as 0008.
+
+Checked 2026-12-29 with tests/revit/gsslot.c, on an M6 with macOS 27.3 under
+Rosetta: 14 checks pass, from the main thread, new threads and callbacks.
+
+diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
+index a78cb2a..f2c04d2 100644
+--- a/dlls/ntdll/unix/signal_x86_64.c
++++ b/dlls/ntdll/unix/signal_x86_64.c
+@@ -510,6 +510,7 @@ struct amd64_thread_data
+     DWORD                 mxcsr;         /* 033c Unix-side mxcsr register */
+     DWORD_PTR             host_qos;      /* 0340 macOS: the pthread QoS slot value, %gs:0x20, while PE code owns that slot */
+     DWORD_PTR             host_slot13;   /* 0348 macOS: the pthread TSD slot 13 (libc gmtime key), %gs:0x68, while PE code owns it as LastErrorValue */
++    DWORD_PTR             host_slot9;    /* 0350 macOS: the pthread TSD slot 9, %gs:0x48, while PE code owns it as ClientId.UniqueThread */
+ };
+ 
+ C_ASSERT( sizeof(struct amd64_thread_data) <= sizeof(((struct ntdll_thread_data *)0)->cpu_data) );
+@@ -517,6 +518,7 @@ C_ASSERT( offsetof( TEB, GdiTebBatch ) + offsetof( struct amd64_thread_data, pth
+ C_ASSERT( offsetof( TEB, GdiTebBatch ) + offsetof( struct amd64_thread_data, frame_size ) == 0x328 );
+ C_ASSERT( offsetof( TEB, GdiTebBatch ) + offsetof( struct amd64_thread_data, host_qos ) == 0x340 );
+ C_ASSERT( offsetof( TEB, GdiTebBatch ) + offsetof( struct amd64_thread_data, host_slot13 ) == 0x348 );
++C_ASSERT( offsetof( TEB, GdiTebBatch ) + offsetof( struct amd64_thread_data, host_slot9 ) == 0x350 );
+ C_ASSERT( offsetof( TEB, GdiTebBatch ) + offsetof( struct amd64_thread_data, instrumentation_callback ) == 0x330 );
+ C_ASSERT( offsetof( TEB, GdiTebBatch ) + offsetof( struct amd64_thread_data, fs ) == 0x338 );
+ C_ASSERT( offsetof( TEB, GdiTebBatch ) + offsetof( struct amd64_thread_data, mxcsr ) == 0x33c );
+@@ -1834,6 +1836,10 @@ __ASM_GLOBAL_FUNC( call_user_mode_callback,
+                    "movq %rax,0x348(%r13)\n\t"
+                    "movl 0x68(%r13),%eax\n\t"      /* teb->LastErrorValue, zero-extended */
+                    "movq %rax,%gs:0x68\n\t"
++                   "movq %gs:0x48,%rax\n\t"        /* host slot 9 aside; PE code owns %gs:0x48 as ClientId.UniqueThread */
++                   "movq %rax,0x350(%r13)\n\t"
++                   "movq 0x48(%r13),%rax\n\t"      /* teb->ClientId.UniqueThread */
++                   "movq %rax,%gs:0x48\n\t"
+                    "movq 0x20(%r13),%rax\n\t"      /* teb->Tib.FiberData: PE code owns %gs:0x20 from here */
+                    "movq %rax,%gs:0x20\n\t"
+ #endif
+@@ -3104,6 +3110,10 @@ void init_syscall_frame( LPTHREAD_START_ROUTINE entry, void *arg, BOOL suspend,
+      * swapped at the same crossings as the QoS slot: PE code sees the TEB's LastErrorValue, and
+      * its value is written back to the TEB on every entry to unix code. Keep the host value. */
+     __asm__ volatile ("movq %%gs:%c1,%0" : "=r" (thread_data->host_slot13) : "n" (FIELD_OFFSET(TEB, LastErrorValue)));
++    /* %gs:0x48 is where MSVC-built code reads ClientId.UniqueThread directly (Qt 6 tells its main
++     * thread by it). On macOS that is pthread TSD slot 9, so it is swapped at the same crossings.
++     * PE code only reads it, so nothing goes back to the TEB. Keep the host value. */
++    __asm__ volatile ("movq %%gs:%c1,%0" : "=r" (thread_data->host_slot9) : "n" (FIELD_OFFSET(TEB, ClientId.UniqueThread)));
+     thread_data->pthread_teb = mac_thread_gsbase();
+     /* alloc_tls_slot() needs to poke a value to an address relative to each
+        thread's gsbase.  Have each thread record its gsbase pointer into its
+@@ -3260,6 +3270,8 @@ __ASM_GLOBAL_FUNC( __wine_syscall_dispatcher,
+                    "movl %r15d,0x68(%r13)\n\t"
+                    "movq 0x348(%r13),%r15\n\t"     /* amd64_thread_data()->host_slot13 */
+                    "movq %r15,%gs:0x68\n\t"        /* unix code sees libc's slot 13 again */
++                   "movq 0x350(%r13),%r15\n\t"     /* amd64_thread_data()->host_slot9 */
++                   "movq %r15,%gs:0x48\n\t"        /* unix code sees the pthread slot 9 again */
+                    "movq 0x340(%r13),%r15\n\t"     /* amd64_thread_data()->host_qos */
+                    "movq %r15,%gs:0x20\n\t"        /* unix code sees the pthread QoS slot again */
+ #endif
+@@ -3377,6 +3389,10 @@ __ASM_GLOBAL_FUNC( __wine_syscall_dispatcher,
+                    "movq %rdx,0x348(%r15)\n\t"
+                    "movl 0x68(%r15),%edx\n\t"      /* teb->LastErrorValue: PE code owns %gs:0x68 again */
+                    "movq %rdx,%gs:0x68\n\t"
++                   "movq %gs:0x48,%rdx\n\t"        /* host slot 9 aside */
++                   "movq %rdx,0x350(%r15)\n\t"
++                   "movq 0x48(%r15),%rdx\n\t"      /* teb->ClientId.UniqueThread: PE code owns %gs:0x48 again */
++                   "movq %rdx,%gs:0x48\n\t"
+                    "movq 0x20(%r15),%r15\n\t"      /* teb->Tib.FiberData */
+                    "movq %r15,%gs:0x20\n\t"        /* PE code reads GetCurrentFiber() here; %r15 is restored below */
+ #endif
+@@ -3596,6 +3612,8 @@ __ASM_GLOBAL_FUNC( __wine_unix_call_dispatcher,
+                    "movl %eax,0x68(%r13)\n\t"
+                    "movq 0x348(%r13),%rax\n\t"     /* amd64_thread_data()->host_slot13 */
+                    "movq %rax,%gs:0x68\n\t"        /* unix code sees libc's slot 13 again */
++                   "movq 0x350(%r13),%rax\n\t"     /* amd64_thread_data()->host_slot9 */
++                   "movq %rax,%gs:0x48\n\t"        /* unix code sees the pthread slot 9 again */
+                    "movq 0x340(%r13),%rax\n\t"     /* amd64_thread_data()->host_qos */
+                    "movq %rax,%gs:0x20\n\t"        /* unix code sees the pthread QoS slot again */
+ #endif
+@@ -3669,6 +3687,10 @@ __ASM_GLOBAL_FUNC( __wine_unix_call_dispatcher,
+                    "movq %rdx,0x348(%r13)\n\t"
+                    "movl 0x68(%r13),%edx\n\t"      /* teb->LastErrorValue: PE code owns %gs:0x68 again */
+                    "movq %rdx,%gs:0x68\n\t"
++                   "movq %gs:0x48,%rdx\n\t"        /* host slot 9 aside */
++                   "movq %rdx,0x350(%r13)\n\t"
++                   "movq 0x48(%r13),%rdx\n\t"      /* teb->ClientId.UniqueThread: PE code owns %gs:0x48 again */
++                   "movq %rdx,%gs:0x48\n\t"
+                    "movq 0x20(%r13),%rdx\n\t"      /* teb->Tib.FiberData: PE code owns %gs:0x20 again (%rdx is volatile for the PE caller) */
+                    "movq %rdx,%gs:0x20\n\t"
+ #endif

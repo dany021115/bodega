@@ -13,7 +13,8 @@ still stubs in 12.0-rc3; not sent.
 Checked 2026-12-30 with tests/revit/revitcheck.c on upstream Wine 11.0 for
 x86-64 Linux with this series: the flags are given back, and a window that
 doesn't exist is refused. Without it user32 doesn't export them. The same as a
-32-bit program. Not run on macOS, on the CrossOver tree or with Revit yet.
+32-bit program.
+Run with Revit 2027 on the CrossOver tree, on an M6 with macOS 27.3.
 
 diff --git a/dlls/user32/dialog.c b/dlls/user32/dialog.c
 index ad530d7..30f1b1b 100644

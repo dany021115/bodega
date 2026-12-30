@@ -8,8 +8,8 @@ still a stub in 12.0-rc3; not sent.
 
 Checked 2026-12-30 with tests/revit/revitcheck.c on upstream Wine 11.0 for
 x86-64 Linux with this series: it succeeds. Without it:
-ERROR_CALL_NOT_IMPLEMENTED (120). The same as a 32-bit program. Not run on
-macOS, on the CrossOver tree or with Revit yet.
+ERROR_CALL_NOT_IMPLEMENTED (120). The same as a 32-bit program.
+Run with Revit 2027 on the CrossOver tree, on an M6 with macOS 27.3.
 
 diff --git a/dlls/kernelbase/thread.c b/dlls/kernelbase/thread.c
 index a692443..e7c3ad1 100644

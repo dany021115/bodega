@@ -1,0 +1,58 @@
+RTF written by RichEdit keeps the indents of its paragraphs.
+
+dxStartIndent is where the first line starts and dxOffset how far the others
+are from it; RTF's \li is the indent of the other lines and \fi that of the
+first from them. The writer gave dxOffset as \li and dxStartIndent as \fi, so
+text that was saved and read again had other indents. The level of a nested
+list (0059) still isn't written.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/tomsave.c, on an M6 with macOS 27.3 under
+Rosetta: 6 of 10 fail without it, none with it, 64 and 32-bit. Wine's own
+riched20 tests: no failures.
+
+diff --git a/dlls/riched20/writer.c b/dlls/riched20/writer.c
+index 70d5290..3cee121 100644
+--- a/dlls/riched20/writer.c
++++ b/dlls/riched20/writer.c
+@@ -532,7 +532,7 @@ static BOOL stream_out_para_num( ME_OutStream *stream, ME_Paragraph *para, BOOL
+ static BOOL stream_out_para_props( ME_TextEditor *editor, ME_OutStream *pStream,
+                                    ME_Paragraph *para )
+ {
+-  PARAFORMAT2 *fmt = &para->fmt;
++  PARAFORMAT2 *fmt = &para->fmt, prev_fmt;
+   char props[STREAMOUT_BUFFER_SIZE] = "";
+   int i;
+   ME_Paragraph *prev_para = para_prev( para );
+@@ -565,7 +565,14 @@ static BOOL stream_out_para_props( ME_TextEditor *editor, ME_OutStream *pStream,
+       if (!stream_out_table_props( editor, pStream, para )) return FALSE;
+   }
+ 
+-  if (prev_para && !memcmp( fmt, &prev_para->fmt, sizeof(*fmt) ))
++  if (prev_para)
++  {
++    /* the list level isn't written, so on its own it doesn't start new properties */
++    prev_fmt = prev_para->fmt;
++    prev_fmt.bOutlineLevel = fmt->bOutlineLevel;
++  }
++
++  if (prev_para && !memcmp( fmt, &prev_fmt, sizeof(*fmt) ))
+   {
+     if (fmt->wNumbering)
+       return stream_out_para_num( pStream, para, FALSE );
+@@ -660,10 +667,11 @@ static BOOL stream_out_para_props( ME_TextEditor *editor, ME_OutStream *pStream,
+   if (!(editor->bEmulateVersion10 && /* v1.0 - 3.0 */
+         fmt->dwMask & PFM_TABLE && fmt->wEffects & PFE_TABLE))
+   {
++    /* dxStartIndent is where the first line starts, dxOffset how far the others are from it */
++    if (fmt->dxStartIndent + fmt->dxOffset)
++      sprintf(props + strlen(props), "\\li%ld", fmt->dxStartIndent + fmt->dxOffset);
+     if (fmt->dxOffset)
+-      sprintf(props + strlen(props), "\\li%ld", fmt->dxOffset);
+-    if (fmt->dxStartIndent)
+-      sprintf(props + strlen(props), "\\fi%ld", fmt->dxStartIndent);
++      sprintf(props + strlen(props), "\\fi%ld", -fmt->dxOffset);
+     if (fmt->dxRightIndent)
+       sprintf(props + strlen(props), "\\ri%ld", fmt->dxRightIndent);
+     if (fmt->dwMask & PFM_TABSTOPS) {

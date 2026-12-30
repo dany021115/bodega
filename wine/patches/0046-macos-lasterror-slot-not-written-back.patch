@@ -1,0 +1,49 @@
+The last error of a program that clears it in the TEB stays cleared (macOS).
+
+0011 copied %gs:0x68 into TEB->LastErrorValue at every call into Unix code. Go
+clears the TEB field itself, through gs:[0x30], before every call and reads it
+there afterwards; the slot still held an older error, which came back, so a
+call that had succeeded looked failed. RtlSetLastWin32Error() writes both
+places, so the copy isn't needed and is gone.
+
+Upstream: Bodega's own (fixes 0011).
+
+Checked 2026-12-30 with tests/revit/golast.c, on an M6 with macOS 27.3 under
+Rosetta: 12 checks pass; code that reads gs:[0x68] still sees the errors.
+
+diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
+index f2c04d2..6d89942 100644
+--- a/dlls/ntdll/unix/signal_x86_64.c
++++ b/dlls/ntdll/unix/signal_x86_64.c
+@@ -3107,8 +3107,9 @@ void init_syscall_frame( LPTHREAD_START_ROUTINE entry, void *arg, BOOL suspend,
+     /* %gs:0x68 is where MSVC-built code reads LastErrorValue directly (Unity's Mono runtime reads it
+      * at 130 sites: File.Delete of a missing file threw "Unknown error (0x80f13910)", The Last
+      * Flame, 2026-09-20). On macOS that is pthread TSD slot 13, libc's gmtime key, so it is
+-     * swapped at the same crossings as the QoS slot: PE code sees the TEB's LastErrorValue, and
+-     * its value is written back to the TEB on every entry to unix code. Keep the host value. */
++     * swapped at the same crossings as the QoS slot: PE code sees the TEB's LastErrorValue. The
++     * slot is not written back to the TEB: SetLastError() writes both, and Go clears the TEB field
++     * itself before every call, so the slot may hold an older error. Keep the host value. */
+     __asm__ volatile ("movq %%gs:%c1,%0" : "=r" (thread_data->host_slot13) : "n" (FIELD_OFFSET(TEB, LastErrorValue)));
+     /* %gs:0x48 is where MSVC-built code reads ClientId.UniqueThread directly (Qt 6 tells its main
+      * thread by it). On macOS that is pthread TSD slot 9, so it is swapped at the same crossings.
+@@ -3266,8 +3267,6 @@ __ASM_GLOBAL_FUNC( __wine_syscall_dispatcher,
+                    "movq %gs:0x30,%r13\n\t"        /* teb */
+                    "movl %eax,0xb0(%rcx)\n\t"      /* frame->syscall_id */
+ #ifdef __APPLE__
+-                   "movl %gs:0x68,%r15d\n\t"       /* PE's LastErrorValue back into the TEB */
+-                   "movl %r15d,0x68(%r13)\n\t"
+                    "movq 0x348(%r13),%r15\n\t"     /* amd64_thread_data()->host_slot13 */
+                    "movq %r15,%gs:0x68\n\t"        /* unix code sees libc's slot 13 again */
+                    "movq 0x350(%r13),%r15\n\t"     /* amd64_thread_data()->host_slot9 */
+@@ -3608,9 +3607,7 @@ __ASM_GLOBAL_FUNC( __wine_unix_call_dispatcher,
+                    __ASM_CFI_REG_IS_AT2(rbp, rcx, 0x98, 0x01)
+                    "movq %gs:0x30,%r13\n\t"
+ #ifdef __APPLE__
+-                   "movl %gs:0x68,%eax\n\t"        /* PE's LastErrorValue back into the TEB; %rax is dead until the call below */
+-                   "movl %eax,0x68(%r13)\n\t"
+-                   "movq 0x348(%r13),%rax\n\t"     /* amd64_thread_data()->host_slot13 */
++                   "movq 0x348(%r13),%rax\n\t"     /* amd64_thread_data()->host_slot13; %rax is dead until the call below */
+                    "movq %rax,%gs:0x68\n\t"        /* unix code sees libc's slot 13 again */
+                    "movq 0x350(%r13),%rax\n\t"     /* amd64_thread_data()->host_slot9 */
+                    "movq %rax,%gs:0x48\n\t"        /* unix code sees the pthread slot 9 again */

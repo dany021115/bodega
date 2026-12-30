@@ -1,0 +1,27 @@
+__CxxQueryExceptionSize() returns the size that is really written.
+
+It gave sizeof(cxx_exception_type), 16 bytes on x64, and
+__CxxRegisterExceptionObject() writes a cxx_frame_info of 32 bytes in the room
+that the caller made. .NET keeps a stack cookie right behind it, so the process
+ended with c0000409 when a C++ exception met managed code. Revit did so while
+opening a floor plan.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/cxxsize.c, on an M6 with macOS 27.3 under
+Rosetta: 5 of 5 fail without it as a 64-bit program, none with it. Wine's own
+C++ tests of msvcrt (624): no failures.
+
+diff --git a/dlls/msvcrt/except.c b/dlls/msvcrt/except.c
+index bcc8ff5..7942a89 100644
+--- a/dlls/msvcrt/except.c
++++ b/dlls/msvcrt/except.c
+@@ -809,7 +809,7 @@ int CDECL __CxxExceptionFilter( EXCEPTION_POINTERS *ptrs, const type_info *ti, U
+  */
+ unsigned int CDECL __CxxQueryExceptionSize(void)
+ {
+-    return sizeof(cxx_exception_type);
++    return sizeof(cxx_frame_info);
+ }
+ 
+ /*********************************************************************

@@ -21,7 +21,7 @@ x86-64 Linux with this series: keys, values with accents, a 40000 byte value
 and 20 subkeys are read back, a write to a key opened to read is refused, and
 a file that is no hive too. Without it the key is empty. The same as a 32-bit
 program. On an Apple M6 with macOS 27.3, on the CrossOver tree, the same day:
-the same results, 64 and 32-bit. Not run with Revit yet.
+the same results, 64 and 32-bit. Run with Revit 2027.
 
 diff --git a/dlls/kernelbase/registry.c b/dlls/kernelbase/registry.c
 index 5ece6fd..ab06d60 100644

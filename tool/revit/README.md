@@ -1,7 +1,9 @@
 # Autodesk Revit 2027 in Bodega
 
-**Not proven yet.** Nobody has run Revit in Bodega. These are the pieces that Revit needed on other Wine builds, and the
-steps to try it. The first goal is small: install Revit, open a `.rvt`, create a wall, save, open it again.
+**It runs, on one Mac.** On 2026-12-30 Revit 2027.4 (trial) ran on an M6 with macOS 27.3, on an engine built with patches
+`0001` to `0067` except `0041`: Autodesk's sample project with its cover sheet, a floor plan and a 3D view, a new project with
+walls, saving it as a new file and opening it again in a new session. Nobody has repeated it on another Mac, and nobody has
+worked in it for hours.
 
 Nothing here touches Autodesk's installer, licence checks or sign-in. The engine patches add Windows behaviour that Wine
 lacks; Autodesk's own programs then decide. Each person needs their own Autodesk account and licence or trial, downloads
@@ -12,7 +14,7 @@ not to work.
 
 | Need | Where it comes from |
 |---|---|
-| App package signatures, registry hives, services in session 0, `.config` folders, RichEdit's object model and more | engine patches `0032` to `0044` |
+| App package signatures, registry hives, services in session 0, `.config` folders, RichEdit's object model and more | engine patches `0032` to `0067` |
 | .NET Framework 4.8 | Bodega, `deps install <bottle> dotnet48 all` |
 | WebView2, for sign-in and the Home page | Bodega, `deps install <bottle> webview2 x64` |
 | .NET Desktop 10, Visual C++ 2022 | Autodesk's own installer |
@@ -65,7 +67,23 @@ licence terms of these packages for people with a licence of Windows; who instal
 A stand-in that answers in PowerShell's place exists elsewhere. It isn't used: the installer would believe a step ran that
 did not.
 
+## Web views
+
+WebView2's graphics process leaves the sign-in and Home windows blank on DXMT. These values, in the bottle, make it draw
+without one:
+
+```
+reg add "HKCU\Software\Wine\AppDefaults\msedgewebview2.exe" /v CommandLineAppend /t REG_SZ /d "--in-process-gpu --disable-gpu --disable-software-rasterizer" /f
+reg add "HKCU\Software\Wine\AppDefaults\AdskAccessUIHost.exe" /v CommandLineAppend /t REG_SZ /d "--in-process-gpu --disable-gpu" /f
+```
+
 ## Known to be missing or untested
 
-Reports from other Wine builds on a Mac, not from Bodega: views may not stay on screen, and Home and the Project Browser may
-be blank. Steel connections (SQL LocalDB), cloud models and printing are out of the first goal.
+- DXMT leaves a few Metal shared events behind while Revit draws (49 in four minutes, once). macOS has 65,535 for the whole
+  computer; when they run out, programs that use Metal fail until a restart. Not fixed; count them with
+  `ioclasscount IOSurfaceSharedEvent`.
+- The first plan of a session waits about 36 seconds while the steel connections load.
+- The level of a nested list is lost when a text is saved as RTF.
+- An empty Home page can stay under the drawing after Ctrl+D.
+- Wine's `powershell.exe` is a stand-in without an engine, so installers that run PowerShell scripts skip those steps.
+- Cloud models, printing and long sessions are untested.

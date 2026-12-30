@@ -15,7 +15,7 @@ Checked 2026-12-30 with tests/revit/revitcheck.c on upstream Wine 11.0 for
 x86-64 Linux with this series: the lookup returns at once while another thread
 holds the lock, and gives the same addresses with and without it. Without it
 the lookup waited all of the test's 20 seconds. The same as a 32-bit program.
-Not run on macOS, on the CrossOver tree or with Revit yet.
+Run with Revit 2027 on the CrossOver tree, on an M6 with macOS 27.3.
 
 diff --git a/dlls/ntdll/loader.c b/dlls/ntdll/loader.c
 index 0751d63..977c4f8 100644

@@ -42,7 +42,7 @@ another signature's timestamp, an expired certificate without a timestamp and
 an unknown authority are each refused with their own error. Without it every
 one gets ERROR_INVALID_PARAMETER (0x57). The same as a 32-bit program. On an
 Apple M6 with macOS 27.3, on the CrossOver tree, the same day: the same
-results, 64 and 32-bit. Not run with Revit yet.
+results, 64 and 32-bit. Run with Revit 2027.
 
 diff --git a/dlls/wintrust/softpub.c b/dlls/wintrust/softpub.c
 index 609d240..4382b83 100644

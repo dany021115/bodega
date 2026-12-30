@@ -1,7 +1,8 @@
 # What Revit 2027 asks of Wine
 
 `revitcheck.c` checks, one line each, what Autodesk Revit 2027, its installer and its licensing service need from Windows
-and Wine 11.0 lacks; `patches/0032` to `patches/0044` are the fixes. It needs nothing of Autodesk's. Every line should
+and Wine 11.0 lacks; `patches/0032` to `patches/0044` are the fixes. The programs under "One program per fix" check `0045`
+to `0067`. It needs nothing of Autodesk's. Every line should
 pass on Windows too, by Microsoft's documentation; nobody has run it there yet. Passing here doesn't mean that Revit runs: that is tested with Revit itself, see
 [`tool/revit/`](../../../tool/revit/README.md).
 
@@ -30,3 +31,36 @@ wine revitcheck.exe files
 `make_signatures.py` makes an authority of its own, so no key is kept here; the program makes the current user trust it
 only while it runs. Use a bottle made for the test. `app.hive.gz` is a small registry hive written with hivex: 20 keys, a
 name and a value with accents, and one value longer than a hive cell can hold.
+
+## One program per fix
+
+Each prints one line per check, ends with how many failed, and returns that number. They need no files.
+
+| Program | Checks | Patch |
+|---|---|---|
+| `gsslot.c` | the thread id at `gs:[0x48]` | `0045` |
+| `golast.c` | the last error of a program that clears it in the TEB | `0046` |
+| `ncryptecc.c` | elliptic curve keys in ncrypt | `0047` |
+| `pipestate.c` | disconnecting a pipe without a client | `0049` |
+| `sspi.c` | the list of security packages, and Negotiate without a domain | `0050` |
+| `sid.c` | accounts of services | `0051` |
+| `sector.c`, `fsstat.c`, `volname.c` | sector sizes, file system statistics, from a file to its volume | `0052`, `0053`, `0054` |
+| `restr.c`, `grpriv.c` | restricting SIDs, and groups and privileges, of a token | `0055`, `0057` |
+| `ntlmloc.c` | logging in on the same computer, and what must be refused | `0056` |
+| `cxxsize.c` | the size of the C++ exception record | `0058` |
+| `tomlist.c`, `tomsave.c` | list levels; indents in written RTF | `0059`, `0060` |
+| `ecshort.c` | ECDSA with hashes of any size | `0061` |
+| `emftext.cpp` | what RichEdit draws into a metafile, and at a zoom | `0062`, `0063`, `0065` |
+| `certstore.c` | the certificate stores that Windows always has | `0066`, `0067` |
+
+`0048` has no check. `0064` is checked with Wine's own `dlls/d2d1/tests/d2d1.c` on DXMT.
+
+```
+for f in gsslot golast ncryptecc pipestate sspi sid sector fsstat volname restr grpriv ntlmloc cxxsize tomlist tomsave ecshort certstore; do
+  x86_64-w64-mingw32-gcc -O1 -static $f.c -o $f.exe -lncrypt -lbcrypt -lcrypt32 -lsecur32 -lws2_32 -lole32 -loleaut32 -luuid -lgdi32 -lntdll -ladvapi32
+done
+x86_64-w64-mingw32-g++ -O1 -static emftext.cpp -o emftext.exe -lgdi32 -lole32 -luuid
+```
+
+`certstore.c` adds a certificate made for the test to the current user's TrustedPublisher store and takes it out again; its
+private key was not kept.

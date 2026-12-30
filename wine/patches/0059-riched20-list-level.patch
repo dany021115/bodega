@@ -1,0 +1,134 @@
+RichEdit's ITextPara keeps a list level.
+
+SetListLevelIndex() was not implemented. Revit sets it on every paragraph, also
+plain ones, and gave up the whole text when it failed: formatted texts were
+missing from sheets. The level counts from 1 and shows once the paragraph is in
+a list. It is kept in bOutlineLevel, and EM_GETPARAFORMAT doesn't report it.
+Builds on 0040.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/tomlist.c, on an M6 with macOS 27.3 under
+Rosetta: 20 of 36 fail without it, none with it, 64 and 32-bit. Wine's own
+riched20 tests (richole, editor, txtsrv): no failures.
+
+diff --git a/dlls/riched20/para.c b/dlls/riched20/para.c
+index d61394d..53a0e7f 100644
+--- a/dlls/riched20/para.c
++++ b/dlls/riched20/para.c
+@@ -465,7 +465,7 @@ static BOOL para_set_fmt( ME_TextEditor *editor, ME_Paragraph *para, const PARAF
+   else if (pFmt->cbSize < sizeof(PARAFORMAT2))
+     dwMask &= PFM_ALL;
+   else
+-    dwMask &= PFM_ALL2;
++    dwMask &= PFM_ALL2 | PFM_OUTLINELEVEL;
+ 
+   add_undo_set_para_fmt( editor, para );
+ 
+@@ -513,6 +513,7 @@ static BOOL para_set_fmt( ME_TextEditor *editor, ME_Paragraph *para, const PARAF
+   COPY_FIELD(PFM_NUMBERINGSTART, wNumberingStart);
+   COPY_FIELD(PFM_NUMBERINGSTYLE, wNumberingStyle);
+   COPY_FIELD(PFM_NUMBERINGTAB, wNumberingTab);
++  COPY_FIELD(PFM_OUTLINELEVEL, bOutlineLevel);
+   COPY_FIELD(PFM_BORDER, wBorderSpace);
+   COPY_FIELD(PFM_BORDER, wBorderWidth);
+   COPY_FIELD(PFM_BORDER, wBorders);
+@@ -943,6 +944,7 @@ void editor_get_paras_fmt( ME_Paragraph *para, ME_Paragraph *para_end, PARAFORMA
+       CHECK_FIELD(PFM_NUMBERINGSTART, wNumberingStart);
+       CHECK_FIELD(PFM_NUMBERINGSTYLE, wNumberingStyle);
+       CHECK_FIELD(PFM_NUMBERINGTAB, wNumberingTab);
++      CHECK_FIELD(PFM_OUTLINELEVEL, bOutlineLevel);
+       CHECK_FIELD(PFM_BORDER, wBorderSpace);
+       CHECK_FIELD(PFM_BORDER, wBorderWidth);
+       CHECK_FIELD(PFM_BORDER, wBorders);
+@@ -963,6 +965,8 @@ void editor_get_selection_para_fmt( ME_TextEditor *editor, PARAFORMAT2 *fmt )
+ 
+   editor_get_selection_paras( editor, &para, &para_end );
+   editor_get_paras_fmt( para, para_end, fmt );
++  /* only the Text Object Model shows the list level */
++  fmt->dwMask &= ~PFM_OUTLINELEVEL;
+ }
+ 
+ void editor_set_default_para_fmt( ME_TextEditor *editor, PARAFORMAT2 *pFmt )
+@@ -972,7 +976,7 @@ void editor_set_default_para_fmt( ME_TextEditor *editor, PARAFORMAT2 *pFmt )
+ 
+     ZeroMemory(pFmt, sizeof(PARAFORMAT2));
+     pFmt->cbSize = sizeof(PARAFORMAT2);
+-    pFmt->dwMask = PFM_ALL2;
++    pFmt->dwMask = PFM_ALL2 | PFM_OUTLINELEVEL;
+     pFmt->wAlignment = PFA_LEFT;
+     pFmt->sStyle = -1;
+     pFmt->bOutlineLevel = TRUE;
+diff --git a/dlls/riched20/richole.c b/dlls/riched20/richole.c
+index 1cf6d57..32d8d09 100644
+--- a/dlls/riched20/richole.c
++++ b/dlls/riched20/richole.c
+@@ -3806,7 +3806,7 @@ static HRESULT create_textfont(ITextRange *range, const ITextFontImpl *src, ITex
+ static const DWORD text_para_mask = PFM_STARTINDENT | PFM_RIGHTINDENT | PFM_OFFSET | PFM_ALIGNMENT |
+         PFM_TABSTOPS | PFM_NUMBERING | PFM_SPACEBEFORE | PFM_SPACEAFTER | PFM_LINESPACING | PFM_STYLE |
+         PFM_KEEP | PFM_KEEPNEXT | PFM_PAGEBREAKBEFORE | PFM_NOLINENUMBER | PFM_NOWIDOWCONTROL |
+-        PFM_DONOTHYPHEN | PFM_NUMBERINGSTART | PFM_NUMBERINGSTYLE | PFM_NUMBERINGTAB;
++        PFM_DONOTHYPHEN | PFM_NUMBERINGSTART | PFM_NUMBERINGSTYLE | PFM_NUMBERINGTAB | PFM_OUTLINELEVEL;
+ 
+ static LONG pt_to_twips(FLOAT value)
+ {
+@@ -3820,6 +3820,7 @@ static void textpara_default_fmt(PARAFORMAT2 *fmt)
+     fmt->dwMask = text_para_mask;
+     fmt->wAlignment = PFA_LEFT;
+     fmt->sStyle = -1;
++    fmt->bOutlineLevel = 1;
+ }
+ 
+ /* First and last paragraph that a range touches */
+@@ -3901,6 +3902,7 @@ static HRESULT textpara_set_fmt(ITextParaImpl *para, PARAFORMAT2 *fmt)
+     COPY(PFM_NUMBERINGSTART, wNumberingStart);
+     COPY(PFM_NUMBERINGSTYLE, wNumberingStyle);
+     COPY(PFM_NUMBERINGTAB, wNumberingTab);
++    COPY(PFM_OUTLINELEVEL, bOutlineLevel);
+ #undef COPY
+     if (fmt->dwMask & PFM_TABSTOPS)
+     {
+@@ -4180,7 +4182,8 @@ static HRESULT WINAPI TextPara_IsEqual(ITextPara *iface, ITextPara *para, LONG *
+         SAME(PFM_SPACEAFTER, dySpaceAfter) && SAME(PFM_LINESPACING, dyLineSpacing) &&
+         SAME(PFM_LINESPACING, bLineSpacingRule) && SAME(PFM_STYLE, sStyle) &&
+         SAME(PFM_NUMBERINGSTART, wNumberingStart) && SAME(PFM_NUMBERINGSTYLE, wNumberingStyle) &&
+-        SAME(PFM_NUMBERINGTAB, wNumberingTab) && SAME(PFM_TABSTOPS, cTabCount) &&
++        SAME(PFM_NUMBERINGTAB, wNumberingTab) && SAME(PFM_OUTLINELEVEL, bOutlineLevel) &&
++        SAME(PFM_TABSTOPS, cTabCount) &&
+         (!(fmt.dwMask & PFM_TABSTOPS) || !memcmp(fmt.rgxTabs, other.rgxTabs, fmt.cTabCount * sizeof(LONG))))
+         equal = tomTrue;
+ #undef SAME
+@@ -4434,15 +4437,30 @@ static HRESULT WINAPI TextPara_GetListLevelIndex(ITextPara *iface, LONG *value)
+ 
+     hr = textpara_get_long(This, PFM_NUMBERING, value, &fmt);
+     if (hr == S_OK)
+-        *value = fmt.wNumbering ? 1 : 0;
++    {
++        if (!fmt.wNumbering)
++            *value = 0;
++        else
++            *value = fmt.dwMask & PFM_OUTLINELEVEL ? max(fmt.bOutlineLevel, 1) : tomUndefined;
++    }
+     return SUCCEEDED(hr) ? S_OK : hr;
+ }
+ 
+ static HRESULT WINAPI TextPara_SetListLevelIndex(ITextPara *iface, LONG value)
+ {
+     ITextParaImpl *This = impl_from_ITextPara(iface);
+-    FIXME("(%p)->(%ld)\n", This, value);
+-    return E_NOTIMPL;
++    PARAFORMAT2 fmt;
++
++    TRACE("(%p)->(%ld)\n", This, value);
++
++    if (value < 0 || value > UCHAR_MAX)
++        return E_INVALIDARG;
++
++    /* the level counts from 1; it only shows once the paragraph is in a list */
++    memset(&fmt, 0, sizeof(fmt));
++    fmt.dwMask = PFM_OUTLINELEVEL;
++    fmt.bOutlineLevel = value;
++    return textpara_set_fmt(This, &fmt);
+ }
+ 
+ static HRESULT WINAPI TextPara_GetListStart(ITextPara *iface, LONG *value)

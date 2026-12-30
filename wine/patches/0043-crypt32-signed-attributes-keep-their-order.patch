@@ -10,7 +10,7 @@ tests.
 
 Built 2026-12-30 on upstream Wine 11.0 for Linux and on the CrossOver tree on
 an Apple M6 with macOS 27.3; no check of its own beyond those of 0032, which
-pass with it. Not run with Revit yet.
+pass with it. Run with Revit 2027.
 
 diff --git a/dlls/crypt32/crypt32_private.h b/dlls/crypt32/crypt32_private.h
 index f5918ef..a157618 100644

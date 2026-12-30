@@ -1,0 +1,71 @@
+NtQueryVolumeInformationFile() answers FileFsSectorSizeInformation.
+
+SQL Server asks for it before it creates a database file. Logical sectors have
+the size that the file system reports, 512 bytes as a rule; physical ones that
+of a block, at most 4096 bytes, because programs refuse larger ones.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/sector.c, on an M6 with macOS 27.3 under
+Rosetta, 64 and 32-bit, no failures.
+
+diff --git a/dlls/ntdll/unix/file.c b/dlls/ntdll/unix/file.c
+index 3945b32..2f3cac9 100644
+--- a/dlls/ntdll/unix/file.c
++++ b/dlls/ntdll/unix/file.c
+@@ -7592,6 +7592,31 @@ NTSTATUS WINAPI NtQueryVolumeInformationFile( HANDLE handle, IO_STATUS_BLOCK *io
+         }
+         break;
+ 
++    case FileFsSectorSizeInformation:
++        if (length < sizeof(FILE_FS_SECTOR_SIZE_INFORMATION))
++            status = STATUS_BUFFER_TOO_SMALL;
++        else
++        {
++            FILE_FS_SECTOR_SIZE_INFORMATION *info = buffer;
++            FILE_FS_FULL_SIZE_INFORMATION full_info;
++
++            if ((status = get_full_size_info(fd, &full_info)) == STATUS_SUCCESS)
++            {
++                /* 512 byte sectors on a disk that writes whole blocks, at most 4096 bytes: programs refuse larger ones */
++                ULONG physical = min( full_info.SectorsPerAllocationUnit * full_info.BytesPerSector, 4096 );
++
++                info->LogicalBytesPerSector = full_info.BytesPerSector;
++                info->PhysicalBytesPerSectorForAtomicity = physical;
++                info->PhysicalBytesPerSectorForPerformance = physical;
++                info->FileSystemEffectivePhysicalBytesPerSectorForAtomicity = physical;
++                info->Flags = SSINFO_FLAGS_ALIGNED_DEVICE | SSINFO_FLAGS_PARTITION_ALIGNED_ON_DEVICE;
++                info->ByteOffsetForSectorAlignment = 0;
++                info->ByteOffsetForPartitionAlignment = 0;
++                io->Information = sizeof(*info);
++            }
++        }
++        break;
++
+     case FileFsObjectIdInformation:
+         FIXME( "%p: object id info not supported\n", handle );
+         status = STATUS_NOT_IMPLEMENTED;
+diff --git a/include/winioctl.h b/include/winioctl.h
+index 08fb307..3dd96ca 100644
+--- a/include/winioctl.h
++++ b/include/winioctl.h
+@@ -669,6 +669,19 @@ typedef struct _FILE_FS_FULL_SIZE_INFORMATION_EX {
+     ULONG     BytesPerSector;
+ } FILE_FS_FULL_SIZE_INFORMATION_EX, *PFILE_FS_FULL_SIZE_INFORMATION_EX;
+ 
++typedef struct _FILE_FS_SECTOR_SIZE_INFORMATION {
++    ULONG LogicalBytesPerSector;
++    ULONG PhysicalBytesPerSectorForAtomicity;
++    ULONG PhysicalBytesPerSectorForPerformance;
++    ULONG FileSystemEffectivePhysicalBytesPerSectorForAtomicity;
++    ULONG Flags;
++    ULONG ByteOffsetForSectorAlignment;
++    ULONG ByteOffsetForPartitionAlignment;
++} FILE_FS_SECTOR_SIZE_INFORMATION, *PFILE_FS_SECTOR_SIZE_INFORMATION;
++
++#define SSINFO_FLAGS_ALIGNED_DEVICE              0x00000001
++#define SSINFO_FLAGS_PARTITION_ALIGNED_ON_DEVICE 0x00000002
++
+ typedef struct _FILE_PIPE_WAIT_FOR_BUFFER {
+     LARGE_INTEGER   Timeout;
+     ULONG           NameLength;

@@ -12,8 +12,8 @@ the same crash in 12.0-rc3; not sent.
 
 Checked 2026-12-30 with tests/revit/revitcheck.c on upstream Wine 11.0 for
 x86-64 Linux with this series: another process's window is refused. Without it
-the caller touches the pointer. The same as a 32-bit program. Not run on
-macOS, on the CrossOver tree or with Revit yet.
+the caller touches the pointer. The same as a 32-bit program.
+Run with Revit 2027 on the CrossOver tree, on an M6 with macOS 27.3.
 
 diff --git a/dlls/ole32/ole2.c b/dlls/ole32/ole2.c
 index b37b5b0..14bbf03 100644
