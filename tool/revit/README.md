@@ -1,7 +1,8 @@
 # Autodesk Revit 2027 in Bodega
 
-**It runs, on one Mac.** On 2026-12-30 Revit 2027.4 (trial) ran on an M6 with macOS 27.3, on an engine built with patches
-`0001` to `0067` except `0041`: Autodesk's sample project with its cover sheet, a floor plan and a 3D view, a new project with
+**It runs, on one Mac.** On 2026-12-30 Revit 2027.4 (trial) ran on an M6 with macOS 27.3, on Bodega's published engine
+of 2026-12-18 with the libraries that `0032` to `0067` change (except `0041`) built here and swapped in one by one. No
+complete engine has been built from the whole series yet. What ran: Autodesk's sample project with its cover sheet, a floor plan and a 3D view, a new project with
 walls, saving it as a new file and opening it again in a new session. Nobody has repeated it on another Mac, and nobody has
 worked in it for hours.
 

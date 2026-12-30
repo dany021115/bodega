@@ -1,8 +1,10 @@
 DisconnectNamedPipe() succeeds on a pipe that nobody has connected to.
 
-The server answered STATUS_PIPE_LISTENING. Windows disconnects the pipe, and a
-pending listen ends as disconnected. SqlUserInstance.dll does this when it
-starts a LocalDB instance, and gave up.
+The server answered STATUS_PIPE_LISTENING. SqlUserInstance.dll does
+this when it starts a LocalDB instance, expects it to succeed, and gave up. The
+pipe is now disconnected, and a pending listen ends as disconnected. That is
+what this program needs; it wasn't compared with Windows, and Wine's own tests
+don't cover it.
 
 Upstream: not sent; Wine 11.0 has the same code.
 

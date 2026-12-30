@@ -35,6 +35,7 @@ name and a value with accents, and one value longer than a hive cell can hold.
 ## One program per fix
 
 Each prints one line per check, ends with how many failed, and returns that number. They need no files.
+They ran on Wine only: nobody has run them on Windows yet.
 
 | Program | Checks | Patch |
 |---|---|---|
@@ -42,7 +43,7 @@ Each prints one line per check, ends with how many failed, and returns that numb
 | `golast.c` | the last error of a program that clears it in the TEB | `0046` |
 | `ncryptecc.c` | elliptic curve keys in ncrypt | `0047` |
 | `pipestate.c` | disconnecting a pipe without a client | `0049` |
-| `sspi.c` | the list of security packages, and Negotiate without a domain | `0050` |
+| `sspi.c` | the list of security packages, Negotiate without a domain, and an empty list of tickets | `0050` |
 | `sid.c` | accounts of services | `0051` |
 | `sector.c`, `fsstat.c`, `volname.c` | sector sizes, file system statistics, from a file to its volume | `0052`, `0053`, `0054` |
 | `restr.c`, `grpriv.c` | restricting SIDs, and groups and privileges, of a token | `0055`, `0057` |

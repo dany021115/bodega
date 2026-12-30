@@ -3,15 +3,17 @@ The Kerberos package is listed on a computer without its Unix libraries.
 Windows lists it on every computer, with or without a domain, and SQL Server
 doesn't start without it. Without the Unix libraries the package now loads, and
 asking it for credentials gives SEC_E_NO_CREDENTIALS, so that Negotiate goes on
-to NTLM.
+to NTLM. A program that asks for its tickets gets an empty list; an error there
+came without an answer, and Wine's own test of secur32 crashed on it.
 
 Upstream: not sent; Wine 11.0 has the same code.
 
 Checked 2026-12-30 with tests/revit/sspi.c, on an M6 with macOS 27.3 under
-Rosetta, 64 and 32-bit, no failures.
+Rosetta, 64 and 32-bit, no failures. Wine's own secur32 test: 136, no failures
+(2 without the patch).
 
 diff --git a/dlls/kerberos/krb5_ap.c b/dlls/kerberos/krb5_ap.c
-index 27c91b2..c1e0994 100644
+index 27c91b2..48ee248 100644
 --- a/dlls/kerberos/krb5_ap.c
 +++ b/dlls/kerberos/krb5_ap.c
 @@ -133,7 +133,10 @@ static NTSTATUS NTAPI kerberos_LsaApInitializePackage(ULONG package_id, PLSA_DIS
@@ -25,7 +27,57 @@ index 27c91b2..c1e0994 100644
      }
  
      kerberos_package_id = package_id;
-@@ -702,12 +705,9 @@ static NTSTATUS NTAPI kerberos_SpInitialize(ULONG_PTR package_id, SECPKG_PARAMET
+@@ -272,6 +275,19 @@ fail:
+     return status;
+ }
+ 
++static NTSTATUS query_ticket_cache( KERB_PROTOCOL_MESSAGE_TYPE msg, KERB_QUERY_TKT_CACHE_EX_RESPONSE *resp, ULONG *size )
++{
++    struct query_ticket_cache_params params = { resp, size };
++
++    if (__wine_unixlib_handle) return KRB5_CALL( query_ticket_cache, &params );
++
++    /* without the Unix libraries there are no tickets, and Windows answers with an empty list */
++    resp->MessageType = msg;
++    resp->CountOfTickets = 0;
++    *size = offsetof( KERB_QUERY_TKT_CACHE_EX_RESPONSE, Tickets );
++    return STATUS_SUCCESS;
++}
++
+ static NTSTATUS NTAPI kerberos_LsaApCallPackageUntrusted(PLSA_CLIENT_REQUEST req, void *in_buf,
+     void *client_buf_base, ULONG in_buf_len, void **out_buf, ULONG *out_buf_len, NTSTATUS *ret_status)
+ {
+@@ -296,13 +312,12 @@ static NTSTATUS NTAPI kerberos_LsaApCallPackageUntrusted(PLSA_CLIENT_REQUEST req
+         for (;;)
+         {
+             KERB_QUERY_TKT_CACHE_EX_RESPONSE *resp = malloc( *out_buf_len );
+-            struct query_ticket_cache_params params = { resp, out_buf_len };
+             if (!resp)
+             {
+                 status = STATUS_NO_MEMORY;
+                 break;
+             }
+-            status = KRB5_CALL( query_ticket_cache, &params );
++            status = query_ticket_cache( msg, resp, out_buf_len );
+             if (status == STATUS_SUCCESS) status = copy_to_client( req, resp, out_buf, *out_buf_len );
+             free( resp );
+             if (status != STATUS_BUFFER_TOO_SMALL) break;
+@@ -322,13 +337,12 @@ static NTSTATUS NTAPI kerberos_LsaApCallPackageUntrusted(PLSA_CLIENT_REQUEST req
+         for (;;)
+         {
+             KERB_QUERY_TKT_CACHE_EX_RESPONSE *resp = malloc( *out_buf_len );
+-            struct query_ticket_cache_params params = { resp, out_buf_len };
+             if (!resp)
+             {
+                 status = STATUS_NO_MEMORY;
+                 break;
+             }
+-            status = KRB5_CALL( query_ticket_cache, &params );
++            status = query_ticket_cache( msg, resp, out_buf_len );
+             if (status == STATUS_SUCCESS) status = copy_to_client_ex( req, resp, out_buf, *out_buf_len );
+             free( resp );
+             if (status != STATUS_BUFFER_TOO_SMALL) break;
+@@ -702,12 +716,9 @@ static NTSTATUS NTAPI kerberos_SpInitialize(ULONG_PTR package_id, SECPKG_PARAMET
  {
      TRACE("%Iu, %p, %p\n", package_id, params, lsa_function_table);
  
