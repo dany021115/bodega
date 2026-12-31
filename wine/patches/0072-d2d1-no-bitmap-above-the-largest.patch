@@ -12,6 +12,9 @@ Upstream: not sent; Wine 11.0 has the same code.
 Checked 2026-12-31 with tests/revit/d2dmax.cpp on DXMT, on an M6 with macOS
 27.3 under Rosetta: before, the program ended at the fifth of 8 checks; after,
 8 of 8 pass.
+Revit 2027.4 had ended this way when zooming with a text open for
+editing; after, it stays open. Wine's own d2d1 tests: the same results before
+and after in the 77 that finish on DXMT with both.
 
 diff --git a/dlls/d2d1/bitmap.c b/dlls/d2d1/bitmap.c
 --- a/dlls/d2d1/bitmap.c

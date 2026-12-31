@@ -1,10 +1,17 @@
 # Autodesk Revit 2027 in Bodega
 
-**It runs, on one Mac.** On 2026-12-30 Revit 2027.4 (trial) ran on an M6 with macOS 27.3, on Bodega's published engine
-of 2026-12-18 with the libraries that `0032` to `0072` change (except `0041`) built here and swapped in one by one. No
-complete engine has been built from the whole series yet. What ran: Autodesk's sample project with its cover sheet, a floor plan and a 3D view, a new project with
-walls, saving it as a new file and opening it again in a new session, and a small house with seven sheets, exported to PDF. Nobody has repeated it on another Mac, and nobody has
-worked in it for hours.
+**It runs, on one Mac.** On 2026-12-30 and 31 Revit 2027.4 (trial) ran on an M6 with macOS 27.3, first on Bodega's
+published engine of 2026-12-18 with the changed libraries swapped in one by one, then on a complete engine built from the
+whole series. That local build lacks the parts that need other libraries of the Mac: the Unix half of `bcrypt`, `crypt32`,
+`secur32`, `winebus`, `winegstreamer` and `winspool`, and the loader, stayed those of the published engine;
+none of the new patches changes them.
+
+What ran: Autodesk's sample project with its cover sheet, a floor plan and a 3D view, a new project with walls, saving it as
+a new file and opening it again in a new session, and a small house with seven sheets, exported to PDF. On the complete
+engine: the checks of `wine/tests/revit`, opening that house, drawing a wall, editing a text at extreme zooms, saving, opening
+it again, the PDF, and 25 minutes of changing views, adding and deleting walls and saving, 468 rounds without a failure.
+Nobody has repeated it on another Mac, nobody has worked in it for a whole day, and the `build-engine` workflow has not
+built this series yet.
 
 Nothing here touches Autodesk's installer, licence checks or sign-in. The engine patches add Windows behaviour that Wine
 lacks; Autodesk's own programs then decide. Each person needs their own Autodesk account and licence or trial, downloads
@@ -89,6 +96,12 @@ each), exported to PDF and opened again in a new session with its changes. Large
 - DXMT as published leaves Metal shared events behind while Revit draws, one or two for each change of view. macOS has 65,535
   for the whole computer; when they run out, programs that use Metal fail until a restart. [`wine/dxmt`](../../wine/dxmt)
   has a patch, which Bodega doesn't install by itself.
+- While a video plays, macOS itself leaves some of those events behind, for every program that draws with Metal: Revit lost
+  63 in 1.3 minutes of constant drawing, and none without a video. We found no way around it. Restart the Mac now and then;
+  `ioclasscount IOSurfaceSharedEvent` says how many there are.
+- "Licensing Error: Web browser runtime could not be initialized" comes when the trial notice is closed before its page is
+  drawn: 4 of 6 starts, and none of 5 when it was left alone for 12 seconds. Close the message; Revit goes on. Wait for the
+  notice to show its text before you close it.
 - The first plan of a session waits about 36 seconds while the steel connections load.
 - The level of a nested list is lost when a text is saved as RTF.
 - The two half circles of the annotation family `M_Door Tag` are drawn mirrored. Half circles drawn in a project, in any
@@ -96,4 +109,4 @@ each), exported to PDF and opened again in a new session with its changes. Large
 - Wine's `powershell.exe` is a stand-in without an engine, so installers that run PowerShell scripts skip those steps.
 - Autodesk's helper for cloud models, `RevitAccelerator.exe`, ends about two minutes after it starts: it asks Windows for its
   colour theme through `System.Runtime.WindowsRuntime`, which .NET 4.8 doesn't bring into a bottle. Revit goes on without it.
-- Cloud models, printing on paper and long sessions are untested.
+- Cloud models, printing on paper and sessions of many hours are untested.
