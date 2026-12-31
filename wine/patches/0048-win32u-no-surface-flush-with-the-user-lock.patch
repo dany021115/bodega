@@ -1,0 +1,56 @@
+A window drawn for another process isn't flushed while the user lock is held.
+
+apply_window_pos() sets the shape of a window's surface with the user lock
+held, and that flushes it. The flush of a shared surface sends a message to the
+process that owns the window, and no message may be sent with that lock. The
+flush now waits: the bounds stay set and flush_window_surfaces() paints them.
+
+Upstream: not sent. The shared surface is CrossOver's code.
+
+Checked 2026-12-30 on an M6 with macOS 27.3 under Rosetta by running Autodesk's
+programs with it; it has no check of its own.
+
+diff --git a/dlls/win32u/dce.c b/dlls/win32u/dce.c
+index 7bd8dcb..a4b2a8a 100644
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -758,6 +758,10 @@ static BOOL shm_surface_flush( struct window_surface *window_surface, const RECT
+ 
+     TRACE("%p\n", surface);
+ 
++    /* apply_window_pos sets the shape, which flushes, with the user lock held, and no message may be sent then.
++     * The bounds stay set, so flush_window_surfaces paints them later. */
++    if (user_is_locked()) return FALSE;
++
+     params.section = HandleToLong( surface->section );
+     params.hwnd = HandleToLong( surface->header.hwnd );
+     params.info = surface->info;
+diff --git a/dlls/win32u/sysparams.c b/dlls/win32u/sysparams.c
+index 8798fbf..85aa3bb 100644
+--- a/dlls/win32u/sysparams.c
++++ b/dlls/win32u/sysparams.c
+@@ -315,6 +315,12 @@ void user_unlock(void)
+     pthread_mutex_unlock( &user_mutex );
+ }
+ 
++/* whether the current thread holds the user lock */
++BOOL user_is_locked(void)
++{
++    return user_lock_thread == GetCurrentThreadId();
++}
++
+ void user_check_not_lock(void)
+ {
+     if (user_lock_thread == GetCurrentThreadId())
+diff --git a/dlls/win32u/win32u_private.h b/dlls/win32u/win32u_private.h
+index cbbcef0..2d31635 100644
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -193,6 +193,7 @@ extern void reset_monitor_update_serial(void);
+ extern void user_lock(void);
+ extern void user_unlock(void);
+ extern void user_check_not_lock(void);
++extern BOOL user_is_locked(void);
+ 
+ /* d3dkmtc. */
+ 

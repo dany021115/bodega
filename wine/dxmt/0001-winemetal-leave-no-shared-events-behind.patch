@@ -1,0 +1,255 @@
+diff --git a/src/winemetal/unix/meson.build b/src/winemetal/unix/meson.build
+index 3f20c2b..a55a7ad 100644
+--- a/src/winemetal/unix/meson.build
++++ b/src/winemetal/unix/meson.build
+@@ -1,6 +1,7 @@
+ winemetal_unix_src = [
+   'winemetal_unix.c',
+   'cache.c',
++  'shared_port.c',
+ ]
+ 
+ if wine_build_path != ''
+diff --git a/src/winemetal/unix/shared_port.c b/src/winemetal/unix/shared_port.c
+new file mode 100644
+index 0000000..b8590bd
+--- /dev/null
++++ b/src/winemetal/unix/shared_port.c
+@@ -0,0 +1,140 @@
++#include "shared_port.h"
++#include <bootstrap.h>
++#include <dispatch/dispatch.h>
++#include <string.h>
++
++/* Private API to register a mach port with the bootstrap server */
++extern kern_return_t bootstrap_register2(mach_port_t bp, name_t service_name, mach_port_t sp, int flags);
++
++#define SHARED_PORT_REQUEST 0x44584d54 /* DXMT */
++#define SHARED_PORT_REPLY 0x44584d55
++#define SHARED_PORT_TIMEOUT_MS 5000
++
++struct shared_port_reply {
++  mach_msg_header_t header;
++  mach_msg_body_t body;
++  mach_msg_port_descriptor_t port;
++};
++
++union shared_port_message {
++  mach_msg_header_t header;
++  struct shared_port_reply reply;
++  char space[sizeof(struct shared_port_reply) + MAX_TRAILER_SIZE + 64];
++};
++
++/* Answer every request that waits in `server` with a send right for `port`. */
++static void
++shared_port_serve(mach_port_t server, mach_port_t port) {
++  union shared_port_message request;
++
++  while (mach_msg(
++             &request.header, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof(request), server, 0, MACH_PORT_NULL
++         ) == KERN_SUCCESS) {
++    struct shared_port_reply reply = {};
++
++    if (request.header.msgh_id != SHARED_PORT_REQUEST || request.header.msgh_remote_port == MACH_PORT_NULL ||
++        MACH_MSGH_BITS_REMOTE(request.header.msgh_bits) != MACH_MSG_TYPE_MOVE_SEND_ONCE) {
++      mach_msg_destroy(&request.header);
++      continue;
++    }
++    reply.header.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_MOVE_SEND_ONCE, 0) | MACH_MSGH_BITS_COMPLEX;
++    reply.header.msgh_size = sizeof(reply);
++    reply.header.msgh_remote_port = request.header.msgh_remote_port;
++    reply.header.msgh_id = SHARED_PORT_REPLY;
++    reply.body.msgh_descriptor_count = 1;
++    reply.port.name = port;
++    reply.port.disposition = MACH_MSG_TYPE_COPY_SEND;
++    reply.port.type = MACH_MSG_PORT_DESCRIPTOR;
++    if (mach_msg(
++            &reply.header, MACH_SEND_MSG | MACH_SEND_TIMEOUT, sizeof(reply), 0, MACH_PORT_NULL, 0, MACH_PORT_NULL
++        ) != KERN_SUCCESS)
++      mach_port_deallocate(mach_task_self(), request.header.msgh_remote_port);
++  }
++}
++
++kern_return_t
++shared_port_register(const char *name, mach_port_t port) {
++  mach_port_t bp, server;
++  dispatch_source_t source;
++  name_t service = {};
++  kern_return_t ret;
++
++  strlcpy(service, name, sizeof(service));
++  if ((ret = mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &server)))
++    return ret;
++  if ((ret = mach_port_insert_right(mach_task_self(), server, server, MACH_MSG_TYPE_MAKE_SEND)))
++    goto failed;
++  /* our own reference: the caller may drop its own */
++  if ((ret = mach_port_mod_refs(mach_task_self(), port, MACH_PORT_RIGHT_SEND, 1))) {
++    mach_port_deallocate(mach_task_self(), server);
++    goto failed;
++  }
++  source = dispatch_source_create(
++      DISPATCH_SOURCE_TYPE_MACH_RECV, server, 0, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0)
++  );
++  dispatch_source_set_event_handler(source, ^{ shared_port_serve(server, port); });
++  dispatch_source_set_cancel_handler(source, ^{
++    mach_port_mod_refs(mach_task_self(), server, MACH_PORT_RIGHT_RECEIVE, -1);
++    mach_port_deallocate(mach_task_self(), port);
++  });
++  dispatch_resume(source);
++
++  if (!(ret = task_get_bootstrap_port(mach_task_self(), &bp))) {
++    ret = bootstrap_register2(bp, service, server, 0);
++    mach_port_deallocate(mach_task_self(), bp);
++  }
++  mach_port_deallocate(mach_task_self(), server);
++  if (ret) {
++    dispatch_source_cancel(source);
++    dispatch_release(source);
++  }
++  /* else the source lives as long as the process: a shared handle can be opened after its creator released the object */
++  return ret;
++
++failed:
++  mach_port_mod_refs(mach_task_self(), server, MACH_PORT_RIGHT_RECEIVE, -1);
++  return ret;
++}
++
++kern_return_t
++shared_port_look_up(const char *name, mach_port_t *port) {
++  union shared_port_message message = {};
++  mach_port_t bp, server, reply_port;
++  name_t service = {};
++  kern_return_t ret;
++
++  *port = MACH_PORT_NULL;
++  strlcpy(service, name, sizeof(service));
++  if ((ret = task_get_bootstrap_port(mach_task_self(), &bp)))
++    return ret;
++  ret = bootstrap_look_up(bp, service, &server);
++  mach_port_deallocate(mach_task_self(), bp);
++  if (ret)
++    return ret;
++  if ((ret = mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &reply_port))) {
++    mach_port_deallocate(mach_task_self(), server);
++    return ret;
++  }
++
++  message.header.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_MAKE_SEND_ONCE);
++  message.header.msgh_size = sizeof(message.header);
++  message.header.msgh_remote_port = server;
++  message.header.msgh_local_port = reply_port;
++  message.header.msgh_id = SHARED_PORT_REQUEST;
++  ret = mach_msg(
++      &message.header, MACH_SEND_MSG | MACH_SEND_TIMEOUT | MACH_RCV_MSG | MACH_RCV_TIMEOUT, sizeof(message.header),
++      sizeof(message), reply_port, SHARED_PORT_TIMEOUT_MS, MACH_PORT_NULL
++  );
++  if (!ret) {
++    if (message.header.msgh_id == SHARED_PORT_REPLY && (message.header.msgh_bits & MACH_MSGH_BITS_COMPLEX) &&
++        message.reply.body.msgh_descriptor_count == 1 && message.reply.port.type == MACH_MSG_PORT_DESCRIPTOR)
++      *port = message.reply.port.name;
++    else
++      mach_msg_destroy(&message.header);
++    if (*port == MACH_PORT_NULL)
++      ret = KERN_FAILURE;
++  }
++  mach_port_mod_refs(mach_task_self(), reply_port, MACH_PORT_RIGHT_RECEIVE, -1);
++  mach_port_deallocate(mach_task_self(), server);
++  return ret;
++}
+diff --git a/src/winemetal/unix/shared_port.h b/src/winemetal/unix/shared_port.h
+new file mode 100644
+index 0000000..f52231a
+--- /dev/null
++++ b/src/winemetal/unix/shared_port.h
+@@ -0,0 +1,13 @@
++#pragma once
++#include <mach/mach.h>
++
++/*
++ * Publish a Mach port under a name of the bootstrap namespace, so that another process can import a shared Metal object.
++ *
++ * launchd keeps the port of a registered name until that port dies. The port of a shared event or texture belongs to the
++ * kernel and never dies while launchd holds it, so registering it directly keeps the object alive after every process
++ * using it has ended, until the user logs out. What is registered here is a port of our own instead, which dies with the
++ * process, and it hands out the real port on request.
++ */
++__attribute__((visibility("hidden"))) kern_return_t shared_port_register(const char *name, mach_port_t port);
++__attribute__((visibility("hidden"))) kern_return_t shared_port_look_up(const char *name, mach_port_t *port);
+diff --git a/src/winemetal/unix/winemetal_unix.c b/src/winemetal/unix/winemetal_unix.c
+index 350dd5a..5ebde1d 100644
+--- a/src/winemetal/unix/winemetal_unix.c
++++ b/src/winemetal/unix/winemetal_unix.c
+@@ -7,7 +7,7 @@
+ #import <MetalFX/MetalFX.h>
+ #import <QuartzCore/QuartzCore.h>
+ #include "objc/objc-runtime.h"
+-#include <bootstrap.h>
++#include "shared_port.h"
+ #include <mach/mach_port.h>
+ #define WINEMETAL_API
+ #include "../winemetal_thunks.h"
+@@ -1620,6 +1620,18 @@ _MTLDevice_supportsFXTemporalScaler(void *obj) {
+   return STATUS_SUCCESS;
+ }
+ 
++/*
++ * Without display sync macOS leaves an IOSurfaceSharedEvent behind for every new drawable that is presented, even after
++ * the process ends (seen on macOS 27.3). There are 65,535 for the whole computer, and a program that resizes and replaces
++ * its views all day uses them up; then nothing can use Metal until a restart. DXMT_DISPLAY_SYNC=0 gives the frames above
++ * the refresh rate back.
++ */
++static BOOL
++display_sync_is_forced(void) {
++  const char *env = getenv("DXMT_DISPLAY_SYNC");
++  return !env || strcmp(env, "0");
++}
++
+ static NTSTATUS
+ _MetalLayer_setProps(void *obj) {
+   struct unixcall_generic_obj_constptr_noret *params = obj;
+@@ -1630,7 +1642,7 @@ _MetalLayer_setProps(void *obj) {
+     layer.opaque = props->opaque;
+     layer.framebufferOnly = props->framebuffer_only;
+     layer.contentsScale = props->contents_scale;
+-    layer.displaySyncEnabled = props->display_sync_enabled;
++    layer.displaySyncEnabled = props->display_sync_enabled || display_sync_is_forced();
+     layer.drawableSize = CGSizeMake(props->drawable_width, props->drawable_height);
+     layer.pixelFormat = to_metal_pixel_format(props->pixel_format);
+   });
+@@ -2739,34 +2751,16 @@ _MTLDevice_newSharedTexture(void *obj) {
+   return STATUS_SUCCESS;
+ }
+ 
+-/* Private API to register a mach port with the bootstrap server */
+-extern kern_return_t bootstrap_register2(mach_port_t bp, name_t service_name, mach_port_t sp, int flags);
+-
+ static NTSTATUS
+ _WMTBootstrapRegister(void *obj) {
+   struct unixcall_bootstrap *params = obj;
+-  mach_port_t rp = params->mach_port;
+-  mach_port_t bp;
+-
+-  if (task_get_bootstrap_port(mach_task_self(), &bp) != KERN_SUCCESS)
+-    return STATUS_UNSUCCESSFUL;
+-  NTSTATUS ret = bootstrap_register2(bp, params->name, rp, 0) != KERN_SUCCESS ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS;
+-  mach_port_deallocate(mach_task_self(), bp);
+-  return ret;
++  return shared_port_register(params->name, params->mach_port) != KERN_SUCCESS ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS;
+ }
+ 
+ static NTSTATUS
+ _WMTBootstrapLookUp(void *obj) {
+   struct unixcall_bootstrap *params = obj;
+-  mach_port_t rp = 0;
+-  mach_port_t bp;
+-
+-  if (task_get_bootstrap_port(mach_task_self(), &bp) != KERN_SUCCESS)
+-    return STATUS_UNSUCCESSFUL;
+-  NTSTATUS ret = bootstrap_look_up(bp, params->name, &rp) != KERN_SUCCESS ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS;
+-  mach_port_deallocate(mach_task_self(), bp);
+-  params->mach_port = rp;
+-  return ret;
++  return shared_port_look_up(params->name, &params->mach_port) != KERN_SUCCESS ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS;
+ }
+ 
+ @protocol MTLDeviceSPI <MTLDevice>

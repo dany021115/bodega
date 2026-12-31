@@ -1,0 +1,139 @@
+Names and SIDs of installed services (NT SERVICE\name) are looked up.
+
+Every service has an account on Windows whose SID is made from its name.
+LookupAccountName() and LookupAccountSid() now answer for the services in the
+registry. SQL Server asks for one of its own.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/sid.c, on an M6 with macOS 27.3 under
+Rosetta, 64 and 32-bit, no failures.
+
+diff --git a/dlls/advapi32/security.c b/dlls/advapi32/security.c
+index 041fc8a..271e49c 100644
+--- a/dlls/advapi32/security.c
++++ b/dlls/advapi32/security.c
+@@ -45,6 +45,8 @@
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(advapi);
+ 
++#define MAX_SERVICE_NAME 256
++
+ static DWORD trustee_to_sid(DWORD nDestinationSidLength, PSID pDestinationSid, PTRUSTEEW pTrustee);
+ 
+ typedef struct _MAX_SID
+@@ -804,6 +806,38 @@ LookupAccountSidLocalA(
+     return LookupAccountSidA(NULL, sid, account, accountSize, domain, domainSize, name_use);
+ }
+ 
++/* Every installed service has an account NT SERVICE\\name, whose SID is made from the name.
++ * Finds the service by its SID, or by its name when the SID is NULL; name gets the spelling of the registry. */
++static BOOL find_service_account( const SID *sid, const UNICODE_STRING *find, WCHAR name[MAX_SERVICE_NAME + 1], SID *found )
++{
++    static const SID_IDENTIFIER_AUTHORITY nt_authority = { SECURITY_NT_AUTHORITY };
++    DWORD i, len, size;
++    UNICODE_STRING str;
++    BOOL ret = FALSE;
++    HKEY key;
++
++    if (sid && (sid->SubAuthorityCount != SECURITY_SERVICE_ID_RID_COUNT ||
++                sid->SubAuthority[0] != SECURITY_SERVICE_ID_BASE_RID ||
++                memcmp( &sid->IdentifierAuthority, &nt_authority, sizeof(nt_authority) ))) return FALSE;
++
++    if (RegOpenKeyExW( HKEY_LOCAL_MACHINE, L"System\\CurrentControlSet\\Services", 0, KEY_READ, &key )) return FALSE;
++    for (i = 0; !ret; i++)
++    {
++        LSTATUS err;
++
++        len = MAX_SERVICE_NAME + 1;
++        if ((err = RegEnumKeyExW( key, i, name, &len, NULL, NULL, NULL, NULL )) == ERROR_MORE_DATA) continue;
++        if (err) break;
++        RtlInitUnicodeString( &str, name );
++        if (!sid && !RtlEqualUnicodeString( &str, find, TRUE )) continue;
++        size = SECURITY_MAX_SID_SIZE;
++        if (RtlCreateServiceSid( &str, found, &size )) continue;
++        ret = !sid || EqualSid( (SID *)sid, found );
++    }
++    RegCloseKey( key );
++    return ret;
++}
++
+ /******************************************************************************
+  * LookupAccountSidW [ADVAPI32.@]
+  *
+@@ -833,6 +867,8 @@ LookupAccountSidW(
+     SID_NAME_USE use = 0;
+     LPWSTR computer_name = NULL;
+     LPWSTR account_name = NULL;
++    WCHAR service[MAX_SERVICE_NAME + 1];
++    MAX_SID service_sid;
+ 
+     TRACE("(%s,sid=%s,%p,%p(%lu),%p,%p(%lu),%p)\n",
+ 	  debugstr_w(system),debugstr_sid(sid),
+@@ -939,6 +975,13 @@ LookupAccountSidW(
+         }
+     }
+ 
++    if (!dm && find_service_account( sid, NULL, service, (SID *)&service_sid ))
++    {
++        ac = service;
++        dm = L"NT SERVICE";
++        use = SidTypeWellKnownGroup;
++    }
++
+     if (dm) {
+         DWORD ac_len = lstrlenW(ac);
+         DWORD dm_len = lstrlenW(dm);
+@@ -1372,6 +1415,40 @@ BOOL lookup_local_user_name( const LSA_UNICODE_STRING *account_and_domain,
+     return ret;
+ }
+ 
++/* NT SERVICE\\name, for an installed service */
++static BOOL lookup_service_name( const LSA_UNICODE_STRING *account_and_domain, PSID sid, DWORD *sid_size,
++                                 WCHAR *domain_name, DWORD *domain_len, SID_NAME_USE *use, BOOL *handled )
++{
++    static const WCHAR service_domain[] = L"NT SERVICE";
++    LSA_UNICODE_STRING account, domain;
++    UNICODE_STRING expected;
++    WCHAR name[MAX_SERVICE_NAME + 1];
++    MAX_SID found;
++    DWORD size;
++
++    *handled = FALSE;
++    split_domain_account( account_and_domain, &account, &domain );
++    RtlInitUnicodeString( &expected, service_domain );
++    if (!domain.Buffer || !RtlEqualUnicodeString( &domain, &expected, TRUE )) return FALSE;
++    if (!find_service_account( NULL, &account, name, (SID *)&found )) return FALSE;
++
++    *handled = TRUE;
++    size = GetLengthSid( &found );
++    if (*sid_size < size || *domain_len < ARRAY_SIZE(service_domain))
++    {
++        *sid_size = size;
++        *domain_len = ARRAY_SIZE(service_domain);
++        SetLastError( ERROR_INSUFFICIENT_BUFFER );
++        return FALSE;
++    }
++    if (sid) CopySid( *sid_size, sid, &found );
++    *sid_size = size;
++    if (domain_name) wcscpy( domain_name, service_domain );
++    *domain_len = ARRAY_SIZE(service_domain) - 1;
++    *use = SidTypeWellKnownGroup;
++    return TRUE;
++}
++
+ /******************************************************************************
+  * LookupAccountNameW [ADVAPI32.@]
+  */
+@@ -1411,6 +1488,11 @@ BOOL WINAPI LookupAccountNameW( LPCWSTR lpSystemName, LPCWSTR lpAccountName, PSI
+     if (handled)
+         return ret;
+ 
++    if (lookup_service_name( &account, Sid, cbSid, ReferencedDomainName, cchReferencedDomainName, peUse, &handled ))
++        return TRUE;
++    if (handled)
++        return FALSE;
++
+     SetLastError( ERROR_NONE_MAPPED );
+     return FALSE;
+ }

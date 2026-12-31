@@ -1,0 +1,167 @@
+NtQueryInformationToken() answers TokenGroupsAndPrivileges.
+
+SQL Server asks for it at each Windows login and refused the user without it
+("login is from an untrusted domain"). The user comes first, then the groups,
+as on Windows. wow64 converts it for 32-bit programs.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/grpriv.c, on an M6 with macOS 27.3 under
+Rosetta, 64 and 32-bit, no failures.
+
+diff --git a/dlls/ntdll/unix/security.c b/dlls/ntdll/unix/security.c
+index 9408d92..aac1f69 100644
+--- a/dlls/ntdll/unix/security.c
++++ b/dlls/ntdll/unix/security.c
+@@ -318,6 +318,86 @@ static const char *debugstr_TokenInformationClass( TOKEN_INFORMATION_CLASS class
+     return wine_dbg_sprintf( "%u", class );
+ }
+ 
++/* query a token information class of variable size, to be freed by the caller */
++static NTSTATUS query_token_alloc( HANDLE token, TOKEN_INFORMATION_CLASS class, void **info )
++{
++    ULONG size = 256;
++    NTSTATUS status;
++
++    for (;;)
++    {
++        if (!(*info = malloc( size ))) return STATUS_NO_MEMORY;
++        if (!(status = NtQueryInformationToken( token, class, *info, size, &size ))) return STATUS_SUCCESS;
++        free( *info );
++        *info = NULL;
++        if (status != STATUS_BUFFER_TOO_SMALL) return status;
++    }
++}
++
++static ULONG get_sid_size( const SID *sid )
++{
++    return offsetof( SID, SubAuthority[sid->SubAuthorityCount] );
++}
++
++/* TokenGroupsAndPrivileges: the user is the first of the sids */
++static NTSTATUS get_groups_and_privileges( HANDLE token, TOKEN_GROUPS_AND_PRIVILEGES *info, ULONG length, ULONG *retlen )
++{
++    TOKEN_STATISTICS statistics;
++    TOKEN_PRIVILEGES *privs = NULL;
++    TOKEN_GROUPS *groups = NULL;
++    TOKEN_USER *user = NULL;
++    ULONG i, sids_len, privs_len, size;
++    NTSTATUS status;
++    char *sid;
++
++    if ((status = NtQueryInformationToken( token, TokenStatistics, &statistics, sizeof(statistics), NULL ))) return status;
++    if ((status = query_token_alloc( token, TokenUser, (void **)&user ))) goto done;
++    if ((status = query_token_alloc( token, TokenGroups, (void **)&groups ))) goto done;
++    if ((status = query_token_alloc( token, TokenPrivileges, (void **)&privs ))) goto done;
++
++    sids_len = (groups->GroupCount + 1) * sizeof(SID_AND_ATTRIBUTES) + get_sid_size( user->User.Sid );
++    for (i = 0; i < groups->GroupCount; i++) sids_len += get_sid_size( groups->Groups[i].Sid );
++    privs_len = privs->PrivilegeCount * sizeof(LUID_AND_ATTRIBUTES);
++    size = sizeof(*info) + sids_len + privs_len;
++
++    if (retlen) *retlen = size;
++    if (length < size)
++    {
++        status = STATUS_BUFFER_TOO_SMALL;
++        goto done;
++    }
++
++    info->SidCount            = groups->GroupCount + 1;
++    info->SidLength           = sids_len;
++    info->Sids                = (SID_AND_ATTRIBUTES *)(info + 1);
++    info->RestrictedSidCount  = 0;  /* see TokenRestrictedSids */
++    info->RestrictedSidLength = 0;
++    info->RestrictedSids      = NULL;
++    info->PrivilegeCount      = privs->PrivilegeCount;
++    info->PrivilegeLength     = privs_len;
++    info->Privileges          = (LUID_AND_ATTRIBUTES *)((char *)info->Sids + sids_len);
++    info->AuthenticationId    = statistics.AuthenticationId;
++
++    sid = (char *)(info->Sids + info->SidCount);
++    for (i = 0; i < info->SidCount; i++)
++    {
++        const SID_AND_ATTRIBUTES *src = i ? &groups->Groups[i - 1] : &user->User;
++
++        info->Sids[i].Sid        = sid;
++        info->Sids[i].Attributes = src->Attributes;
++        memcpy( sid, src->Sid, get_sid_size( src->Sid ));
++        sid += get_sid_size( src->Sid );
++    }
++    memcpy( info->Privileges, privs->Privileges, privs_len );
++
++done:
++    free( user );
++    free( groups );
++    free( privs );
++    return status;
++}
++
++
+ /***********************************************************************
+  *             NtQueryInformationToken  (NTDLL.@)
+  */
+@@ -463,6 +543,9 @@ NTSTATUS WINAPI NtQueryInformationToken( HANDLE token, TOKEN_INFORMATION_CLASS c
+         }
+         break;
+ 
++    case TokenGroupsAndPrivileges:
++        return get_groups_and_privileges( token, info, length, retlen );
++
+     case TokenPrimaryGroup:
+         SERVER_START_REQ( get_token_sid )
+         {
+diff --git a/dlls/wow64/security.c b/dlls/wow64/security.c
+index 86af94b..18eac7f 100644
+--- a/dlls/wow64/security.c
++++ b/dlls/wow64/security.c
+@@ -521,6 +521,50 @@ NTSTATUS WINAPI wow64_NtQueryInformationToken( UINT *args )
+         return status;
+     }
+ 
++    case TokenGroupsAndPrivileges:  /* TOKEN_GROUPS_AND_PRIVILEGES */
++    {
++        TOKEN_GROUPS_AND_PRIVILEGES32 *info32 = info;
++        TOKEN_GROUPS_AND_PRIVILEGES *info64;
++        SID_AND_ATTRIBUTES32 *sids32;
++        ULONG i;
++
++        status = NtQueryInformationToken( handle, class, NULL, 0, &ret_size );
++        if (status != STATUS_BUFFER_TOO_SMALL) return status;
++        info64 = Wow64AllocateTemp( ret_size );
++        status = NtQueryInformationToken( handle, class, info64, ret_size, &ret_size );
++        if (status) return status;
++        sid_len = info64->SidLength - info64->SidCount * sizeof(*info64->Sids);
++        ret_size = sizeof(*info32) + info64->SidCount * sizeof(*sids32) + sid_len + info64->PrivilegeLength;
++        if (len >= ret_size)
++        {
++            SID *sid = (SID *)(info64->Sids + info64->SidCount);
++            SID *sid32;
++
++            sids32 = (SID_AND_ATTRIBUTES32 *)(info32 + 1);
++            sid32 = (SID *)(sids32 + info64->SidCount);
++            info32->SidCount            = info64->SidCount;
++            info32->SidLength           = info64->SidCount * sizeof(*sids32) + sid_len;
++            info32->Sids                = PtrToUlong( sids32 );
++            info32->RestrictedSidCount  = 0;
++            info32->RestrictedSidLength = 0;
++            info32->RestrictedSids      = 0;
++            info32->PrivilegeCount      = info64->PrivilegeCount;
++            info32->PrivilegeLength     = info64->PrivilegeLength;
++            info32->Privileges          = PtrToUlong( (char *)sid32 + sid_len );
++            info32->AuthenticationId    = info64->AuthenticationId;
++            for (i = 0; i < info64->SidCount; i++)
++            {
++                sids32[i].Sid        = PtrToUlong( sid32 ) + ((char *)info64->Sids[i].Sid - (char *)sid);
++                sids32[i].Attributes = info64->Sids[i].Attributes;
++            }
++            memcpy( sid32, sid, sid_len );
++            memcpy( (char *)sid32 + sid_len, info64->Privileges, info64->PrivilegeLength );
++        }
++        else status = STATUS_BUFFER_TOO_SMALL;
++        if (retlen) *retlen = ret_size;
++        return status;
++    }
++
+     case TokenDefaultDacl:  /* TOKEN_DEFAULT_DACL + ACL */
+     {
+         ULONG size = len + sizeof(TOKEN_DEFAULT_DACL) - sizeof(TOKEN_DEFAULT_DACL32);

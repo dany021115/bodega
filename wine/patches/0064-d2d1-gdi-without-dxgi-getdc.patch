@@ -1,0 +1,296 @@
+Direct2D and GDI draw together where IDXGISurface1::GetDC() is missing.
+
+DXMT has no GetDC(). The DC render target then drew nothing, and
+ID2D1GdiInteropRenderTarget::GetDC() failed. When the call fails, d2d1 now gives
+a memory device context with a copy of the surface, and copies the pixels back
+when it is released.
+
+Upstream: not sent. Wine's own Direct3D has GetDC() and never comes here.
+
+Checked 2026-12-30 with Wine's own d2d1 tests on DXMT, on an M6 with macOS 27.3
+under Rosetta. Failures before and after: test_dc_target 12 and 0,
+dc_target_gdi_interop 6 and 0, wic_gdi_interop 12 and 0,
+dxgi_surface_target_gdi_interop 8 and 0. The other 87 tests give the same as
+before; 6 of them still fail on DXMT.
+
+diff --git a/dlls/d2d1/d2d1_private.h b/dlls/d2d1/d2d1_private.h
+index 51bf830..3f83bf5 100644
+--- a/dlls/d2d1/d2d1_private.h
++++ b/dlls/d2d1/d2d1_private.h
+@@ -196,6 +196,7 @@ struct d2d_device_context
+             struct d2d_command_list *command_list;
+         };
+         HDC hdc;
++        BOOL is_memory_dc;
+     } target;
+     struct d2d_shape_resources shape_resources[D2D_SHAPE_TYPE_COUNT];
+     ID3D11Buffer *vs_cb;
+@@ -267,6 +268,9 @@ struct d2d_dc_render_target
+     D2D1_RENDER_TARGET_PROPERTIES desc;
+ };
+ 
++HRESULT d2d_surface_get_dc(IDXGISurface1 *surface, BOOL discard, HDC *dc, BOOL *is_memory_dc);
++HRESULT d2d_surface_release_dc(IDXGISurface1 *surface, HDC dc, BOOL is_memory_dc, RECT *update);
++void d2d_memory_dc_destroy(HDC dc);
+ HRESULT d2d_dc_render_target_init(struct d2d_dc_render_target *render_target, ID2D1Factory1 *factory,
+         ID3D10Device1 *d3d_device, const D2D1_RENDER_TARGET_PROPERTIES *desc);
+ 
+diff --git a/dlls/d2d1/dc_render_target.c b/dlls/d2d1/dc_render_target.c
+index b09b77f..07b3206 100644
+--- a/dlls/d2d1/dc_render_target.c
++++ b/dlls/d2d1/dc_render_target.c
+@@ -26,18 +26,170 @@ static inline struct d2d_dc_render_target *impl_from_IUnknown(IUnknown *iface)
+     return CONTAINING_RECORD(iface, struct d2d_dc_render_target, ID2D1DCRenderTarget_iface);
+ }
+ 
++/* Some Direct3D implementations (DXMT) have no IDXGISurface1::GetDC(). For those the caller gets a memory
++ * device context with a DIB section of the same size, and the pixels are copied when it is released. */
++static HRESULT d2d_surface_create_memory_dc(IDXGISurface1 *surface, BOOL discard, HDC *dc)
++{
++    ID3D11Texture2D *texture = NULL, *staging = NULL;
++    ID3D11DeviceContext *context = NULL;
++    D3D11_MAPPED_SUBRESOURCE map;
++    ID3D11Device *device = NULL;
++    D3D11_TEXTURE2D_DESC desc;
++    HBITMAP bitmap = NULL;
++    BITMAPINFO info = {0};
++    unsigned int y;
++    HDC hdc = NULL;
++    BYTE *bits;
++    HRESULT hr;
++
++    if (FAILED(hr = IDXGISurface1_QueryInterface(surface, &IID_ID3D11Texture2D, (void **)&texture)))
++        return hr;
++    ID3D11Texture2D_GetDesc(texture, &desc);
++    ID3D11Texture2D_GetDevice(texture, &device);
++    ID3D11Device_GetImmediateContext(device, &context);
++
++    if (desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM && desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM_SRGB
++            && desc.Format != DXGI_FORMAT_B8G8R8A8_TYPELESS)
++    {
++        FIXME("Unhandled format %#x.\n", desc.Format);
++        hr = DXGI_ERROR_INVALID_CALL;
++        goto done;
++    }
++
++    info.bmiHeader.biSize = sizeof(info.bmiHeader);
++    info.bmiHeader.biWidth = desc.Width;
++    info.bmiHeader.biHeight = -(LONG)desc.Height;
++    info.bmiHeader.biPlanes = 1;
++    info.bmiHeader.biBitCount = 32;
++    info.bmiHeader.biCompression = BI_RGB;
++
++    if (!(hdc = CreateCompatibleDC(NULL))
++            || !(bitmap = CreateDIBSection(hdc, &info, DIB_RGB_COLORS, (void **)&bits, NULL, 0)))
++    {
++        hr = E_OUTOFMEMORY;
++        goto done;
++    }
++
++    if (!discard)
++    {
++        desc.Usage = D3D11_USAGE_STAGING;
++        desc.BindFlags = 0;
++        desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
++        desc.MiscFlags = 0;
++        if (FAILED(hr = ID3D11Device_CreateTexture2D(device, &desc, NULL, &staging)))
++            goto done;
++
++        ID3D11DeviceContext_CopyResource(context, (ID3D11Resource *)staging, (ID3D11Resource *)texture);
++        if (FAILED(hr = ID3D11DeviceContext_Map(context, (ID3D11Resource *)staging, 0, D3D11_MAP_READ, 0, &map)))
++            goto done;
++        for (y = 0; y < desc.Height; ++y)
++            memcpy(bits + y * desc.Width * 4, (const BYTE *)map.pData + y * map.RowPitch, desc.Width * 4);
++        ID3D11DeviceContext_Unmap(context, (ID3D11Resource *)staging, 0);
++    }
++
++    SelectObject(hdc, bitmap);
++    *dc = hdc;
++
++done:
++    if (FAILED(hr))
++    {
++        WARN("Failed to create a memory device context, hr %#lx.\n", hr);
++        if (hdc)
++            DeleteDC(hdc);
++        if (bitmap)
++            DeleteObject(bitmap);
++    }
++    if (staging)
++        ID3D11Texture2D_Release(staging);
++    ID3D11DeviceContext_Release(context);
++    ID3D11Device_Release(device);
++    ID3D11Texture2D_Release(texture);
++    return hr;
++}
++
++void d2d_memory_dc_destroy(HDC dc)
++{
++    HBITMAP bitmap = GetCurrentObject(dc, OBJ_BITMAP);
++
++    DeleteDC(dc);
++    DeleteObject(bitmap);
++}
++
++HRESULT d2d_surface_get_dc(IDXGISurface1 *surface, BOOL discard, HDC *dc, BOOL *is_memory_dc)
++{
++    HRESULT hr;
++
++    *is_memory_dc = FALSE;
++    if (SUCCEEDED(hr = IDXGISurface1_GetDC(surface, discard, dc)))
++        return hr;
++
++    TRACE("GetDC() failed, hr %#lx, using a memory device context.\n", hr);
++
++    if (SUCCEEDED(hr = d2d_surface_create_memory_dc(surface, discard, dc)))
++        *is_memory_dc = TRUE;
++    else
++        *dc = NULL;
++    return hr;
++}
++
++HRESULT d2d_surface_release_dc(IDXGISurface1 *surface, HDC dc, BOOL is_memory_dc, RECT *update)
++{
++    ID3D11DeviceContext *context;
++    ID3D11Texture2D *texture;
++    ID3D11Device *device;
++    DIBSECTION dib;
++    RECT rect;
++    HRESULT hr;
++
++    if (!is_memory_dc)
++        return IDXGISurface1_ReleaseDC(surface, update);
++
++    if (!GetObjectW(GetCurrentObject(dc, OBJ_BITMAP), sizeof(dib), &dib))
++    {
++        d2d_memory_dc_destroy(dc);
++        return E_FAIL;
++    }
++    GdiFlush();
++
++    SetRect(&rect, 0, 0, dib.dsBm.bmWidth, dib.dsBm.bmHeight);
++    if (update)
++        IntersectRect(&rect, &rect, update);
++
++    hr = IDXGISurface1_QueryInterface(surface, &IID_ID3D11Texture2D, (void **)&texture);
++    if (SUCCEEDED(hr))
++    {
++        if (!IsRectEmpty(&rect))
++        {
++            D3D11_BOX box = {rect.left, rect.top, 0, rect.right, rect.bottom, 1};
++
++            ID3D11Texture2D_GetDevice(texture, &device);
++            ID3D11Device_GetImmediateContext(device, &context);
++            ID3D11DeviceContext_UpdateSubresource(context, (ID3D11Resource *)texture, 0, &box,
++                    (const BYTE *)dib.dsBm.bmBits + rect.top * dib.dsBm.bmWidthBytes + rect.left * 4,
++                    dib.dsBm.bmWidthBytes, 0);
++            ID3D11DeviceContext_Release(context);
++            ID3D11Device_Release(device);
++        }
++        ID3D11Texture2D_Release(texture);
++    }
++
++    d2d_memory_dc_destroy(dc);
++    return hr;
++}
++
+ static HRESULT d2d_dc_render_target_present(IUnknown *outer_unknown)
+ {
+     struct d2d_dc_render_target *render_target = impl_from_IUnknown(outer_unknown);
+     const RECT *dst_rect = &render_target->dst_rect;
+     RECT empty_rect;
++    BOOL is_memory_dc;
+     HDC src_hdc;
+     HRESULT hr;
+ 
+     if (!render_target->hdc)
+         return D2DERR_WRONG_STATE;
+ 
+-    if (FAILED(hr = IDXGISurface1_GetDC(render_target->dxgi_surface, FALSE, &src_hdc)))
++    if (FAILED(hr = d2d_surface_get_dc(render_target->dxgi_surface, FALSE, &src_hdc, &is_memory_dc)))
+     {
+         WARN("GetDC() failed, %#lx.\n", hr);
+         return S_OK;
+@@ -47,7 +199,7 @@ static HRESULT d2d_dc_render_target_present(IUnknown *outer_unknown)
+             dst_rect->bottom - dst_rect->top, src_hdc, 0, 0, SRCCOPY);
+ 
+     SetRectEmpty(&empty_rect);
+-    IDXGISurface1_ReleaseDC(render_target->dxgi_surface, &empty_rect);
++    d2d_surface_release_dc(render_target->dxgi_surface, src_hdc, is_memory_dc, &empty_rect);
+ 
+     return S_OK;
+ }
+@@ -587,17 +739,18 @@ static void STDMETHODCALLTYPE d2d_dc_render_target_BeginDraw(ID2D1DCRenderTarget
+ {
+     struct d2d_dc_render_target *render_target = impl_from_ID2D1DCRenderTarget(iface);
+     const RECT *dst_rect = &render_target->dst_rect;
++    BOOL is_memory_dc;
+     HDC hdc;
+ 
+     TRACE("iface %p.\n", iface);
+ 
+     if (render_target->dxgi_surface)
+     {
+-        if (SUCCEEDED(IDXGISurface1_GetDC(render_target->dxgi_surface, TRUE, &hdc)))
++        if (SUCCEEDED(d2d_surface_get_dc(render_target->dxgi_surface, TRUE, &hdc, &is_memory_dc)))
+         {
+             BitBlt(hdc, 0, 0, dst_rect->right - dst_rect->left, dst_rect->bottom - dst_rect->top,
+                     render_target->hdc, dst_rect->left, dst_rect->top, SRCCOPY);
+-            IDXGISurface1_ReleaseDC(render_target->dxgi_surface, NULL);
++            d2d_surface_release_dc(render_target->dxgi_surface, hdc, is_memory_dc, NULL);
+         }
+     }
+ 
+diff --git a/dlls/d2d1/device.c b/dlls/d2d1/device.c
+index 3969046..1b342db 100644
+--- a/dlls/d2d1/device.c
++++ b/dlls/d2d1/device.c
+@@ -299,6 +299,8 @@ static ULONG STDMETHODCALLTYPE d2d_device_context_inner_Release(IUnknown *iface)
+         }
+         if (context->d3d_state)
+             ID3DDeviceContextState_Release(context->d3d_state);
++        if (context->target.hdc && context->target.is_memory_dc)
++            d2d_memory_dc_destroy(context->target.hdc);
+         if (context->target.object)
+             IUnknown_Release(context->target.object);
+         ID3D11Device1_Release(context->d3d_device);
+@@ -2430,6 +2432,8 @@ static void d2d_device_context_reset_target(struct d2d_device_context *context)
+     if (!context->target.object)
+         return;
+ 
++    if (context->target.hdc && context->target.is_memory_dc)
++        d2d_memory_dc_destroy(context->target.hdc);
+     IUnknown_Release(context->target.object);
+     memset(&context->target, 0, sizeof(context->target));
+ 
+@@ -3545,7 +3549,8 @@ static HRESULT STDMETHODCALLTYPE d2d_gdi_interop_render_target_GetDC(ID2D1GdiInt
+     if (FAILED(hr = d2d_gdi_interop_get_surface(render_target, &surface)))
+         return hr;
+ 
+-    hr = IDXGISurface1_GetDC(surface, mode != D2D1_DC_INITIALIZE_MODE_COPY, &render_target->target.hdc);
++    hr = d2d_surface_get_dc(surface, mode != D2D1_DC_INITIALIZE_MODE_COPY,
++            &render_target->target.hdc, &render_target->target.is_memory_dc);
+     IDXGISurface1_Release(surface);
+ 
+     if (SUCCEEDED(hr))
+@@ -3561,6 +3566,7 @@ static HRESULT STDMETHODCALLTYPE d2d_gdi_interop_render_target_ReleaseDC(ID2D1Gd
+     IDXGISurface1 *surface;
+     RECT update_rect;
+     HRESULT hr;
++    HDC hdc;
+ 
+     TRACE("iface %p, update rect %s.\n", iface, wine_dbgstr_rect(update));
+ 
+@@ -3570,10 +3576,11 @@ static HRESULT STDMETHODCALLTYPE d2d_gdi_interop_render_target_ReleaseDC(ID2D1Gd
+     if (FAILED(hr = d2d_gdi_interop_get_surface(render_target, &surface)))
+         return hr;
+ 
++    hdc = render_target->target.hdc;
+     render_target->target.hdc = NULL;
+     if (update)
+         update_rect = *update;
+-    hr = IDXGISurface1_ReleaseDC(surface, update ? &update_rect : NULL);
++    hr = d2d_surface_release_dc(surface, hdc, render_target->target.is_memory_dc, update ? &update_rect : NULL);
+     IDXGISurface1_Release(surface);
+ 
+     return hr;

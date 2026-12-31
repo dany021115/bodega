@@ -1,0 +1,34 @@
+Direct2D refuses a bitmap larger than its largest one.
+
+ID2D1RenderTarget::GetMaximumBitmapSize says 16384, but creating a bitmap, or
+binding a DC to a rectangle, above that went on to Direct3D. DXMT passed the
+size to Metal, which ends the program: "MTLTextureDescriptor has width (35820)
+greater than the maximum allowed size of 32768". Such a bitmap now gives
+D2DERR_MAX_TEXTURE_SIZE_EXCEEDED, as Windows documents, and the target goes on
+working.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-31 with tests/revit/d2dmax.cpp on DXMT, on an M6 with macOS
+27.3 under Rosetta: before, the program ended at the fifth of 8 checks; after,
+8 of 8 pass.
+Revit 2027.4 had ended this way when zooming with a text open for
+editing; after, it stays open. Wine's own d2d1 tests: the same results before
+and after in the 77 that finish on DXMT with both.
+
+diff --git a/dlls/d2d1/bitmap.c b/dlls/d2d1/bitmap.c
+--- a/dlls/d2d1/bitmap.c
++++ b/dlls/d2d1/bitmap.c
+@@ -479,6 +479,12 @@
+ 
+     if (!check_bitmap_options(desc->bitmapOptions))
+         return E_INVALIDARG;
++
++    if (size.width > D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION || size.height > D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION)
++    {
++        WARN("Tried to create a bitmap of %ux%u.\n", size.width, size.height);
++        return D2DERR_MAX_TEXTURE_SIZE_EXCEEDED;
++    }
+ 
+     texture_desc.Width = size.width;
+     texture_desc.Height = size.height;

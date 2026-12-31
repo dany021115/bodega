@@ -1,0 +1,37 @@
+RichEdit: an empty text has nothing to move over.
+
+ITextRange::Move counts one unit when it collapses a range, also in an empty
+text, where the range is only the final paragraph mark and its start stays
+where it was. Programs that split a text by expanding and moving until nothing
+moves never ended. Revit 2027 does so for paragraphs and lines, and hung as
+soon as a sheet had an empty label in its title block, on the screen and while
+exporting to PDF. It now counts only when the start really moves.
+
+It corrects code of 0040, so it goes after it.
+
+Upstream: not sent; Wine 11.0 does not support these units.
+
+Checked 2026-12-30 with tests/revit/tomsplit.c, on an M6 with macOS 27.3 under
+Rosetta: 6 of 12 failed before, none after. Wine's own riched20 tests (richole
+and txtsrv): no failures.
+
+diff --git a/dlls/riched20/richole.c b/dlls/riched20/richole.c
+--- a/dlls/riched20/richole.c
++++ b/dlls/riched20/richole.c
+@@ -2477,12 +2477,14 @@
+         if (!unit_bounds(editor, unit, old_start, &unused, &unused))
+             return E_NOTIMPL;
+ 
+-        /* collapsing a range that ends on a unit's boundary counts as one unit */
++        /* collapsing a range that ends on a unit's boundary counts as one unit, but not
++         * when there is only the end of the story to leave: programs move until it's 0 */
+         new_start = count > 0 ? old_end : old_start;
+         new_start = min(new_start, story_length(editor) - 1);
+         moved = 0;
+         move_by = count;
+-        if (old_start != old_end && is_unit_boundary(editor, unit, count > 0 ? old_end : old_start))
++        if (old_start != old_end && (count < 0 || new_start > old_start) &&
++                is_unit_boundary(editor, unit, count > 0 ? old_end : old_start))
+         {
+             moved = count > 0 ? 1 : -1;
+             move_by -= moved;

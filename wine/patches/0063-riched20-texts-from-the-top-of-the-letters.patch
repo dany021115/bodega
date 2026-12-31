@@ -1,0 +1,82 @@
+RichEdit draws its texts from the top of the letters, not from the base line.
+
+The picture is the same, but the position in a metafile's record isn't. Revit
+takes it as the top and adds the ascent, so its texts were drawn below their
+box.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/emftext.cpp, on an M6 with macOS 27.3 under
+Rosetta: 7 of its then 42 checks fail without it, none with it; 14 pictures are
+the same to the pixel. Wine's own riched20 tests: no failures.
+
+diff --git a/dlls/riched20/paint.c b/dlls/riched20/paint.c
+index b6c3dba..0814499 100644
+--- a/dlls/riched20/paint.c
++++ b/dlls/riched20/paint.c
+@@ -234,6 +234,16 @@ static COLORREF get_back_color( ME_Context *c, ME_Style *style, BOOL highlight )
+     return color;
+ }
+ 
++/* Native draws its texts from the top of the letters, not from the base line. It cannot be seen on the
++ * screen, but programs that read the texts back from a metafile expect it. */
++static int get_text_top( ME_Context *c, int baseline )
++{
++    TEXTMETRICW tm;
++
++    if (!GetTextMetricsW( c->hDC, &tm )) return baseline;
++    return baseline - tm.tmAscent;
++}
++
+ static HPEN get_underline_pen( ME_Style *style, COLORREF color )
+ {
+     if (style->fmt.dwEffects & CFE_LINK)
+@@ -316,7 +326,7 @@ static void draw_space( ME_Context *c, ME_Run *run, int x, int y,
+         old_text = SetTextColor( hdc, text_color );
+         if (selected) old_back = SetBkColor( hdc, back_color );
+ 
+-        ExtTextOutW( hdc, x, y - y_offset, selected ? ETO_OPAQUE : ETO_CLIPPED, &rect, space, 1, &run->nWidth );
++        ExtTextOutW( hdc, x, get_text_top( c, y - y_offset ), selected ? ETO_OPAQUE : ETO_CLIPPED, &rect, space, 1, &run->nWidth );
+ 
+         if (selected) SetBkColor( hdc, old_back );
+         SetTextColor( hdc, old_text );
+@@ -358,6 +368,7 @@ static void draw_text( ME_Context *c, ME_Run *run, int x, int y, BOOL selected,
+     COLORREF back_color = get_back_color( c, run->style, selected );
+     COLORREF old_text, old_back = 0;
+     const WCHAR *text = get_text( run, 0 );
++    int top = get_text_top( c, y );
+     ME_String *masked = NULL;
+     const BOOL paint_bg = ( selected
+         || ( ( run->style->fmt.dwMask & CFM_BACKCOLOR )
+@@ -374,11 +385,11 @@ static void draw_text( ME_Context *c, ME_Run *run, int x, int y, BOOL selected,
+     if (paint_bg) old_back = SetBkColor( c->hDC, back_color );
+ 
+     if (run->para->nFlags & MEPF_COMPLEX)
+-        ScriptTextOut( c->hDC, &run->style->script_cache, x, y, paint_bg ? ETO_OPAQUE : ETO_CLIPPED, rect,
++        ScriptTextOut( c->hDC, &run->style->script_cache, x, top, paint_bg ? ETO_OPAQUE : ETO_CLIPPED, rect,
+                        &run->script_analysis, NULL, 0, run->glyphs, run->num_glyphs, run->advances,
+                        NULL, run->offsets );
+     else
+-        ExtTextOutW( c->hDC, x, y, paint_bg ? ETO_OPAQUE : ETO_CLIPPED, rect, text, run->len, NULL );
++        ExtTextOutW( c->hDC, x, top, paint_bg ? ETO_OPAQUE : ETO_CLIPPED, rect, text, run->len, NULL );
+ 
+     if (paint_bg) SetBkColor( c->hDC, old_back );
+     SetTextColor( c->hDC, old_text );
+@@ -937,7 +948,7 @@ static void draw_para_number( ME_Context *c, ME_Paragraph *para )
+         old_text = SetTextColor( c->hDC, get_text_color( c, para->para_num.style, FALSE ) );
+ 
+         x = c->pt.x + para->para_num.pt.x;
+-        y = c->pt.y + para->pt.y + para->para_num.pt.y;
++        y = get_text_top( c, c->pt.y + para->pt.y + para->para_num.pt.y );
+ 
+         row = para_first_row( para );
+         get_line_rect( c, x, para->para_num.width, c->pt.y + para->pt.y + row->pt.y, row->nHeight, &rect );
+@@ -949,7 +960,7 @@ static void draw_para_number( ME_Context *c, ME_Paragraph *para )
+ 
+ static void draw_paragraph( ME_Context *c, ME_Paragraph *para )
+ {
+-  int align = SetTextAlign(c->hDC, TA_BASELINE);
++  int align = SetTextAlign(c->hDC, TA_TOP);
+   ME_DisplayItem *p;
+   ME_Cell *cell;
+   ME_Run *run;

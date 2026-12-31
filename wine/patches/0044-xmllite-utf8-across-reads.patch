@@ -1,0 +1,52 @@
+The XML reader keeps a UTF-8 character that two reads of a stream split.
+
+xmllite converted each block it read by itself, so a character with its first
+byte at the end of one block and the rest in the next became two wrong ones.
+It was seen with accented names in the package indexes of Autodesk's installer.
+
+Backport of upstream 43cd1bd7 (Nikolay Sivov, in Wine 12.0-rc2). The fix for
+msxml3 (00bebd7f) isn't needed: 11.0 reads XML there through libxml2.
+
+Built 2026-12-30 on upstream Wine 11.0 for x86-64 Linux; no check of its own.
+Run with Revit 2027 on the CrossOver tree, on an M6 with macOS 27.3.
+
+diff --git a/dlls/xmllite/reader.c b/dlls/xmllite/reader.c
+index 27d4fd0..8782800 100644
+--- a/dlls/xmllite/reader.c
++++ b/dlls/xmllite/reader.c
+@@ -931,12 +931,29 @@ static int readerinput_get_utf8_convlen(xmlreaderinput *readerinput)
+ 
+     assert(len);
+ 
+-    /* complete single byte char */
+-    if (!(buffer->data[len-1] & 0x80)) return len;
+-
+-    /* find start byte of multibyte char */
+-    while (--len && !(buffer->data[len] & 0xc0))
+-        ;
++    /* Not a single-byte case. */
++    if (buffer->data[len-1] & 0x80)
++    {
++        /* Leading byte 11xxxxxx, skip one. */
++        if ((buffer->data[len-1] & 0xc0) == 0xc0)
++        {
++            --len;
++        }
++        /* One of continuation bytes 10xxxxxx. */
++        else if ((buffer->data[len-1] & 0xc0) == 0x80)
++        {
++            /* Second byte of 3 or 4 byte sequence, skip two. */
++            if (len >= 2 && ((buffer->data[len-2] & 0xe0) == 0xe0))
++            {
++                len -= 2;
++            }
++            /* Third byte of 4 byte sequence, skip three. */
++            else if (len >= 3 && ((buffer->data[len-3] & 0xf0) == 0xf0))
++            {
++                len -= 3;
++            }
++        }
++    }
+ 
+     return len;
+ }

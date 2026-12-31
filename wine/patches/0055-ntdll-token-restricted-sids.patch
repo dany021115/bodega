@@ -1,0 +1,79 @@
+NtQueryInformationToken() answers TokenRestrictedSids.
+
+.NET asks for it before each SQL connection with integrated security. Wine has
+no tokens with restricting SIDs, so the list is empty. wow64 passes it on for
+32-bit programs.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/restr.c, on an M6 with macOS 27.3 under
+Rosetta, 64 and 32-bit, no failures.
+
+diff --git a/dlls/ntdll/unix/security.c b/dlls/ntdll/unix/security.c
+index 949af82..9408d92 100644
+--- a/dlls/ntdll/unix/security.c
++++ b/dlls/ntdll/unix/security.c
+@@ -443,6 +443,26 @@ NTSTATUS WINAPI NtQueryInformationToken( HANDLE token, TOKEN_INFORMATION_CLASS c
+         break;
+     }
+ 
++    case TokenRestrictedSids:
++        /* NtFilterToken does not support restricting sids, no token has any */
++        SERVER_START_REQ( get_token_groups )
++        {
++            req->handle = wine_server_obj_handle( token );
++            req->attr_mask = 0;
++            status = wine_server_call( req );
++        }
++        SERVER_END_REQ;
++        if (status && status != STATUS_BUFFER_TOO_SMALL) break;
++
++        if (retlen) *retlen = offsetof( TOKEN_GROUPS, Groups );
++        if (length < offsetof( TOKEN_GROUPS, Groups )) status = STATUS_BUFFER_TOO_SMALL;
++        else
++        {
++            memset( info, 0, offsetof( TOKEN_GROUPS, Groups ) );
++            status = STATUS_SUCCESS;
++        }
++        break;
++
+     case TokenPrimaryGroup:
+         SERVER_START_REQ( get_token_sid )
+         {
+diff --git a/dlls/wow64/security.c b/dlls/wow64/security.c
+index 0c00aa7..86af94b 100644
+--- a/dlls/wow64/security.c
++++ b/dlls/wow64/security.c
+@@ -488,6 +488,7 @@ NTSTATUS WINAPI wow64_NtQueryInformationToken( UINT *args )
+ 
+     case TokenGroups:  /* TOKEN_GROUPS */
+     case TokenLogonSid:   /* TOKEN_GROUPS */
++    case TokenRestrictedSids:   /* TOKEN_GROUPS */
+     {
+         TOKEN_GROUPS32 *groups32 = info;
+         TOKEN_GROUPS *groups;
+diff --git a/dlls/wow64/struct32.h b/dlls/wow64/struct32.h
+index de378c1..79545e4 100644
+--- a/dlls/wow64/struct32.h
++++ b/dlls/wow64/struct32.h
+@@ -383,6 +383,20 @@ typedef struct
+     SID_AND_ATTRIBUTES32 Groups[1];
+ } TOKEN_GROUPS32;
+ 
++typedef struct
++{
++    DWORD SidCount;
++    DWORD SidLength;
++    ULONG Sids;
++    DWORD RestrictedSidCount;
++    DWORD RestrictedSidLength;
++    ULONG RestrictedSids;
++    DWORD PrivilegeCount;
++    DWORD PrivilegeLength;
++    ULONG Privileges;
++    LUID  AuthenticationId;
++} TOKEN_GROUPS_AND_PRIVILEGES32;
++
+ typedef struct
+ {
+     ULONG Owner;

@@ -1,0 +1,80 @@
+FSCTL_FILESYSTEM_GET_STATISTICS is answered.
+
+SQL Server reads the type of the file system from it. There is one entry for
+each processor, as on Windows, with the type NTFS and counters at zero: nothing
+is counted.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/fsstat.c, on an M6 with macOS 27.3 under
+Rosetta, 64 and 32-bit, no failures.
+
+diff --git a/dlls/ntdll/unix/file.c b/dlls/ntdll/unix/file.c
+index 2f3cac9..5613127 100644
+--- a/dlls/ntdll/unix/file.c
++++ b/dlls/ntdll/unix/file.c
+@@ -6752,6 +6752,30 @@ NTSTATUS WINAPI NtFsControlFile( HANDLE handle, HANDLE event, PIO_APC_ROUTINE ap
+         break;
+     }
+ 
++    case FSCTL_FILESYSTEM_GET_STATISTICS:
++    {
++        /* one entry for each processor; nothing is counted, programs read the type of the file system */
++        const ULONG entry = 5 * 64;  /* FILESYSTEM_STATISTICS and NTFS_STATISTICS, in whole blocks of 64 bytes */
++        ULONG i, total = peb->NumberOfProcessors * entry;
++        FILESYSTEM_STATISTICS stats = { .FileSystemType = FILESYSTEM_STATISTICS_TYPE_NTFS, .Version = 1,
++                                        .SizeOfCompleteStructure = entry };
++        int fd, needs_close;
++
++        if ((status = server_get_unix_fd( handle, 0, &fd, &needs_close, NULL, NULL ))) break;
++        if (needs_close) close( fd );
++        if (out_size < sizeof(stats))
++        {
++            status = STATUS_BUFFER_TOO_SMALL;
++            break;
++        }
++        memset( out_buffer, 0, min( out_size, total ));
++        for (i = 0; i < total && i + sizeof(stats) <= out_size; i += entry)
++            memcpy( (char *)out_buffer + i, &stats, sizeof(stats) );
++        size = min( out_size, total );
++        status = out_size < total ? STATUS_BUFFER_OVERFLOW : STATUS_SUCCESS;
++        break;
++    }
++
+     case FSCTL_GET_OBJECT_ID:
+     {
+         FILE_OBJECTID_BUFFER *info = out_buffer;
+diff --git a/include/winioctl.h b/include/winioctl.h
+index 3dd96ca..5148072 100644
+--- a/include/winioctl.h
++++ b/include/winioctl.h
+@@ -669,6 +669,29 @@ typedef struct _FILE_FS_FULL_SIZE_INFORMATION_EX {
+     ULONG     BytesPerSector;
+ } FILE_FS_FULL_SIZE_INFORMATION_EX, *PFILE_FS_FULL_SIZE_INFORMATION_EX;
+ 
++typedef struct _FILESYSTEM_STATISTICS {
++    WORD  FileSystemType;
++    WORD  Version;
++    DWORD SizeOfCompleteStructure;
++    DWORD UserFileReads;
++    DWORD UserFileReadBytes;
++    DWORD UserDiskReads;
++    DWORD UserFileWrites;
++    DWORD UserFileWriteBytes;
++    DWORD UserDiskWrites;
++    DWORD MetaDataReads;
++    DWORD MetaDataReadBytes;
++    DWORD MetaDataDiskReads;
++    DWORD MetaDataWrites;
++    DWORD MetaDataWriteBytes;
++    DWORD MetaDataDiskWrites;
++} FILESYSTEM_STATISTICS, *PFILESYSTEM_STATISTICS;
++
++#define FILESYSTEM_STATISTICS_TYPE_NTFS  1
++#define FILESYSTEM_STATISTICS_TYPE_FAT   2
++#define FILESYSTEM_STATISTICS_TYPE_EXFAT 3
++#define FILESYSTEM_STATISTICS_TYPE_REFS  4
++
+ typedef struct _FILE_FS_SECTOR_SIZE_INFORMATION {
+     ULONG LogicalBytesPerSector;
+     ULONG PhysicalBytesPerSectorForAtomicity;

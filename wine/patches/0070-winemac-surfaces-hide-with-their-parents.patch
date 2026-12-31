@@ -1,0 +1,67 @@
+winemac: what a child window draws hides with the windows that hold it.
+
+The Cocoa view of a client surface is a subview of the toplevel window's view,
+whatever windows are between them. When one of those was hidden the view kept
+its place and stayed on the screen, over what the program showed instead. The
+view is now hidden while its window isn't visible. Revit hides the frame of its
+drawing to show its Home page, which stayed under the drawing.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/hidelayer.cpp on DXMT, on an M6 with macOS
+27.3 under Rosetta: without it the window is red all the time; with it, green
+while the parent or the child is hidden. In Revit 2027.4 the Home page and the
+drawing replace each other with Ctrl+D.
+
+diff --git a/dlls/winemac.drv/window.c b/dlls/winemac.drv/window.c
+--- a/dlls/winemac.drv/window.c
++++ b/dlls/winemac.drv/window.c
+@@ -1195,10 +1195,17 @@
+     }
+ }
+ 
++/* A Cocoa view is a direct subview of the toplevel's, so it doesn't follow the windows between them when they are hidden. */
++static BOOL is_client_surface_visible(HWND hwnd, HWND toplevel)
++{
++    return hwnd == toplevel || NtUserIsWindowVisible(hwnd);
++}
++
+ static void macdrv_client_surface_update(struct client_surface *client)
+ {
+     struct macdrv_client_surface *surface = impl_from_client_surface(client);
+     HWND hwnd = client->hwnd, toplevel = NtUserGetAncestor(hwnd, GA_ROOT);
++    BOOL visible = is_client_surface_visible(hwnd, toplevel);
+     struct macdrv_win_data *data;
+     RECT rect;
+ 
+@@ -1211,21 +1218,28 @@
+     OffsetRect(&rect, data->rects.client.left - data->rects.visible.left, data->rects.client.top - data->rects.visible.top);
+     macdrv_set_view_frame(surface->cocoa_view, cgrect_from_rect(rect));
+     macdrv_set_view_superview(surface->cocoa_view, toplevel == hwnd ? NULL : data->client_view, data->cocoa_window, NULL, NULL);
++    release_win_data(data);
++
++    if (!(data = get_win_data(hwnd))) return;
++    if (data->client_view == surface->cocoa_view) macdrv_set_view_hidden(surface->cocoa_view, !visible);
+     release_win_data(data);
+ }
+ 
+ static void macdrv_client_surface_present(struct client_surface *client, HDC hdc)
+ {
+     struct macdrv_client_surface *surface = impl_from_client_surface(client);
++    HWND hwnd = client->hwnd;
+     struct macdrv_win_data *data;
++    BOOL visible;
+ 
+     TRACE("%s\n", debugstr_client_surface(client));
+ 
+-    if (!(data = get_win_data(surface->client.hwnd))) return;
++    visible = is_client_surface_visible(hwnd, NtUserGetAncestor(hwnd, GA_ROOT));
++    if (!(data = get_win_data(hwnd))) return;
+     if (data->client_view != surface->cocoa_view)
+     {
+         if (data->client_view) macdrv_set_view_hidden(data->client_view, TRUE);
+-        macdrv_set_view_hidden(surface->cocoa_view, FALSE);
++        macdrv_set_view_hidden(surface->cocoa_view, !visible);
+         data->client_view = surface->cocoa_view;
+     }
+     release_win_data(data);

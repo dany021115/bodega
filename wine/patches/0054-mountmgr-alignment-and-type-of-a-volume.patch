@@ -1,0 +1,102 @@
+Volumes answer StorageAccessAlignmentProperty and FileFsDeviceInformation.
+
+SQL Server goes from a file to its volume and asks for the volume's sector
+sizes; they are the same as 0052 gives for a file. The type of the device is
+known also where no volume is mounted.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/volname.c, on an M6 with macOS 27.3 under
+Rosetta, 64 and 32-bit, no failures.
+
+diff --git a/dlls/mountmgr.sys/device.c b/dlls/mountmgr.sys/device.c
+index 733d48a..f550c52 100644
+--- a/dlls/mountmgr.sys/device.c
++++ b/dlls/mountmgr.sys/device.c
+@@ -1620,6 +1620,40 @@ static NTSTATUS query_property( struct disk_device *device, IRP *irp )
+         break;
+     }
+ 
++    case StorageAccessAlignmentProperty:
++    {
++        STORAGE_ACCESS_ALIGNMENT_DESCRIPTOR *d = irp->AssociatedIrp.SystemBuffer;
++        struct size_info size_info = { 0, 0, 0, 0, 0 };
++        struct get_volume_size_info_params params = { device->unix_mount, &size_info };
++        DWORD logical = 512, physical = 512;
++
++        if (irpsp->Parameters.DeviceIoControl.OutputBufferLength < sizeof(STORAGE_DESCRIPTOR_HEADER))
++        {
++            status = STATUS_INVALID_PARAMETER;
++            break;
++        }
++        if (irpsp->Parameters.DeviceIoControl.OutputBufferLength < sizeof(*d))
++        {
++            d->Version = d->Size = sizeof(*d);
++            irp->IoStatus.Information = sizeof(STORAGE_DESCRIPTOR_HEADER);
++            status = STATUS_SUCCESS;
++            break;
++        }
++        if (device->unix_mount && !MOUNTMGR_CALL( get_volume_size_info, &params ) && size_info.bytes_per_sector)
++        {
++            /* the same sizes as FileFsSectorSizeInformation gives for the files of the volume */
++            logical = size_info.bytes_per_sector;
++            physical = min( size_info.sectors_per_allocation_unit * logical, 4096 );
++        }
++        memset( d, 0, sizeof(*d) );
++        d->Version = d->Size = sizeof(*d);
++        d->BytesPerLogicalSector = logical;
++        d->BytesPerPhysicalSector = max( logical, physical );
++        irp->IoStatus.Information = sizeof(*d);
++        status = STATUS_SUCCESS;
++        break;
++    }
++
+     default:
+         FIXME( "Unsupported property %#x\n", query->PropertyId );
+         status = STATUS_NOT_SUPPORTED;
+@@ -1640,6 +1674,24 @@ static NTSTATUS WINAPI harddisk_query_volume( DEVICE_OBJECT *device, IRP *irp )
+ 
+     TRACE( "volume query %x length %lu\n", info_class, length );
+ 
++    if (info_class == FileFsDeviceInformation)  /* of the device, there may be no volume */
++    {
++        FILE_FS_DEVICE_INFORMATION *info = irp->AssociatedIrp.SystemBuffer;
++
++        if (length < sizeof(*info)) status = STATUS_INFO_LENGTH_MISMATCH;
++        else
++        {
++            info->DeviceType = dev->devnum.DeviceType;
++            info->Characteristics = FILE_DEVICE_IS_MOUNTED;
++            if (info->DeviceType != FILE_DEVICE_DISK) info->Characteristics |= FILE_REMOVABLE_MEDIA;
++            io->Information = sizeof(*info);
++            status = STATUS_SUCCESS;
++        }
++        io->Status = status;
++        IoCompleteRequest( irp, IO_NO_INCREMENT );
++        return status;
++    }
++
+     EnterCriticalSection( &device_section );
+     volume = dev->volume;
+     if (!volume)
+diff --git a/include/ntddstor.h b/include/ntddstor.h
+index 0cb6d01..4a92e17 100644
+--- a/include/ntddstor.h
++++ b/include/ntddstor.h
+@@ -260,6 +260,16 @@ typedef struct _STORAGE_PROPERTY_QUERY {
+     UCHAR                       AdditionalParameters[1];
+ } STORAGE_PROPERTY_QUERY, *PSTORAGE_PROPERTY_QUERY;
+ 
++typedef struct _STORAGE_ACCESS_ALIGNMENT_DESCRIPTOR {
++    ULONG Version;
++    ULONG Size;
++    ULONG BytesPerCacheLine;
++    ULONG BytesOffsetForCacheAlignment;
++    ULONG BytesPerLogicalSector;
++    ULONG BytesPerPhysicalSector;
++    ULONG BytesOffsetForSectorAlignment;
++} STORAGE_ACCESS_ALIGNMENT_DESCRIPTOR, *PSTORAGE_ACCESS_ALIGNMENT_DESCRIPTOR;
++
+ typedef struct _DEVICE_SEEK_PENALTY_DESCRIPTOR {
+     DWORD                       Version;
+     DWORD                       Size;

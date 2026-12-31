@@ -1,0 +1,30 @@
+DisconnectNamedPipe() succeeds on a pipe that nobody has connected to.
+
+The server answered STATUS_PIPE_LISTENING. SqlUserInstance.dll does
+this when it starts a LocalDB instance, expects it to succeed, and gave up. The
+pipe is now disconnected, and a pending listen ends as disconnected. That is
+what this program needs; it wasn't compared with Windows, and Wine's own tests
+don't cover it.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/pipestate.c, on an M6 with macOS 27.3 under
+Rosetta, 64 and 32-bit, no failures.
+
+diff --git a/server/named_pipe.c b/server/named_pipe.c
+index e67b25b..57155c3 100644
+--- a/server/named_pipe.c
++++ b/server/named_pipe.c
+@@ -1367,8 +1367,10 @@ static void pipe_server_ioctl( struct fd *fd, ioctl_code_t code, struct async *a
+         case FILE_PIPE_CLOSING_STATE:
+             break;
+         case FILE_PIPE_LISTENING_STATE:
+-            set_error( STATUS_PIPE_LISTENING );
+-            return;
++            /* no client yet: stop listening, any pending listen ends as disconnected */
++            list_remove( &server->entry );
++            async_wake_up( &server->listen_q, STATUS_PIPE_DISCONNECTED );
++            break;
+         case FILE_PIPE_DISCONNECTED_STATE:
+             set_error( STATUS_PIPE_DISCONNECTED );
+             return;

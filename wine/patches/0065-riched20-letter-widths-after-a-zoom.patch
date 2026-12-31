@@ -1,0 +1,42 @@
+RichEdit measures letters again when the zoom or the device changes.
+
+The script cache of a style keeps the widths of its letters. EM_SETZOOM changes
+the size of the font, and so does a device with another resolution, but the
+cache stayed, and letters were drawn over each other. It is now freed when the
+font isn't the one it was filled with. Revit zooms to draw its texts.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/emftext.cpp, on an M6 with macOS 27.3 under
+Rosetta: without it a word at zoom 4 is 71 wide instead of 281; with it all 56
+checks pass and 14 pictures are the same to the pixel. Wine's own riched20
+tests: no failures.
+
+diff --git a/dlls/riched20/editstr.h b/dlls/riched20/editstr.h
+index 6b1393f..fa5d487 100644
+--- a/dlls/riched20/editstr.h
++++ b/dlls/riched20/editstr.h
+@@ -74,6 +74,7 @@ typedef struct tagME_Style
+   TEXTMETRICW tm; /* cached font metrics for the style */
+   int nRefs; /* reference count */
+   SCRIPT_CACHE script_cache;
++  LOGFONTW script_cache_font; /* the font that script_cache was filled with */
+   struct list entry;
+ } ME_Style;
+ 
+diff --git a/dlls/riched20/style.c b/dlls/riched20/style.c
+index 8102ec6..7d49ca5 100644
+--- a/dlls/riched20/style.c
++++ b/dlls/riched20/style.c
+@@ -379,6 +379,11 @@ void select_style( ME_Context *c, ME_Style *s )
+     {
+         ME_LogFontFromStyle( c, &lf, s );
+ 
++        /* The zoom and the resolution of the device change the size of the font, and the cache keeps widths. */
++        if (s->script_cache && !ME_IsFontEqual( &s->script_cache_font, &lf ))
++            ScriptFreeCache( &s->script_cache );
++        s->script_cache_font = lf;
++
+         for (i = 0; i < HFONT_CACHE_SIZE; i++)
+             c->editor->pFontCache[i].nAge++;
+         for (i = 0, empty = -1, age = 0; i < HFONT_CACHE_SIZE; i++)

@@ -1,0 +1,80 @@
+ECDSA signs and verifies hashes of any size.
+
+The Unix side takes only hashes as long as a digest it knows. A shorter one is a
+smaller number and only the first bits of a longer one count, so bcrypt now
+pads or cuts the others. Revit signs the MD5 of every file it saves with a
+P-256 key; the signature failed and so did Save.
+
+Limit: P-521 with hashes of 49 to 64 bytes is as before.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/ecshort.c, on an M6 with macOS 27.3 under
+Rosetta: 22 of 37 fail without it, none with it, 64 and 32-bit. Wine's own
+tests of bcrypt (23278) and ncrypt (436): no failures.
+
+diff --git a/dlls/bcrypt/bcrypt_main.c b/dlls/bcrypt/bcrypt_main.c
+index 19d25c8..e13be08 100644
+--- a/dlls/bcrypt/bcrypt_main.c
++++ b/dlls/bcrypt/bcrypt_main.c
+@@ -2304,11 +2304,34 @@ NTSTATUS WINAPI BCryptImportKeyPair( BCRYPT_ALG_HANDLE handle, BCRYPT_KEY_HANDLE
+     return STATUS_SUCCESS;
+ }
+ 
++/* ECDSA signs a number: a hash shorter than the curve is a smaller number, and only the first bits of a longer one count.
++ * The Unix side only takes hashes with the size of a digest it knows, so give the others such a size. */
++static UCHAR *get_ecdsa_hash( const struct key *key, UCHAR *hash, ULONG *hash_len, ULONG max_known, UCHAR buf[48] )
++{
++    ULONG size, len = *hash_len;
++
++    if (!hash || !len || len == 20 || len == 32 || len == 48 || (len == 64 && max_known == 64)) return hash;
++    switch (key->alg_id)
++    {
++    case ALG_ID_ECDSA_P256: size = 32; break;
++    case ALG_ID_ECDSA_P384: size = 48; break;
++    case ALG_ID_ECDSA_P521: if (len > 48) return hash; size = 48; break;
++    default: return hash;
++    }
++
++    *hash_len = size;
++    if (len >= size) return hash;
++    memset( buf, 0, size - len );
++    memcpy( buf + size - len, hash, len );
++    return buf;
++}
++
+ NTSTATUS WINAPI BCryptSignHash( BCRYPT_KEY_HANDLE handle, void *padding, UCHAR *input, ULONG input_len,
+                                 UCHAR *output, ULONG output_len, ULONG *ret_len, ULONG flags )
+ {
+     struct key_asymmetric_sign_params params;
+     struct key *key = get_key_object( handle );
++    UCHAR buf[48];
+ 
+     TRACE( "%p, %p, %p, %lu, %p, %lu, %p, %#lx\n", handle, padding, input, input_len, output, output_len,
+            ret_len, flags );
+@@ -2318,7 +2341,7 @@ NTSTATUS WINAPI BCryptSignHash( BCRYPT_KEY_HANDLE handle, void *padding, UCHAR *
+ 
+     params.key        = key;
+     params.padding    = padding;
+-    params.input      = input;
++    params.input      = get_ecdsa_hash( key, input, &input_len, 64, buf );
+     params.input_len  = input_len;
+     params.output     = output;
+     params.output_len = output_len;
+@@ -2332,6 +2355,7 @@ NTSTATUS WINAPI BCryptVerifySignature( BCRYPT_KEY_HANDLE handle, void *padding,
+ {
+     struct key_asymmetric_verify_params params;
+     struct key *key = get_key_object( handle );
++    UCHAR buf[48];
+ 
+     TRACE( "%p, %p, %p, %lu, %p, %lu, %#lx\n", handle, padding, hash, hash_len, signature, signature_len, flags );
+ 
+@@ -2341,7 +2365,7 @@ NTSTATUS WINAPI BCryptVerifySignature( BCRYPT_KEY_HANDLE handle, void *padding,
+ 
+     params.key = key;
+     params.padding = padding;
+-    params.hash = hash;
++    params.hash = get_ecdsa_hash( key, hash, &hash_len, 48, buf );
+     params.hash_len = hash_len;
+     params.signature = signature;
+     params.signature_len = signature_len;

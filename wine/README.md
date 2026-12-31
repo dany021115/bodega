@@ -17,13 +17,13 @@ Simulator 2024), and to nothing else.
 
 ## Patches at a glance
 
-102 patches across five folders. Each folder's README starts with a table, one line per
+149 patches across five folders. Each folder's README starts with a table, one line per
 patch: what it fixes, the game or program that needed it, what kind of change it is, and where it
 stands upstream. The paragraphs under each table give the details and the measurements.
 
 | Folder | Patches | On top of | Engine line |
 |---|---|---|---|
-| [`patches/`](patches/) | 28 | CodeWeavers' CrossOver 26.3 Wine source | Intel (Wine 11, `x64-crossover26.3-r*`) |
+| [`patches/`](patches/) | 71 | CodeWeavers' CrossOver 26.3 Wine source | Intel (Wine 11, `x64-crossover26.3-r*`) |
 | [`patches-arm64/`](patches-arm64/) | 25 | WineHQ Wine 11.18 | arm64 |
 | [`fex/patches/`](fex/patches/) | 23 | FEX 2610 | arm64 |
 | [`moltenvk-arm64/`](moltenvk-arm64/) | 16 + 4 | MoltenVK 1.4.2 and the SPIRV-Cross it pins | arm64 |
@@ -74,7 +74,9 @@ recipe sets it), "off-switch: VAR" that it is on unless the variable turns it of
   possible, mingw-w64 for the PE half, ccache).
 - The DXMT, DXVK and MoltenVK authors.
 - The people whose code is in these series: athei (Alexander Theissen) for `patches/0012`, `0013`
-  and `0020`, Tx for `patches/0022` and `0023`, Moritz Jost for `patches/0025`, Paul Gofman for
+  and `0020`, Tx for `patches/0022` and `0023`, Moritz Jost for `patches/0025`, Jabern (revit-linux)
+  for `patches/0033`, `0035` to `0039` and `0041`, Michael Nelson and Nikolay Sivov (upstream Wine)
+  for `patches/0043` and `0044`, Paul Gofman for
   `patches/0017` (upstream Wine) and `0024` (from Proton), Proton for `patches/0010`, the MacPorts
   game-porting-toolkit port for `0003` in both Wine series,
   Michael Liendo for the start of `renderers-arm64/dxvk/0003` and the Microsoft Flight Simulator

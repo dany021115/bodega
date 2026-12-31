@@ -1,0 +1,88 @@
+RichEdit draws each text with the rectangle of its line, clipped to it.
+
+Windows' RichEdit passes ETO_CLIPPED and the line's rectangle to ExtTextOut().
+On a screen nothing changes, but a program that draws into a metafile finds the
+height of each line there. Revit does; it got empty lines and drew no text.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/emftext.cpp, on an M6 with macOS 27.3 under
+Rosetta: 23 of its then 35 checks fail without it, none with it. Wine's own
+riched20 tests: no failures.
+
+diff --git a/dlls/riched20/paint.c b/dlls/riched20/paint.c
+index 0182e54..b6c3dba 100644
+--- a/dlls/riched20/paint.c
++++ b/dlls/riched20/paint.c
+@@ -316,7 +316,7 @@ static void draw_space( ME_Context *c, ME_Run *run, int x, int y,
+         old_text = SetTextColor( hdc, text_color );
+         if (selected) old_back = SetBkColor( hdc, back_color );
+ 
+-        ExtTextOutW( hdc, x, y - y_offset, selected ? ETO_OPAQUE : 0, &rect, space, 1, &run->nWidth );
++        ExtTextOutW( hdc, x, y - y_offset, selected ? ETO_OPAQUE : ETO_CLIPPED, &rect, space, 1, &run->nWidth );
+ 
+         if (selected) SetBkColor( hdc, old_back );
+         SetTextColor( hdc, old_text );
+@@ -345,7 +345,14 @@ static void get_selection_rect( ME_Context *c, ME_Run *run, int from, int to, in
+     return;
+ }
+ 
+-static void draw_text( ME_Context *c, ME_Run *run, int x, int y, BOOL selected, RECT *sel_rect )
++/* The rectangle of the line that holds a text, as native gives it to ExtTextOut().
++ * Programs that draw into a metafile find the height of the lines there. */
++static void get_line_rect( ME_Context *c, int x, int width, int ymin, int cy, RECT *r )
++{
++    SetRect( r, min( c->rcView.left, x ), ymin, max( c->rcView.right, x + width ), ymin + cy );
++}
++
++static void draw_text( ME_Context *c, ME_Run *run, int x, int y, BOOL selected, RECT *rect )
+ {
+     COLORREF text_color = get_text_color( c, run->style, selected );
+     COLORREF back_color = get_back_color( c, run->style, selected );
+@@ -367,11 +374,11 @@ static void draw_text( ME_Context *c, ME_Run *run, int x, int y, BOOL selected,
+     if (paint_bg) old_back = SetBkColor( c->hDC, back_color );
+ 
+     if (run->para->nFlags & MEPF_COMPLEX)
+-        ScriptTextOut( c->hDC, &run->style->script_cache, x, y, paint_bg ? ETO_OPAQUE : 0, sel_rect,
++        ScriptTextOut( c->hDC, &run->style->script_cache, x, y, paint_bg ? ETO_OPAQUE : ETO_CLIPPED, rect,
+                        &run->script_analysis, NULL, 0, run->glyphs, run->num_glyphs, run->advances,
+                        NULL, run->offsets );
+     else
+-        ExtTextOutW( c->hDC, x, y, paint_bg ? ETO_OPAQUE : 0, sel_rect, text, run->len, NULL );
++        ExtTextOutW( c->hDC, x, y, paint_bg ? ETO_OPAQUE : ETO_CLIPPED, rect, text, run->len, NULL );
+ 
+     if (paint_bg) SetBkColor( c->hDC, old_back );
+     SetTextColor( c->hDC, old_text );
+@@ -432,7 +439,11 @@ static void draw_text_with_style( ME_Context *c, ME_Run *run, int x, int y,
+     draw_text( c, run, x, y - yOffset, FALSE, &tmp_rect );
+   }
+   else
+-    draw_text( c, run, x, y - yOffset, FALSE, NULL );
++  {
++    RECT line_rect;
++    get_line_rect( c, x, run->nWidth, ymin, cy, &line_rect );
++    draw_text( c, run, x, y - yOffset, FALSE, &line_rect );
++  }
+ 
+   if (sel_rgn)
+   {
+@@ -917,6 +928,8 @@ static void draw_para_number( ME_Context *c, ME_Paragraph *para )
+ {
+     int x, y;
+     COLORREF old_text;
++    ME_Row *row;
++    RECT rect;
+ 
+     if (para->fmt.wNumbering)
+     {
+@@ -926,7 +939,9 @@ static void draw_para_number( ME_Context *c, ME_Paragraph *para )
+         x = c->pt.x + para->para_num.pt.x;
+         y = c->pt.y + para->pt.y + para->para_num.pt.y;
+ 
+-        ExtTextOutW( c->hDC, x, y, 0, NULL, para->para_num.text->szData, para->para_num.text->nLen, NULL );
++        row = para_first_row( para );
++        get_line_rect( c, x, para->para_num.width, c->pt.y + para->pt.y + row->pt.y, row->nHeight, &rect );
++        ExtTextOutW( c->hDC, x, y, ETO_CLIPPED, &rect, para->para_num.text->szData, para->para_num.text->nLen, NULL );
+ 
+         SetTextColor( c->hDC, old_text );
+     }

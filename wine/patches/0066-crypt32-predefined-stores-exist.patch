@@ -1,0 +1,49 @@
+The certificate stores that every Windows has can be opened as existing ones.
+
+CertOpenStore() with CERT_STORE_OPEN_EXISTING_FLAG failed for a store that
+nobody had made yet: AuthRoot, TrustedPublisher and TrustedPeople in a new
+bottle. On Windows My, Root, Trust, CA, Disallowed and those three are always
+there. Other names are still not found. Revit opens TrustedPublisher this way
+to remember an add-in's publisher.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/certstore.c, on an M6 with macOS 27.3 under
+Rosetta: 8 of its then 20 checks fail without it, none with it. Wine's own
+crypt32 tests (store, cert, chain, encode, msg, sip): no failures.
+
+diff --git a/dlls/crypt32/store.c b/dlls/crypt32/store.c
+index 0a96a33..cd095c7 100644
+--- a/dlls/crypt32/store.c
++++ b/dlls/crypt32/store.c
+@@ -445,6 +445,21 @@ static WINECRYPT_CERTSTORE *CRYPT_MemOpenStore(HCRYPTPROV hCryptProv,
+     return (WINECRYPT_CERTSTORE*)store;
+ }
+ 
++/* The stores that every Windows user and machine has from the start. */
++static BOOL is_predefined_store(DWORD flags, const WCHAR *name)
++{
++    static const WCHAR * const names[] = { L"My", L"Root", L"Trust", L"CA", L"Disallowed",
++        L"AuthRoot", L"TrustedPublisher", L"TrustedPeople" };
++    DWORD location = flags & CERT_SYSTEM_STORE_LOCATION_MASK;
++    unsigned int i;
++
++    if (location != CERT_SYSTEM_STORE_CURRENT_USER && location != CERT_SYSTEM_STORE_LOCAL_MACHINE)
++        return FALSE;
++    for (i = 0; i < ARRAY_SIZE(names); i++)
++        if (!lstrcmpiW(name, names[i])) return TRUE;
++    return FALSE;
++}
++
+ static WINECRYPT_CERTSTORE *CRYPT_SysRegOpenStoreW(HCRYPTPROV hCryptProv,
+  DWORD dwFlags, const void *pvPara)
+ {
+@@ -523,7 +538,7 @@ static WINECRYPT_CERTSTORE *CRYPT_SysRegOpenStoreW(HCRYPTPROV hCryptProv,
+             KEY_ALL_ACCESS;
+ 
+         wsprintfW(storePath, L"%s\\%s", base, storeName);
+-        if (dwFlags & CERT_STORE_OPEN_EXISTING_FLAG)
++        if (dwFlags & CERT_STORE_OPEN_EXISTING_FLAG && !is_predefined_store(dwFlags, storeName))
+             rc = RegOpenKeyExW(root, storePath, 0, sam, &key);
+         else
+         {

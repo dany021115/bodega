@@ -1,0 +1,150 @@
+A certificate added to a system store is saved at once, not when it is closed.
+
+Windows writes to the registry on each addition and deletion. Wine waited for
+CertCloseStore(), and a program that never closes the store lost them. Revit is
+one, so it asked about the same signed add-in at every start.
+
+Two checks in Wine's own store tests were marked todo for this; they pass now
+and the marks are gone.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/certstore.c, on an M6 with macOS 27.3 under
+Rosetta: the checks on additions and on deletions each fail without their part,
+all 23 pass with both. With Revit: the add-in is asked about once.
+
+diff --git a/dlls/crypt32/regstore.c b/dlls/crypt32/regstore.c
+index bee906e..4c394cb 100644
+--- a/dlls/crypt32/regstore.c
++++ b/dlls/crypt32/regstore.c
+@@ -331,22 +331,30 @@ static void WINAPI CRYPT_RegCloseStore(HCERTSTORE hCertStore, DWORD dwFlags)
+     CryptMemFree(store);
+ }
+ 
+-static BOOL CRYPT_RegWriteContext(WINE_REGSTOREINFO *store,
+- const void *context, DWORD dwFlags)
++/* Windows writes to the registry when a context is added or deleted, not when the store is closed. */
++static BOOL CRYPT_RegWriteContext(WINE_REGSTOREINFO *store, const WCHAR *subkey,
++ const WINE_CONTEXT_INTERFACE *contextInterface, const void *context, DWORD dwFlags)
+ {
++    HKEY key;
++    LONG rc;
+     BOOL ret;
+ 
+-    if (dwFlags & CERT_STORE_PROV_WRITE_ADD_FLAG)
++    if (!(dwFlags & CERT_STORE_PROV_WRITE_ADD_FLAG))
++        return FALSE;
++
++    /* properties set later are still written when the store is closed */
++    store->dirty = TRUE;
++    if ((rc = RegCreateKeyExW(store->key, subkey, 0, NULL, 0, KEY_ALL_ACCESS, NULL, &key, NULL)))
+     {
+-        store->dirty = TRUE;
+-        ret = TRUE;
++        SetLastError(rc);
++        return FALSE;
+     }
+-    else
+-        ret = FALSE;
++    ret = CRYPT_SerializeContextToReg(key, 0, contextInterface, context);
++    RegCloseKey(key);
+     return ret;
+ }
+ 
+-static BOOL CRYPT_RegDeleteContext(WINE_REGSTOREINFO *store,
++static BOOL CRYPT_RegDeleteContext(WINE_REGSTOREINFO *store, const WCHAR *subkey,
+  struct list *deleteList, const void *context,
+  const WINE_CONTEXT_INTERFACE *contextInterface)
+ {
+@@ -369,6 +377,13 @@ static BOOL CRYPT_RegDeleteContext(WINE_REGSTOREINFO *store,
+              toDelete->hash, &size);
+             if (ret)
+             {
++                HKEY key;
++
++                if (!RegOpenKeyExW(store->key, subkey, 0, KEY_ALL_ACCESS, &key))
++                {
++                    CRYPT_RegDeleteFromReg(key, toDelete->hash);
++                    RegCloseKey(key);
++                }
+                 EnterCriticalSection(&store->cs);
+                 list_add_tail(deleteList, &toDelete->entry);
+                 LeaveCriticalSection(&store->cs);
+@@ -394,7 +409,7 @@ static BOOL WINAPI CRYPT_RegWriteCert(HCERTSTORE hCertStore,
+ 
+     TRACE("(%p, %p, %ld)\n", hCertStore, cert, dwFlags);
+ 
+-    return CRYPT_RegWriteContext(store, cert, dwFlags);
++    return CRYPT_RegWriteContext(store, L"Certificates", pCertInterface, cert, dwFlags);
+ }
+ 
+ static BOOL WINAPI CRYPT_RegDeleteCert(HCERTSTORE hCertStore,
+@@ -404,7 +419,7 @@ static BOOL WINAPI CRYPT_RegDeleteCert(HCERTSTORE hCertStore,
+ 
+     TRACE("(%p, %p, %08lx)\n", store, pCertContext, dwFlags);
+ 
+-    return CRYPT_RegDeleteContext(store, &store->certsToDelete, pCertContext,
++    return CRYPT_RegDeleteContext(store, L"Certificates", &store->certsToDelete, pCertContext,
+      pCertInterface);
+ }
+ 
+@@ -415,7 +430,7 @@ static BOOL WINAPI CRYPT_RegWriteCRL(HCERTSTORE hCertStore,
+ 
+     TRACE("(%p, %p, %ld)\n", hCertStore, crl, dwFlags);
+ 
+-    return CRYPT_RegWriteContext(store, crl, dwFlags);
++    return CRYPT_RegWriteContext(store, L"CRLs", pCRLInterface, crl, dwFlags);
+ }
+ 
+ static BOOL WINAPI CRYPT_RegDeleteCRL(HCERTSTORE hCertStore,
+@@ -425,7 +440,7 @@ static BOOL WINAPI CRYPT_RegDeleteCRL(HCERTSTORE hCertStore,
+ 
+     TRACE("(%p, %p, %08lx)\n", store, pCrlContext, dwFlags);
+ 
+-    return CRYPT_RegDeleteContext(store, &store->crlsToDelete, pCrlContext,
++    return CRYPT_RegDeleteContext(store, L"CRLs", &store->crlsToDelete, pCrlContext,
+      pCRLInterface);
+ }
+ 
+@@ -436,7 +451,7 @@ static BOOL WINAPI CRYPT_RegWriteCTL(HCERTSTORE hCertStore,
+ 
+     TRACE("(%p, %p, %ld)\n", hCertStore, ctl, dwFlags);
+ 
+-    return CRYPT_RegWriteContext(store, ctl, dwFlags);
++    return CRYPT_RegWriteContext(store, L"CTLs", pCTLInterface, ctl, dwFlags);
+ }
+ 
+ static BOOL WINAPI CRYPT_RegDeleteCTL(HCERTSTORE hCertStore,
+@@ -446,7 +461,7 @@ static BOOL WINAPI CRYPT_RegDeleteCTL(HCERTSTORE hCertStore,
+ 
+     TRACE("(%p, %p, %08lx)\n", store, pCtlContext, dwFlags);
+ 
+-    return CRYPT_RegDeleteContext(store, &store->ctlsToDelete, pCtlContext,
++    return CRYPT_RegDeleteContext(store, L"CTLs", &store->ctlsToDelete, pCtlContext,
+      pCTLInterface);
+ }
+ 
+diff --git a/dlls/crypt32/tests/store.c b/dlls/crypt32/tests/store.c
+index 09abf3d..a5308f3 100644
+--- a/dlls/crypt32/tests/store.c
++++ b/dlls/crypt32/tests/store.c
+@@ -634,8 +634,7 @@ static void testStoresInCollection(void)
+         CERT_SYSTEM_STORE_CURRENT_USER | CERT_STORE_OPEN_EXISTING_FLAG, L"WineTest_RW");
+     ok (tstore!=NULL, "Failed to open existing rw store\n");
+     tcert1 = CertEnumCertificatesInStore(tstore, NULL);
+-    todo_wine
+-        ok(tcert1 && tcert1->cbCertEncoded == cert1->cbCertEncoded, "cert1 wasn't saved\n");
++    ok(tcert1 && tcert1->cbCertEncoded == cert1->cbCertEncoded, "cert1 wasn't saved\n");
+     CertFreeCertificateContext(tcert1);
+     CertCloseStore(tstore,0);
+ 
+@@ -643,8 +642,7 @@ static void testStoresInCollection(void)
+         CERT_SYSTEM_STORE_CURRENT_USER | CERT_STORE_OPEN_EXISTING_FLAG, L"WineTest_RW2");
+     ok (tstore!=NULL, "Failed to open existing rw2 store\n");
+     tcert1 = CertEnumCertificatesInStore(tstore, NULL);
+-    todo_wine
+-        ok (tcert1 && tcert1->cbCertEncoded == cert2->cbCertEncoded, "cert2 wasn't saved\n");
++    ok (tcert1 && tcert1->cbCertEncoded == cert2->cbCertEncoded, "cert2 wasn't saved\n");
+     CertFreeCertificateContext(tcert1);
+     CertCloseStore(tstore,0);
+ 
