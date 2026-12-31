@@ -17,23 +17,21 @@ failed. There were two causes:
 In Revit 2027.4, on 2026-12-30: 12 changes of sheet, 7 model views and 7 window sizes left none, and after closing the
 three counts were those of before opening it.
 
-## What is left: macOS loses events while a video plays
+## Events lost to other programs
 
-While Chrome played a video, on 2026-12-31, events were left behind again, with the patch too. It isn't DXMT or Wine: a small
-native program with one Metal window does it, and so does one that draws into its own IOSurface and gives it to a plain
-`CALayer`. None of the ways to present that we tried changes it: with and without display sync, with a transaction, two
-drawables, a minimum duration, or letting go of the layer first.
+On 2026-12-31 the count, read every 5 seconds, grew only in the minutes when Chrome played a video of a streaming site. It
+grew then with Revit standing still too, and in every minute without that video it stood still:
 
-| Program | Video playing | No video |
+| What ran, with the patch | That video playing | Not playing |
 |---|---|---|
-| native window, 40 frames, then closed | 4 to 6, once 42 | 0 |
-| `winswap present 20`, patched DXMT | 6 to 55 | 0 |
-| Wine's `d2d1` tests, 48 or 91 programs, 12 at a time | 199 (48 programs) | 0 (91 programs) |
+| Revit open, nothing drawing | 22 in 21 seconds | 0 |
 | Revit 2027.4, changing views all the time | 63 in 1.3 minutes | 0 in 25 minutes |
+| Wine's `d2d1` tests, 12 at a time | 199 (48 programs) | 0 (91 programs) |
 
-At that rate Revit alone would need about 22 hours of drawing to use up the 65,535. They come back only with a restart.
-`ioclasscount IOSurfaceSharedEvent` says how many there are. On the night of 2026-12-30 they ran out in under three hours, with
-video playing and many tests and programs drawing; which of them took most isn't known.
+So these don't come from DXMT, as far as this shows. Whether Chrome or macOS loses them isn't known, nor whether windows
+that draw at the same time add to it. A plain H.264 file in Chrome lost none. On the night of 2026-12-30 all 65,535 ran out in
+under three hours, faster than anything measured since; the cause isn't known. `ioclasscount IOSurfaceSharedEvent` says how
+many there are, and only a restart gives them back.
 
 ## What it costs
 

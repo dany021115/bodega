@@ -96,9 +96,9 @@ each), exported to PDF and opened again in a new session with its changes. Large
 - DXMT as published leaves Metal shared events behind while Revit draws, one or two for each change of view. macOS has 65,535
   for the whole computer; when they run out, programs that use Metal fail until a restart. [`wine/dxmt`](../../wine/dxmt)
   has a patch, which Bodega doesn't install by itself.
-- While a video plays, macOS itself leaves some of those events behind, for every program that draws with Metal: Revit lost
-  63 in 1.3 minutes of constant drawing, and none without a video. We found no way around it. Restart the Mac now and then;
-  `ioclasscount IOSurfaceSharedEvent` says how many there are.
+- Those events also ran low without Revit's doing: with a streaming site's video playing in Chrome the Mac lost about one a
+  second, with Revit standing still too, and none without it. `ioclasscount IOSurfaceSharedEvent` says how many there are;
+  restart the Mac when they get near the limit.
 - "Licensing Error: Web browser runtime could not be initialized" comes when the trial notice is closed before its page is
   drawn: 4 of 6 starts, and none of 5 when it was left alone for 12 seconds. Close the message; Revit goes on. Wait for the
   notice to show its text before you close it.
