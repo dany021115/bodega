@@ -1,0 +1,84 @@
+RichEdit replaces a range's text without touching the rest, and undoes it.
+
+ITextRange::SetText left its change open in the undo list. ITextDocument::Undo
+then stopped the program with "Assertion failed ... undo.c". SetText now closes
+its step, and undo closes one that anybody else left open.
+
+It also put one end of the selection at the range and typed the text there, so
+what lay between the caret and the range was lost. The selection is now kept
+out of the way and put back. The range's end was wrong unless it began at 0.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/tomundo.c, on an M6 with macOS 27.3 under
+Rosetta: before, a replacement in the middle lost text and the undo ended the
+program; after, 11 of 11 pass. Wine's own riched20 tests: no failures. Revit
+2027.4 had stopped with this assertion after notes were edited.
+
+diff --git a/dlls/riched20/richole.c b/dlls/riched20/richole.c
+--- a/dlls/riched20/richole.c
++++ b/dlls/riched20/richole.c
+@@ -1801,7 +1801,7 @@
+     ME_TextEditor *editor;
+     ME_Cursor cursor;
+     ME_Style *style;
+-    int len;
++    int len, inserted, i, ofs[2];
+ 
+     TRACE("(%p)->(%s)\n", This, debugstr_w(str));
+ 
+@@ -1821,23 +1821,30 @@
+     {
+         /* will update this range as well */
+         textranges_update_ranges(This->child.reole, This->start, This->end, RANGE_UPDATE_DELETE);
++        ME_CommitUndo(editor);
+         return S_OK;
+     }
+ 
+     /* it's safer not to rely on stored BSTR length */
+     len = lstrlenW(str);
+-    cursor = editor->pCursors[0];
++    for (i = 0; i < 2; i++) ofs[i] = ME_GetCursorOfs( &editor->pCursors[i] );
++    /* inserting takes the place of the selection, so there must be none */
+     cursor_from_char_ofs( editor, This->start, &editor->pCursors[0] );
++    editor->pCursors[1] = editor->pCursors[0];
+     style = style_get_insert_style( editor, editor->pCursors );
++    inserted = -ME_GetTextLength( editor );
+     ME_InsertTextFromCursor(editor, 0, str, len, style);
++    inserted += ME_GetTextLength( editor );
+     ME_ReleaseStyle(style);
+-    editor->pCursors[0] = cursor;
++    for (i = 0; i < 2; i++)
++        cursor_from_char_ofs( editor, ofs[i] > This->start ? ofs[i] + inserted : ofs[i], &editor->pCursors[i] );
+ 
+-    if (len < This->end - This->start)
+-        textranges_update_ranges(This->child.reole, This->start + len, This->end, RANGE_UPDATE_DELETE);
+-    else
+-        This->end = len - This->start;
++    if (inserted < This->end - This->start)
++        textranges_update_ranges(This->child.reole, This->start + inserted, This->end, RANGE_UPDATE_DELETE);
++    else
++        This->end = This->start + inserted;
+ 
++    ME_CommitUndo(editor);
+     return S_OK;
+ }
+ 
+diff --git a/dlls/riched20/undo.c b/dlls/riched20/undo.c
+--- a/dlls/riched20/undo.c
++++ b/dlls/riched20/undo.c
+@@ -415,11 +415,13 @@
+ 
+   if (editor_undo_ignored(editor)) return FALSE;
+   assert(nMode == umAddToUndo || nMode == umIgnore);
++
++  /* a change that nobody committed is a step of its own */
++  if (nMode == umAddToUndo) ME_CommitUndo(editor);
+ 
+   head = list_head( &editor->undo_stack );
+   if (!head) return FALSE;
+ 
+-  /* watch out for uncommitted transactions ! */
+   undo = LIST_ENTRY( head, struct undo_item, entry );
+   assert(undo->type == undo_end_transaction
+         || undo->type == undo_potential_end_transaction);

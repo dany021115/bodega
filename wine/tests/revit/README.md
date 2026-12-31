@@ -2,7 +2,7 @@
 
 `revitcheck.c` checks, one line each, what Autodesk Revit 2027, its installer and its licensing service need from Windows
 and Wine 11.0 lacks; `patches/0032` to `patches/0044` are the fixes. The programs under "One program per fix" check `0045`
-to `0070`. It needs nothing of Autodesk's. Every line should
+to `0071`. It needs nothing of Autodesk's. Every line should
 pass on Windows too, by Microsoft's documentation; nobody has run it there yet. Passing here doesn't mean that Revit runs: that is tested with Revit itself, see
 [`tool/revit/`](../../../tool/revit/README.md).
 
@@ -52,6 +52,7 @@ They ran on Wine only: nobody has run them on Windows yet.
 | `tomlist.c`, `tomsave.c` | list levels; indents in written RTF | `0059`, `0060` |
 | `tomsplit.c` | an empty text split into paragraphs and lines | `0068` |
 | `tomfont.c` | font sizes in points on a range, and text typed after them | `0069` |
+| `tomundo.c` | replacing a range's text, and undoing it | `0071` |
 | `hidelayer.cpp` | a drawing hides with its parent window; look at its window, which shows the colours its first lines say | `0070` |
 | `ecshort.c` | ECDSA with hashes of any size | `0061` |
 | `emftext.cpp` | what RichEdit draws into a metafile, and at a zoom | `0062`, `0063`, `0065` |

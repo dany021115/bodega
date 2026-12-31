@@ -79,6 +79,7 @@ yet. The paragraphs under the table give the details and the measurements.
 | `0068` riched20-empty-text-moves-nowhere | Programs that split an empty text into paragraphs or lines never ended. | Revit, sheets with an empty label in the title block | general | not sent, corrects `0040` | Bodega |
 | `0069` riched20-font-sizes-of-a-range-in-points | Text whose size a program sets through the object model came out at one twentieth of it. | Revit, editing a text note in place | general | not sent, 11.0 has the same code | Bodega |
 | `0070` winemac-surfaces-hide-with-their-parents | A drawing stayed on the screen after the program hid the window that holds it. | Revit, the Home page with a project open | general | not sent, 11.0 has the same code | Bodega |
+| `0071` riched20-undo-of-a-replaced-range | Revit stopped with "Assertion failed ... undo.c" after notes were edited, and text replaced in the middle of a note could take what was before it along. | Revit, text notes |
 
 `0004` was an overlay-window attempt at what `0007` fixes. It was replaced the next day and its number was not reused.
 
@@ -165,5 +166,6 @@ yet. The paragraphs under the table give the details and the measurements.
 - `0068-riched20-empty-text-moves-nowhere.patch`: collapsing a range counts as a move only when its start moves. Revit hung on the screen and in PDF exports without it. Checked with `tests/revit/tomsplit.c` (6 of 12 failed before).
 - `0069-riched20-font-sizes-of-a-range-in-points.patch`: `ITextFont`'s size, position and kerning are converted from points to twips on a range too. Checked with `tests/revit/tomfont.c` (7 of 9 failed before).
 - `0070-winemac-surfaces-hide-with-their-parents.patch`: the Cocoa view of a client surface is hidden while its window or a parent of it is. Checked by looking at `tests/revit/hidelayer.cpp`.
+- `0071-riched20-undo-of-a-replaced-range.patch`: `ITextRange::SetText` closes its undo step, leaves the text before the range alone and reports the range's new end. Undoing a replaced text ended the program. Checked with `tests/revit/tomundo.c` (it stopped at the third of 11 checks before).
 
-The checks of `0045` to `0070` ran on 2026-12-29 and 2026-12-30 on an M6 with macOS 27.3 under Rosetta, on the CrossOver tree.
+The checks of `0045` to `0071` ran on 2026-12-29 and 2026-12-30 on an M6 with macOS 27.3 under Rosetta, on the CrossOver tree.
