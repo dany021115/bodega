@@ -86,9 +86,9 @@ each), exported to PDF and opened again in a new session with its changes. Large
 
 ## Known to be missing or untested
 
-- DXMT leaves a few Metal shared events behind while Revit draws (49 in four minutes, once). macOS has 65,535 for the whole
-  computer; when they run out, programs that use Metal fail until a restart. Not fixed; count them with
-  `ioclasscount IOSurfaceSharedEvent`.
+- DXMT as published leaves Metal shared events behind while Revit draws, one or two for each change of view. macOS has 65,535
+  for the whole computer; when they run out, programs that use Metal fail until a restart. [`wine/dxmt`](../../wine/dxmt)
+  has a patch, which Bodega doesn't install by itself.
 - The first plan of a session waits about 36 seconds while the steel connections load.
 - The level of a nested list is lost when a text is saved as RTF.
 - An empty Home page can stay under the drawing after Ctrl+D.
