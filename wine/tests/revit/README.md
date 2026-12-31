@@ -2,7 +2,7 @@
 
 `revitcheck.c` checks, one line each, what Autodesk Revit 2027, its installer and its licensing service need from Windows
 and Wine 11.0 lacks; `patches/0032` to `patches/0044` are the fixes. The programs under "One program per fix" check `0045`
-to `0067`. It needs nothing of Autodesk's. Every line should
+to `0068`. It needs nothing of Autodesk's. Every line should
 pass on Windows too, by Microsoft's documentation; nobody has run it there yet. Passing here doesn't mean that Revit runs: that is tested with Revit itself, see
 [`tool/revit/`](../../../tool/revit/README.md).
 
@@ -50,6 +50,7 @@ They ran on Wine only: nobody has run them on Windows yet.
 | `ntlmloc.c` | logging in on the same computer, and what must be refused | `0056` |
 | `cxxsize.c` | the size of the C++ exception record | `0058` |
 | `tomlist.c`, `tomsave.c` | list levels; indents in written RTF | `0059`, `0060` |
+| `tomsplit.c` | an empty text split into paragraphs and lines | `0068` |
 | `ecshort.c` | ECDSA with hashes of any size | `0061` |
 | `emftext.cpp` | what RichEdit draws into a metafile, and at a zoom | `0062`, `0063`, `0065` |
 | `certstore.c` | the certificate stores that Windows always has | `0066`, `0067` |
@@ -57,7 +58,7 @@ They ran on Wine only: nobody has run them on Windows yet.
 `0048` has no check. `0064` is checked with Wine's own `dlls/d2d1/tests/d2d1.c` on DXMT.
 
 ```
-for f in gsslot golast ncryptecc pipestate sspi sid sector fsstat volname restr grpriv ntlmloc cxxsize tomlist tomsave ecshort certstore; do
+for f in gsslot golast ncryptecc pipestate sspi sid sector fsstat volname restr grpriv ntlmloc cxxsize tomlist tomsave tomsplit ecshort certstore; do
   x86_64-w64-mingw32-gcc -O1 -static $f.c -o $f.exe -lncrypt -lbcrypt -lcrypt32 -lsecur32 -lws2_32 -lole32 -loleaut32 -luuid -lgdi32 -lntdll -ladvapi32
 done
 x86_64-w64-mingw32-g++ -O1 -static emftext.cpp -o emftext.exe -lgdi32 -lole32 -luuid
