@@ -2,7 +2,7 @@
 
 `revitcheck.c` checks, one line each, what Autodesk Revit 2027, its installer and its licensing service need from Windows
 and Wine 11.0 lacks; `patches/0032` to `patches/0044` are the fixes. The programs under "One program per fix" check `0045`
-to `0068`. It needs nothing of Autodesk's. Every line should
+to `0070`. It needs nothing of Autodesk's. Every line should
 pass on Windows too, by Microsoft's documentation; nobody has run it there yet. Passing here doesn't mean that Revit runs: that is tested with Revit itself, see
 [`tool/revit/`](../../../tool/revit/README.md).
 
@@ -51,6 +51,8 @@ They ran on Wine only: nobody has run them on Windows yet.
 | `cxxsize.c` | the size of the C++ exception record | `0058` |
 | `tomlist.c`, `tomsave.c` | list levels; indents in written RTF | `0059`, `0060` |
 | `tomsplit.c` | an empty text split into paragraphs and lines | `0068` |
+| `tomfont.c` | font sizes in points on a range, and text typed after them | `0069` |
+| `hidelayer.cpp` | a drawing hides with its parent window; look at its window, which shows the colours its first lines say | `0070` |
 | `ecshort.c` | ECDSA with hashes of any size | `0061` |
 | `emftext.cpp` | what RichEdit draws into a metafile, and at a zoom | `0062`, `0063`, `0065` |
 | `certstore.c` | the certificate stores that Windows always has | `0066`, `0067` |
@@ -62,6 +64,7 @@ for f in gsslot golast ncryptecc pipestate sspi sid sector fsstat volname restr 
   x86_64-w64-mingw32-gcc -O1 -static $f.c -o $f.exe -lncrypt -lbcrypt -lcrypt32 -lsecur32 -lws2_32 -lole32 -loleaut32 -luuid -lgdi32 -lntdll -ladvapi32
 done
 x86_64-w64-mingw32-g++ -O1 -static emftext.cpp -o emftext.exe -lgdi32 -lole32 -luuid
+x86_64-w64-mingw32-g++ -O1 -static hidelayer.cpp -o hidelayer.exe -ld3d11 -lgdi32 -luser32
 ```
 
 `certstore.c` adds a certificate made for the test to the current user's TrustedPublisher store and takes it out again; its

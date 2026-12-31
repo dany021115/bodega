@@ -1,0 +1,49 @@
+RichEdit takes the size, position and kerning of a range's font in points.
+
+ITextFont::SetSize, SetPosition and SetKerning put the points they got where
+RichEdit keeps twips, so 9.5 points became 9 twips. Reading them back and
+giving a range a copied font did convert. Sizes now round to the nearest twip
+instead of down. Revit sets the size of a text note this way when it is edited
+in place, so its letters were one twentieth of their size.
+
+Upstream: not sent; Wine 11.0 has the same code.
+
+Checked 2026-12-30 with tests/revit/tomfont.c, on an M6 with macOS 27.3 under
+Rosetta: 7 of 9 checks failed before, none after. Wine's own riched20 tests:
+no failures. In Revit 2027.4 a note was edited in place and kept what was typed.
+
+diff --git a/dlls/riched20/richole.c b/dlls/riched20/richole.c
+--- a/dlls/riched20/richole.c
++++ b/dlls/riched20/richole.c
+@@ -405,9 +405,9 @@
+     return value * 72.0 / 1440;
+ }
+ 
+-static inline FLOAT points_to_twips(FLOAT value)
++static inline LONG points_to_twips(FLOAT value)
+ {
+-    return value * 1440 / 72.0;
++    return value < 0 ? value * 20.0f - 0.5f : value * 20.0f + 0.5f;
+ }
+ 
+ static HRESULT get_textfont_prop_for_pos(const struct text_services *services, int pos, enum textfont_prop_id propid,
+@@ -780,16 +780,16 @@
+             fmt.crTextColor = value->l;
+         break;
+     case FONT_KERNING:
+-        fmt.wKerning = value->f;
++        fmt.wKerning = points_to_twips(value->f);
+         break;
+     case FONT_LANGID:
+         fmt.lcid = value->l;
+         break;
+     case FONT_POSITION:
+-        fmt.yOffset = value->f;
++        fmt.yOffset = points_to_twips(value->f);
+         break;
+     case FONT_SIZE:
+-        fmt.yHeight = value->f;
++        fmt.yHeight = points_to_twips(value->f);
+         break;
+     case FONT_SPACING:
+         fmt.sSpacing = value->f;

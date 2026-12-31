@@ -1,7 +1,7 @@
 # Autodesk Revit 2027 in Bodega
 
 **It runs, on one Mac.** On 2026-12-30 Revit 2027.4 (trial) ran on an M6 with macOS 27.3, on Bodega's published engine
-of 2026-12-18 with the libraries that `0032` to `0068` change (except `0041`) built here and swapped in one by one. No
+of 2026-12-18 with the libraries that `0032` to `0070` change (except `0041`) built here and swapped in one by one. No
 complete engine has been built from the whole series yet. What ran: Autodesk's sample project with its cover sheet, a floor plan and a 3D view, a new project with
 walls, saving it as a new file and opening it again in a new session, and a small house with seven sheets, exported to PDF. Nobody has repeated it on another Mac, and nobody has
 worked in it for hours.
@@ -15,7 +15,7 @@ not to work.
 
 | Need | Where it comes from |
 |---|---|
-| App package signatures, registry hives, services in session 0, `.config` folders, RichEdit's object model and more | engine patches `0032` to `0068` |
+| App package signatures, registry hives, services in session 0, `.config` folders, RichEdit's object model and more | engine patches `0032` to `0070` |
 | .NET Framework 4.8 | Bodega, `deps install <bottle> dotnet48 all` |
 | WebView2, for sign-in and the Home page | Bodega, `deps install <bottle> webview2 x64` |
 | .NET Desktop 10, Visual C++ 2022 | Autodesk's own installer |
@@ -91,8 +91,7 @@ each), exported to PDF and opened again in a new session with its changes. Large
   has a patch, which Bodega doesn't install by itself.
 - The first plan of a session waits about 36 seconds while the steel connections load.
 - The level of a nested list is lost when a text is saved as RTF.
-- An empty Home page can stay under the drawing after Ctrl+D.
-- Arcs of exactly 180 degrees in some annotation families, such as `M_Door Tag`, are drawn mirrored.
-- Editing a text note in place shows tiny text, and typed characters may not stay.
+- The two half circles of the annotation family `M_Door Tag` are drawn mirrored. Half circles drawn in a project, in any
+  direction, are right; the cause is unknown. Editing the family without them avoids it.
 - Wine's `powershell.exe` is a stand-in without an engine, so installers that run PowerShell scripts skip those steps.
 - Cloud models, printing and long sessions are untested.

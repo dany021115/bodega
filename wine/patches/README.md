@@ -77,6 +77,8 @@ yet. The paragraphs under the table give the details and the measurements.
 | `0066` crypt32-predefined-stores-exist | Certificate stores that Windows always has were not found. | Revit's "Always Load" for signed add-ins | general | not sent, 11.0 is the same | Bodega |
 | `0067` crypt32-registry-stores-write-at-once | A trusted certificate was forgotten unless the program closed the store. | Revit's "Always Load" for signed add-ins | general | not sent, 11.0's tests mark it as todo | Bodega |
 | `0068` riched20-empty-text-moves-nowhere | Programs that split an empty text into paragraphs or lines never ended. | Revit, sheets with an empty label in the title block | general | not sent, corrects `0040` | Bodega |
+| `0069` riched20-font-sizes-of-a-range-in-points | Text whose size a program sets through the object model came out at one twentieth of it. | Revit, editing a text note in place | general | not sent, 11.0 has the same code | Bodega |
+| `0070` winemac-surfaces-hide-with-their-parents | A drawing stayed on the screen after the program hid the window that holds it. | Revit, the Home page with a project open | general | not sent, 11.0 has the same code | Bodega |
 
 `0004` was an overlay-window attempt at what `0007` fixes. It was replaced the next day and its number was not reused.
 
@@ -161,5 +163,7 @@ yet. The paragraphs under the table give the details and the measurements.
 - `0066-crypt32-predefined-stores-exist.patch`: the stores that every Windows has open as existing ones, also when their registry key isn't there yet. Checked with `tests/revit/certstore.c` (8 of 20 failed before).
 - `0067-crypt32-registry-stores-write-at-once.patch`: additions and deletions in a registry store are written at once. Two of Wine's own todo checks pass. Checked with `tests/revit/certstore.c` (23 checks).
 - `0068-riched20-empty-text-moves-nowhere.patch`: collapsing a range counts as a move only when its start moves. Revit hung on the screen and in PDF exports without it. Checked with `tests/revit/tomsplit.c` (6 of 12 failed before).
+- `0069-riched20-font-sizes-of-a-range-in-points.patch`: `ITextFont`'s size, position and kerning are converted from points to twips on a range too. Checked with `tests/revit/tomfont.c` (7 of 9 failed before).
+- `0070-winemac-surfaces-hide-with-their-parents.patch`: the Cocoa view of a client surface is hidden while its window or a parent of it is. Checked by looking at `tests/revit/hidelayer.cpp`.
 
-The checks of `0045` to `0068` ran on 2026-12-29 and 2026-12-30 on an M6 with macOS 27.3 under Rosetta, on the CrossOver tree.
+The checks of `0045` to `0070` ran on 2026-12-29 and 2026-12-30 on an M6 with macOS 27.3 under Rosetta, on the CrossOver tree.
