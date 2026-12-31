@@ -94,4 +94,6 @@ each), exported to PDF and opened again in a new session with its changes. Large
 - The two half circles of the annotation family `M_Door Tag` are drawn mirrored. Half circles drawn in a project, in any
   direction, are right; the cause is unknown. Editing the family without them avoids it.
 - Wine's `powershell.exe` is a stand-in without an engine, so installers that run PowerShell scripts skip those steps.
-- Cloud models, printing and long sessions are untested.
+- Autodesk's helper for cloud models, `RevitAccelerator.exe`, ends about two minutes after it starts: it asks Windows for its
+  colour theme through `System.Runtime.WindowsRuntime`, which .NET 4.8 doesn't bring into a bottle. Revit goes on without it.
+- Cloud models, printing on paper and long sessions are untested.
