@@ -3,7 +3,7 @@
 **It runs, on one Mac.** On 2026-12-30 Revit 2027.4 (trial) ran on an M6 with macOS 27.3, on Bodega's published engine
 of 2026-12-18 with the libraries that `0032` to `0068` change (except `0041`) built here and swapped in one by one. No
 complete engine has been built from the whole series yet. What ran: Autodesk's sample project with its cover sheet, a floor plan and a 3D view, a new project with
-walls, saving it as a new file and opening it again in a new session. Nobody has repeated it on another Mac, and nobody has
+walls, saving it as a new file and opening it again in a new session, and a small house with seven sheets, exported to PDF. Nobody has repeated it on another Mac, and nobody has
 worked in it for hours.
 
 Nothing here touches Autodesk's installer, licence checks or sign-in. The engine patches add Windows behaviour that Wine
@@ -78,6 +78,12 @@ reg add "HKCU\Software\Wine\AppDefaults\msedgewebview2.exe" /v CommandLineAppend
 reg add "HKCU\Software\Wine\AppDefaults\AdskAccessUIHost.exe" /v CommandLineAppend /t REG_SZ /d "--in-process-gpu --disable-gpu" /f
 ```
 
+## Projects outside the bottle
+
+Keep projects in a folder of the Mac, not in the bottle's `C:`. Revit reaches it through the bottle's `Z:` drive, for example
+`Z:\Users\<you>\Documents\…\house.rvt`. On 2026-12-30 a 61 MB project was opened there, changed, saved twice (2 to 3 seconds
+each), exported to PDF and opened again in a new session with its changes. Larger and workshared projects are untested there.
+
 ## Known to be missing or untested
 
 - DXMT leaves a few Metal shared events behind while Revit draws (49 in four minutes, once). macOS has 65,535 for the whole
@@ -86,5 +92,7 @@ reg add "HKCU\Software\Wine\AppDefaults\AdskAccessUIHost.exe" /v CommandLineAppe
 - The first plan of a session waits about 36 seconds while the steel connections load.
 - The level of a nested list is lost when a text is saved as RTF.
 - An empty Home page can stay under the drawing after Ctrl+D.
+- Arcs of exactly 180 degrees in some annotation families, such as `M_Door Tag`, are drawn mirrored.
+- Editing a text note in place shows tiny text, and typed characters may not stay.
 - Wine's `powershell.exe` is a stand-in without an engine, so installers that run PowerShell scripts skip those steps.
 - Cloud models, printing and long sessions are untested.
