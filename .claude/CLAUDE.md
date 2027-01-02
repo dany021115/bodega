@@ -4,7 +4,7 @@ Open-source launcher to play Windows games on Apple Silicon Macs and on x86_64 L
 
 ## Language
 
-Everything that goes into git is in English: code, comments, docs, `.sdd/` specs (this overrides the `sdd` skill's Spanish default), commit messages, branch names, tags, pull request titles and bodies, workflow and step names, and script messages. The only Spanish in the repo is the translation: `apps/bodega/lib/l10n/app_es.arb`, `apps/bodega/macos/Runner/es.lproj/*.strings` the `[es]` keys of `packaging/linux/bodega.desktop`, and the website's `site/es.json`; besides them, only the language menu's own name for Spanish, which is written in Spanish. Talking to the user stays in Spanish.
+Everything that goes into git is in English: code, comments, docs, `.sdd/` specs (this overrides the `sdd` skill's Spanish default), commit messages, branch names, tags, pull request titles and bodies, workflow and step names, and script messages. The only Spanish in the repo is the translation: `apps/bodega/lib/l10n/app_es.arb`, `apps/bodega/macos/Runner/es.lproj/*.strings`, `android/Resources/es.lproj/*.strings`, the `[es]` keys of `packaging/linux/bodega.desktop`, and the website's `site/es.json`; besides them, only the language menu's own name for Spanish, which is written in Spanish. Talking to the user stays in Spanish.
 
 ## Repo
 
@@ -12,6 +12,7 @@ Pub workspace (root `pubspec.yaml`):
 
 - `packages/engine`: pure Dart. The engine and the `bodega` CLI. Knows nothing about Flutter. Runs on macOS and on Linux (x86_64, Ubuntu 24.04+).
 - `apps/bodega`: the app, for macOS and Linux, with TeeShot's clean architecture. On Windows it is only the rooms (`RoomsApp`, `.sdd/windows-rooms/`), built and installed by `release-windows.yml` with `packaging/windows/bodega.iss`.
+- `android/`: `Bodega Android.app`, the optional Android engine for the Mac (Swift, on Avo pinned in `inputs.json`), built by `android/build.sh` and published by `release-android.yml`; the app's runner also compiles its `Engine`, `Screen`, `Controls` and `ControlsView`. Specs in `.sdd/android-support/`.
 - `wine/`: the recipe, patches and inputs that build Wine and its host libraries.
 - `lan/`: `bodega-lan`, the rooms' helper (Rust, iroh and tun-rs), installed set-user-ID root by the app on demand; on Windows, a service (`--service`, as SYSTEM) holds the TAP adapter and the room runs as the user. `lan/relay/` says how to run the relay.
 - `site/`: the website, plain HTML, CSS and JavaScript with no build step, deployed to GitHub Pages by `.github/workflows/pages.yml`. It loads nothing from other hosts but the release list from GitHub's API and the visitors' opinions from Bodega's Supabase project (`site/supabase/migrations/` is its database, applied with `supabase db push --workdir site`, `.sdd/archive/2026-12-23-site-feedback/`; only its publishable key may be in the repo); `tool/site_test.mjs` holds its links to an allowed list.

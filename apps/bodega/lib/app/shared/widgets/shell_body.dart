@@ -13,6 +13,7 @@ import 'package:bodega/app/shared/text/hint_text.dart';
 import 'package:bodega/app/shared/text/switch_text.dart';
 import 'package:bodega/app/shared/widgets/install_panel.dart';
 import 'package:bodega/app/shared/widgets/needs_dialog.dart';
+import 'package:bodega/app/shared/widgets/shell_state.dart';
 import 'package:bodega/app/shared/widgets/update_dialog.dart';
 import 'package:bodega/device/helpers/app_toast.dart';
 import 'package:bodega/device/router/manager.dart';
@@ -41,6 +42,10 @@ final helpPage = Uri.parse('https://github.com/dany021115/bodega#readme');
 
 class _ShellBodyState extends State<ShellBody> {
   Future<void> _onMenu(MethodCall call) async {
+    if (call.method == 'fullScreen') {
+      fullScreen.value = call.arguments == true;
+      return;
+    }
     // Over a dialog the menu does nothing, as the dialog is what is asked.
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     switch (call.method) {

@@ -149,6 +149,14 @@ class _SideBarState extends State<SideBar> {
                   AppRoute.switchGames,
                   '/switch',
                 ),
+              // AN1: a generic phone, never Google's robot.
+              if (caps.androidGames)
+                _section(
+                  Icons.smartphone_rounded,
+                  l10n.navAndroid,
+                  AppRoute.android,
+                  '/android',
+                ),
               // LN9: rooms, to play LAN games with friends elsewhere.
               if (caps.lanPlay)
                 _section(

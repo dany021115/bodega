@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:bodega/app/bloc/android/android_bloc.dart';
 import 'package:bodega/app/bloc/backends/backends_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
@@ -103,6 +104,8 @@ class _BodegaAppState extends State<BodegaApp> {
         // LN9: the room lives while you move between pages.
         BlocProvider.value(value: getIt<LanBloc>()),
         BlocProvider.value(value: getIt<SwitchBloc>()),
+        // An install goes on while you move between pages.
+        BlocProvider.value(value: getIt<AndroidBloc>()),
         BlocProvider.value(value: getIt<LocaleBloc>()),
         BlocProvider.value(value: getIt<ViewModeBloc>()),
         BlocProvider(create: (_) => getIt<SectionsBloc>()),

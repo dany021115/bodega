@@ -1,4 +1,5 @@
 import 'package:bodega/data/service/repository_call.dart';
+import 'package:bodega/domain/entities/android_problem.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/path_problem.dart';
 import 'package:bodega/domain/entities/runtime_block.dart';
@@ -318,6 +319,11 @@ void main() {
         const engine.NoSwitchKeys('/g/notes.txt'),
         const AppError.noSwitchKeys('/g/notes.txt'),
       ),
+      for (final problem in engine.AndroidProblem.values)
+        (
+          engine.AndroidFailed(problem, 'no'),
+          AppError.android(AndroidProblem.values.byName(problem.name)),
+        ),
       // What the app never triggers (design §5).
       (const engine.NotAvailable('SDL', 'Linux'), const AppError.unknown()),
       (const engine.NotDownloadable('d3dmetal'), const AppError.unknown()),
@@ -345,7 +351,7 @@ void main() {
     test('the cases hold every failure of the engine', () {
       expect({
         for (final (failure, _) in cases) failure.runtimeType,
-      }, hasLength(43));
+      }, hasLength(44));
     });
   });
 

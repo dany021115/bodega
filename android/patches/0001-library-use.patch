@@ -1,0 +1,44 @@
+diff --git a/host/AvoKit/Sources/AvoDaemonCore/GPURenderer.swift b/host/AvoKit/Sources/AvoDaemonCore/GPURenderer.swift
+index d2f7045..d8bfc01 100644
+--- a/host/AvoKit/Sources/AvoDaemonCore/GPURenderer.swift
++++ b/host/AvoKit/Sources/AvoDaemonCore/GPURenderer.swift
+@@ -62,7 +62,7 @@ public struct AndroidEmulator: Equatable, Sendable {
+     /// user can write, or the SDK's, is no place to load them from.
+     public static func lookup(home: URL, bundled: URL? = nil,
+                               override: String? = UserDefaults.standard.string(forKey: "AvoAndroidEmulator"),
+-                              ownOnly: Bool = SigningIdentity.isDeveloperID) -> Lookup {
++                              ownOnly: Bool = true) -> Lookup {
+         if ownOnly { return bundled.map(inspect) ?? .missing }
+         if let override, !override.isEmpty { return inspect(URL(filePath: override, directoryHint: .isDirectory)) }
+         if let bundled, case .found(let renderer) = inspect(bundled) { return .found(renderer) }
+@@ -85,7 +85,7 @@ public struct AndroidEmulator: Equatable, Sendable {
+     /// child, with Avo's permissions.
+     public static func bluetoothController(engine: URL?, home: URL,
+                                            override: String? = UserDefaults.standard.string(forKey: "AvoAndroidEmulator"),
+-                                           ownOnly: Bool = SigningIdentity.isDeveloperID) -> URL? {
++                                           ownOnly: Bool = true) -> URL? {
+         if let engine {
+             let rootcanal = engine.deletingLastPathComponent().deletingLastPathComponent()
+                 .appending(path: "Resources/bluetooth/rootcanal")
+diff --git a/host/AvoKit/Sources/AvoKit/GraphicsSettings.swift b/host/AvoKit/Sources/AvoKit/GraphicsSettings.swift
+index f29b5a3..d54f3a7 100644
+--- a/host/AvoKit/Sources/AvoKit/GraphicsSettings.swift
++++ b/host/AvoKit/Sources/AvoKit/GraphicsSettings.swift
+@@ -478,6 +478,9 @@ extension VMConfig {
+         return ResolvedGraphics(settings: changes.applied(to: base), profile: profile, reason: reason, changes: changes, base: base)
+     }
+ 
++    /// Android's own screen, for an app that shows it. Set before the core is made.
++    nonisolated(unsafe) public static var fixedAndroidScreen: DisplayRequest?
++
+     /// Android's own screen (display 0) for a boot. Nobody sees it, but
+     /// Android sizes resources from it and apps can read it
+     /// (Resources.getSystem()), so it is what a new app window gets from the
+@@ -487,6 +490,7 @@ extension VMConfig {
+     /// screen (`device`), part of that hardware. It changes when Android
+     /// starts again.
+     public func androidScreen(device: DeviceProfile.Display?, backingScale: Double) -> DisplayRequest {
++        if let fixed = Self.fixedAndroidScreen { return fixed }
+         var settings = appGraphics
+         settings.antiAliasing = .off
+         if emulateHardware, device != nil { settings.mode = .deviceProfile }

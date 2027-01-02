@@ -68,6 +68,9 @@ typedef HostCapabilities = ({
   List<String> syncModes,
   bool switchGames,
 
+  /// Android in a window (AN1): Macs with Apple silicon, whatever their macOS.
+  bool androidGames,
+
   /// DXVK's async compiling: only the Mac's DXVK reads `DXVK_ASYNC` (RE8).
   bool dxvkAsync,
 
@@ -158,6 +161,9 @@ abstract class HostPlatform {
 
   /// Why Mach9 cannot run here, or null when it can (MR2).
   RuntimeBlock? get mach9Block;
+
+  /// Why this host cannot run the Android engine, or null when it can (AN1).
+  RuntimeBlock? get androidBlock => RuntimeBlock.notThisHost;
 
   /// The Team ID that signs [path], once `codesign --verify --strict` (with
   /// [deep], the whole bundle) passes; [RuntimeNotTrusted] otherwise (MR5).

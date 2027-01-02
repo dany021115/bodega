@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bodega/app/bloc/setup/setup_bloc.dart';
+import 'package:bodega/app/presentation/android/android_page.dart';
 import 'package:bodega/app/presentation/backends/backends_page.dart';
 import 'package:bodega/app/presentation/bottles/bottle_detail_page.dart';
 import 'package:bodega/app/presentation/catalog/catalog_detail_page.dart';
@@ -38,6 +39,9 @@ enum AppRoute {
 
   /// The Switch games, at `/switch`: `switch` is a Dart keyword.
   switchGames,
+
+  /// Android in a window (android-support).
+  android,
   catalog,
   catalogDetail,
 
@@ -113,6 +117,7 @@ GoRouter createRouter(SetupBloc setup) {
         routes: [
           _section(AppRoute.library, const LibraryPage()),
           _section(AppRoute.switchGames, const SwitchPage()),
+          _section(AppRoute.android, const AndroidPage()),
           _section(
             AppRoute.catalog,
             const CatalogPage(),

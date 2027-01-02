@@ -65,6 +65,12 @@ usage: bodega install <engine.tar.gz> <hostlibs.tar.gz>
        bodega switch stop <game>
        bodega switch keys <file.keys|folder>…
        bodega switch firmware <file|folder>
+       bodega android status
+       bodega android apps
+       bodega android open [package]
+       bodega android install <file.apk>
+       bodega android stop
+       bodega android remove [--all]
        bodega lan install
        bodega lan uninstall
        bodega lan open [--name <name>] [--relay <url>]

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:bodega/data/repository/update_repository_impl.dart';
 import 'package:bodega/data/service/downloader.dart';
+import 'package:bodega/data/service/signed_sums.dart';
 import 'package:bodega/domain/entities/app_error.dart';
 import 'package:bodega/domain/entities/app_update.dart';
 import 'package:dio/dio.dart';

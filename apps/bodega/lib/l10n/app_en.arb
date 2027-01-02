@@ -4965,5 +4965,673 @@
         "example": "iface: Operation not permitted"
       }
     }
+  },
+  "navAndroid": "Android",
+  "@navAndroid": {
+    "description": "The sidebar item that opens the page of Android in a window, and that page's title. A name, kept as it is."
+  },
+  "androidIntro": "A whole Android inside Bodega, to play its games without leaving it.",
+  "@androidIntro": {
+    "description": "On the Android page, under its title: what this is."
+  },
+  "androidNeedsMacos": "Android needs macOS {version} or later.",
+  "@androidNeedsMacos": {
+    "description": "On the Android page, instead of everything else, on a Mac with an older macOS.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "15.0"
+      }
+    }
+  },
+  "androidDownloadTitle": "Android {version} and its engine",
+  "@androidDownloadTitle": {
+    "description": "On the Android page before installing: the title of the row that tells what is downloaded. version is Android's.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "17"
+      }
+    }
+  },
+  "androidDownloadSize": "Downloads {download} and needs {disk} of free space.",
+  "@androidDownloadSize": {
+    "description": "On the Android page: what an install takes. Both are sizes with their unit.",
+    "placeholders": {
+      "download": {
+        "type": "String",
+        "example": "1.1 GB"
+      },
+      "disk": {
+        "type": "String",
+        "example": "6.0 GB"
+      }
+    }
+  },
+  "androidDownloadFrom": "Android comes from Google's own server, and the engine from Bodega's releases.",
+  "@androidDownloadFrom": {
+    "description": "On the Android page before installing: where the files come from."
+  },
+  "androidHonest": "Android says that it runs on a computer, so some online games and banking apps will not open.",
+  "@androidHonest": {
+    "description": "Small print on the Android page: its limits. Bodega does not hide that Android runs in a virtual machine."
+  },
+  "androidWithGoogle": "Also install Google Play",
+  "@androidWithGoogle": {
+    "description": "On the Android page before installing: a switch, off at first. Google Play is a name."
+  },
+  "androidGoogleNote": "A third party's package (MindTheGapps), not Google's nor Bodega's. Signing in or some apps may fail. You sign in inside Android: Bodega never sees your account.",
+  "@androidGoogleNote": {
+    "description": "On the Android page, under Google Play: who makes the package and what to expect. MindTheGapps is a name."
+  },
+  "androidInstall": "Install Android",
+  "@androidInstall": {
+    "description": "Main button of the Android page before installing."
+  },
+  "androidKept": "If you cancel, what has been downloaded stays, and the next try goes on from there.",
+  "@androidKept": {
+    "description": "On the Android page, under the progress of the install."
+  },
+  "androidStepPercent": "{step}: {percent}%",
+  "@androidStepPercent": {
+    "description": "On the Android page, under the progress bar. step is one of the androidStep texts.",
+    "placeholders": {
+      "step": {
+        "type": "String",
+        "example": "Downloading Android"
+      },
+      "percent": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "androidStepEngine": "Downloading the engine",
+  "@androidStepEngine": {
+    "description": "Progress on the Android page."
+  },
+  "androidStepInstallEngine": "Installing the engine",
+  "@androidStepInstallEngine": {
+    "description": "Progress on the Android page."
+  },
+  "androidStepDownload": "Downloading Android",
+  "@androidStepDownload": {
+    "description": "Progress on the Android page."
+  },
+  "androidStepUnpack": "Checking and unpacking Android",
+  "@androidStepUnpack": {
+    "description": "Progress on the Android page."
+  },
+  "androidStepApp": "Installing the app",
+  "@androidStepApp": {
+    "description": "Progress on the Android page: an Android app the user picked. Android may have to start first."
+  },
+  "androidStepGoogle": "Installing Google Play",
+  "@androidStepGoogle": {
+    "description": "Progress on the Android page: it downloads, and Android restarts a few times."
+  },
+  "androidStepGoogleRemove": "Removing Google Play",
+  "@androidStepGoogleRemove": {
+    "description": "Progress on the Android page."
+  },
+  "androidStepStop": "Saving and stopping Android",
+  "@androidStepStop": {
+    "description": "Progress on the Android page."
+  },
+  "androidStepRemove": "Removing Android",
+  "@androidStepRemove": {
+    "description": "Progress on the Android page."
+  },
+  "androidApps": "Your games and apps",
+  "@androidApps": {
+    "description": "Heading over the grid of apps installed in Android. Clicking one opens it."
+  },
+  "androidHome": "Home",
+  "@androidHome": {
+    "description": "First tab of the Android section: Bodega's own home with the installed games."
+  },
+  "androidSearch": "Search",
+  "@androidSearch": {
+    "description": "Hint of the field that filters the apps installed in Android by name."
+  },
+  "androidInstallFile": "Install APK",
+  "@androidInstallFile": {
+    "description": "Button that picks an Android app file (APK, XAPK, APKM or APKS) to install."
+  },
+  "androidAll": "All",
+  "@androidAll": {
+    "description": "Heading over all the apps installed in Android, below the last played."
+  },
+  "androidNotFound": "No game has that name.",
+  "@androidNotFound": {
+    "description": "In place of the apps when none matches the search."
+  },
+  "androidNone": "No games yet",
+  "@androidNone": {
+    "description": "Title of the Android home with nothing installed."
+  },
+  "androidNoneText": "Install an APK file with the button above, or drop it here.",
+  "@androidNoneText": {
+    "description": "Under androidNone, without Google Play."
+  },
+  "androidNoneGoogle": "Install them from Google Play, or drop an APK file here.",
+  "@androidNoneGoogle": {
+    "description": "Under androidNone, with Google Play installed."
+  },
+  "androidOpenNow": "Open now",
+  "@androidOpenNow": {
+    "description": "On the card of a game that is open in Android, in place of when it was last played."
+  },
+  "androidWhole": "The whole Android",
+  "@androidWhole": {
+    "description": "Opens Android's own home screen."
+  },
+  "androidWholeText": "Its home screen, its settings and all its apps",
+  "@androidWholeText": {
+    "description": "Under androidWhole."
+  },
+  "androidUninstall": "Uninstall",
+  "@androidUninstall": {
+    "description": "Uninstalls an app from Android: in its menu, and the button of the question."
+  },
+  "androidUninstallConfirm": "Its saved games in this Android are lost.",
+  "@androidUninstallConfirm": {
+    "description": "The question before uninstalling an app from Android."
+  },
+  "androidStarting": "Starting",
+  "@androidStarting": {
+    "description": "Android's state, beside its tabs."
+  },
+  "androidStopped": "Stopped",
+  "@androidStopped": {
+    "description": "Android's state, beside its tabs."
+  },
+  "androidStartingLong": "Starting Android…",
+  "@androidStartingLong": {
+    "description": "Over Android's screen until its first picture."
+  },
+  "androidStoppedLong": "Android is stopped.",
+  "@androidStoppedLong": {
+    "description": "In place of Android's screen when it is stopped."
+  },
+  "androidFailed": "Android could not start.",
+  "@androidFailed": {
+    "description": "In place of Android's screen; the engine's reason may follow."
+  },
+  "androidStart": "Start Android",
+  "@androidStart": {
+    "description": "Button under androidStoppedLong and androidFailed."
+  },
+  "androidStop": "Stop Android",
+  "@androidStop": {
+    "description": "Button in Android's settings: it saves and powers off."
+  },
+  "androidBack": "Back",
+  "@androidBack": {
+    "description": "Button of Android's bar: its back key."
+  },
+  "androidHomeButton": "Android's home",
+  "@androidHomeButton": {
+    "description": "Button of Android's bar: goes to its own home screen."
+  },
+  "androidRecent": "Recent apps",
+  "@androidRecent": {
+    "description": "Button of Android's bar: its recent apps."
+  },
+  "androidRotate": "Rotate",
+  "@androidRotate": {
+    "description": "Button of Android's bar: turns the screen upright or sideways."
+  },
+  "androidLouder": "Volume up",
+  "@androidLouder": {
+    "description": "Button of Android's bar."
+  },
+  "androidQuieter": "Volume down",
+  "@androidQuieter": {
+    "description": "Button of Android's bar."
+  },
+  "androidScreenshot": "Screenshot",
+  "@androidScreenshot": {
+    "description": "Button of Android's bar: saves the picture to a file."
+  },
+  "androidScreenshotSaved": "Screenshot saved",
+  "@androidScreenshotSaved": {
+    "description": "Toast after a screenshot of Android; its folder opens."
+  },
+  "androidFullScreen": "Full screen",
+  "@androidFullScreen": {
+    "description": "Button of Android's bar."
+  },
+  "androidLeaveFullScreen": "Hold Esc to leave full screen",
+  "@androidLeaveFullScreen": {
+    "description": "Over the game for some seconds on entering full screen. Esc is the key; a short press is Android's back."
+  },
+  "androidControls": "Controls",
+  "@androidControls": {
+    "description": "Opens the editor that puts keys and a controller on a game's touch buttons."
+  },
+  "androidControlsButton": "Button",
+  "@androidControlsButton": {
+    "description": "Adds a touch pressed by a key or a controller button."
+  },
+  "androidControlsStick": "Movement",
+  "@androidControlsStick": {
+    "description": "Adds a movement stick worked by four keys."
+  },
+  "androidControlsSwipe": "Swipe",
+  "@androidControlsSwipe": {
+    "description": "Adds a control where each key press is one swipe."
+  },
+  "androidControlsLook": "Look with the mouse",
+  "@androidControlsLook": {
+    "description": "Adds an area where the mouse looks around."
+  },
+  "androidControlsPad": "Controller",
+  "@androidControlsPad": {
+    "description": "Adds a button for the controller; also the row that says its button."
+  },
+  "androidControlsDone": "Done",
+  "@androidControlsDone": {
+    "description": "Closes the controls' editor."
+  },
+  "androidControlsUndo": "Put back as it was",
+  "@androidControlsUndo": {
+    "description": "Undoes what was changed since the editor was opened."
+  },
+  "androidControlsShow": "Show the keys while playing",
+  "@androidControlsShow": {
+    "description": "Turns the keys over the game on or off."
+  },
+  "androidControlsEmpty": "Add a control and drag it onto the game's button",
+  "@androidControlsEmpty": {
+    "description": "Under the editor's tools while the game has no controls."
+  },
+  "androidControlsKey": "Key",
+  "@androidControlsKey": {
+    "description": "The row of a control that says its key."
+  },
+  "androidControlsNone": "None",
+  "@androidControlsNone": {
+    "description": "No key or controller button."
+  },
+  "androidControlsPress": "Press a key",
+  "@androidControlsPress": {
+    "description": "The control waits for the key to use."
+  },
+  "androidControlsPressOrClick": "Press a key or click",
+  "@androidControlsPressOrClick": {
+    "description": "As above, and a mouse button also serves."
+  },
+  "androidControlsUp": "Up",
+  "@androidControlsUp": {
+    "description": "A direction of a control, before its key."
+  },
+  "androidControlsLeft": "Left",
+  "@androidControlsLeft": {
+    "description": "A direction of a control, before its key."
+  },
+  "androidControlsDown": "Down",
+  "@androidControlsDown": {
+    "description": "A direction of a control, before its key."
+  },
+  "androidControlsRight": "Right",
+  "@androidControlsRight": {
+    "description": "A direction of a control, before its key."
+  },
+  "androidControlsLookKey": "Take or leave the mouse",
+  "@androidControlsLookKey": {
+    "description": "The key that makes the mouse look, and stops it."
+  },
+  "androidControlsSize": "Size",
+  "@androidControlsSize": {
+    "description": "The size of a control over the game."
+  },
+  "androidControlsRemove": "Remove",
+  "@androidControlsRemove": {
+    "description": "Removes one control."
+  },
+  "androidControlsSpace": "Space",
+  "@androidControlsSpace": {
+    "description": "The space bar."
+  },
+  "androidControlsLeftClick": "Left click",
+  "@androidControlsLeftClick": {
+    "description": "Of the mouse."
+  },
+  "androidControlsRightClick": "Right click",
+  "@androidControlsRightClick": {
+    "description": "Of the mouse."
+  },
+  "androidControlsLeftStick": "Left stick",
+  "@androidControlsLeftStick": {
+    "description": "Of a controller."
+  },
+  "androidControlsRightStick": "Right stick",
+  "@androidControlsRightStick": {
+    "description": "Of a controller."
+  },
+  "androidControlsDpad": "D-pad",
+  "@androidControlsDpad": {
+    "description": "Of a controller."
+  },
+  "androidControlsLookNote": "Its key takes the mouse to look around. The key again, or Esc, leaves it.",
+  "@androidControlsLookNote": {
+    "description": "Under the control that looks with the mouse."
+  },
+  "androidControlsSwipeNote": "Each key press is one swipe.",
+  "@androidControlsSwipeNote": {
+    "description": "Under the control that swipes."
+  },
+  "androidControlsEdit": "Edit the controls…",
+  "@androidControlsEdit": {
+    "description": "Opens the editor that places the controls."
+  },
+  "androidControlsUse": "Use the controls",
+  "@androidControlsUse": {
+    "description": "On or off, without losing them."
+  },
+  "androidControlsOpacity": "Opacity of the keys",
+  "@androidControlsOpacity": {
+    "description": "A submenu of percentages."
+  },
+  "androidControlsMacros": "Macros",
+  "@androidControlsMacros": {
+    "description": "A submenu: touches recorded to be made again."
+  },
+  "androidControlsMacro": "Macro",
+  "@androidControlsMacro": {
+    "description": "The name of a new macro, before its number."
+  },
+  "androidControlsRecord": "Record a macro",
+  "@androidControlsRecord": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsRecording": "Recording what you touch",
+  "@androidControlsRecording": {
+    "description": "Over the game while a macro is recorded."
+  },
+  "androidControlsPlay": "Play",
+  "@androidControlsPlay": {
+    "description": "Makes a macro's touches."
+  },
+  "androidControlsMacroSave": "Save the macro",
+  "@androidControlsMacroSave": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsMacroText": "Its key makes the same touches once, and pressed again stops them. Many online games ban macros.",
+  "@androidControlsMacroText": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsName": "Name",
+  "@androidControlsName": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsSave": "Save",
+  "@androidControlsSave": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsCancel": "Cancel",
+  "@androidControlsCancel": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsImport": "Import…",
+  "@androidControlsImport": {
+    "description": "Controls from a file."
+  },
+  "androidControlsExport": "Export…",
+  "@androidControlsExport": {
+    "description": "Controls to a file."
+  },
+  "androidControlsImportText": "This game's controls are replaced by the file's.",
+  "@androidControlsImportText": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsImportFailed": "That file has no controls.",
+  "@androidControlsImportFailed": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsReset": "Back to the starting controls",
+  "@androidControlsReset": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsResetText": "What you changed in this game's controls is lost. Your macros stay.",
+  "@androidControlsResetText": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsZoom": "Zoom",
+  "@androidControlsZoom": {
+    "description": "Adds a control that pinches."
+  },
+  "androidControlsZoomIn": "Closer",
+  "@androidControlsZoomIn": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsZoomOut": "Farther",
+  "@androidControlsZoomOut": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsZoomNote": "The mouse wheel also zooms.",
+  "@androidControlsZoomNote": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsSkill": "Aimed skill",
+  "@androidControlsSkill": {
+    "description": "Adds a skill that goes to where the pointer is, for arena games."
+  },
+  "androidControlsSkillNote": "Hold the key, point with the mouse and let go to cast it.",
+  "@androidControlsSkillNote": {
+    "description": "In the controls' menu, or a question it asks."
+  },
+  "androidControlsTaps": "Taps",
+  "@androidControlsTaps": {
+    "description": "How many taps each press gives."
+  },
+  "androidShake": "Shake",
+  "@androidShake": {
+    "description": "A button of Android's bar."
+  },
+  "androidMute": "Mute",
+  "@androidMute": {
+    "description": "A button of Android's bar."
+  },
+  "androidFolder": "Screenshots folder",
+  "@androidFolder": {
+    "description": "A button of Android's bar."
+  },
+  "androidTrim": "Free memory (closes what is in the background)",
+  "@androidTrim": {
+    "description": "A button of Android's bar."
+  },
+  "androidInstallShort": "Install an app file",
+  "@androidInstallShort": {
+    "description": "A button of Android's bar."
+  },
+  "androidOwnWindow": "Move to its own window",
+  "@androidOwnWindow": {
+    "description": "Button of Android's bar: Android shows in a window apart from Bodega's."
+  },
+  "androidInWindow": "Android is in its own window.",
+  "@androidInWindow": {
+    "description": "In place of Android's screen while it shows in a window apart."
+  },
+  "androidBring": "Bring it back here",
+  "@androidBring": {
+    "description": "Button under androidInWindow."
+  },
+  "androidScreenLabel": "Android's screen",
+  "@androidScreenLabel": {
+    "description": "What a screen reader says of Android's picture."
+  },
+  "androidHideSide": "Hide the side bar",
+  "@androidHideSide": {
+    "description": "Button beside Android's tabs: gives the game the space of Bodega's side bar."
+  },
+  "androidShowSide": "Show the side bar",
+  "@androidShowSide": {
+    "description": "Button beside Android's tabs, while Bodega's side bar is hidden."
+  },
+  "androidSettings": "Android settings",
+  "@androidSettings": {
+    "description": "Last button of Android's bar, and the title of what it shows."
+  },
+  "androidResolution": "Resolution",
+  "@androidResolution": {
+    "description": "Android setting; its values are like 1600 × 900."
+  },
+  "androidFps": "Frames per second, at most",
+  "@androidFps": {
+    "description": "Android setting; its values are numbers."
+  },
+  "androidMemory": "Memory",
+  "@androidMemory": {
+    "description": "Android setting; its values are each a sizeGigabytes."
+  },
+  "androidCores": "Processor cores",
+  "@androidCores": {
+    "description": "Android setting; its values are numbers."
+  },
+  "androidSettingsNote": "More resolution, memory and cores leave less for the Mac.",
+  "@androidSettingsNote": {
+    "description": "Under the Android settings."
+  },
+  "androidRestartNeeded": "Android must restart to use the changes",
+  "@androidRestartNeeded": {
+    "description": "In the Android settings, when one waits for its next start."
+  },
+  "androidRestartNote": "What is open closes.",
+  "@androidRestartNote": {
+    "description": "Under androidRestartNeeded."
+  },
+  "androidRestart": "Restart Android",
+  "@androidRestart": {
+    "description": "Button beside androidRestartNeeded."
+  },
+  "androidCloseApp": "Close {name}",
+  "@androidCloseApp": {
+    "description": "Closes an app of Android, on its tab.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Zone Racer"
+      }
+    }
+  },
+  "androidMore": "Options for {name}",
+  "@androidMore": {
+    "description": "Button on an app of Android's home: opens a menu to open, close or uninstall it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Zone Racer"
+      }
+    }
+  },
+  "androidUninstallTitle": "Uninstall {name}?",
+  "@androidUninstallTitle": {
+    "description": "Title of the question before uninstalling an app from Android.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Zone Racer"
+      }
+    }
+  },
+  "androidRunning": "Running",
+  "@androidRunning": {
+    "description": "Chip on the Android page: Android runs, with its window open or not."
+  },
+  "androidAddApp": "Install an app",
+  "@androidAddApp": {
+    "description": "Row of the Android page: it installs an Android app from a file."
+  },
+  "androidAddAppNote": "APK, XAPK, APKM or APKS files. You can also drop them on this window.",
+  "@androidAddAppNote": {
+    "description": "Under androidAddApp. The names are file types. Never say where to get apps."
+  },
+  "androidAppAdded": "App installed",
+  "@androidAppAdded": {
+    "description": "Toast on the Android page: an app was installed in Android."
+  },
+  "androidFileType": "Android apps",
+  "@androidFileType": {
+    "description": "The kind of file in the picker of the Android page."
+  },
+  "androidVersions": "Engine {engine}, Android {android}",
+  "@androidVersions": {
+    "description": "Row of the Android page: the installed versions.",
+    "placeholders": {
+      "engine": {
+        "type": "String",
+        "example": "0.1.0"
+      },
+      "android": {
+        "type": "String",
+        "example": "17"
+      }
+    }
+  },
+  "androidTakes": "It takes {size}, with your apps and games.",
+  "@androidTakes": {
+    "description": "Under androidVersions. size has its unit.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "4.2 GB"
+      }
+    }
+  },
+  "androidUpdate": "Update to {version}",
+  "@androidUpdate": {
+    "description": "Button of the Android page: installs the engine this Bodega brings. The apps stay.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.2.0"
+      }
+    }
+  },
+  "androidRemove": "Remove",
+  "@androidRemove": {
+    "description": "Button of the Android page beside Google Play, and the action of its dialogs."
+  },
+  "androidRemoveEngine": "Remove engine",
+  "@androidRemoveEngine": {
+    "description": "Button of the Android page and title of its dialog: the games stay."
+  },
+  "androidRemoveEngineConfirm": "Android stops. Your games and their data stay, for when you install it again.",
+  "@androidRemoveEngineConfirm": {
+    "description": "Message of the dialog titled androidRemoveEngine."
+  },
+  "androidRemoveAll": "Remove everything",
+  "@androidRemoveAll": {
+    "description": "Button of the Android page and title of its dialog: the games go too."
+  },
+  "androidRemoveAllConfirm": "This frees {size}. The games installed in Android and their saves are lost, and it can't be undone.",
+  "@androidRemoveAllConfirm": {
+    "description": "Message of the dialog titled androidRemoveAll. size has its unit.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "4.2 GB"
+      }
+    }
+  },
+  "androidGoogleRemove": "Remove Google Play",
+  "@androidGoogleRemove": {
+    "description": "Title of the dialog that asks before removing Google Play from Android."
+  },
+  "androidGoogleRemoveConfirm": "Android restarts without Google Play. Apps that need it may stop working.",
+  "@androidGoogleRemoveConfirm": {
+    "description": "Message of the dialog titled androidGoogleRemove."
+  },
+  "errAndroid": "{problem, select, damaged{The app wasn't installed: the file is damaged.} encrypted{The app wasn't installed: the file is encrypted.} only32{The app wasn't installed: it is only for 32-bit phones, and this Android runs 64-bit apps.} onlyX86{The app wasn't installed: it is only for Intel (x86) devices.} newerAndroid{The app wasn't installed: it needs a newer Android.} noSpace{Android has no space left. Uninstall an app and try again.} notInstalled{Install Android first, and then add the app again.} other{Android couldn't do it. Try again, or copy the details.}}",
+  "@errAndroid": {
+    "description": "Error on the Android page. problem is why: damaged, encrypted, only32, onlyX86, newerAndroid, noSpace, notInstalled or other.",
+    "placeholders": {
+      "problem": {
+        "type": "String",
+        "example": "damaged"
+      }
+    }
   }
 }

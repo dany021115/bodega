@@ -293,6 +293,7 @@ Future<void> main(List<String> args) async {
       return results.every((r) => r.ok) ? 0 : 1;
     },
     ['switch', ...final rest] => switchVerb(rest, stdout),
+    ['android', ...final rest] => androidVerb(rest, stdout),
     ['lan', ...final rest] => lanVerb(rest, stdout),
     _ => runtimeVerb(args, stdout),
   };

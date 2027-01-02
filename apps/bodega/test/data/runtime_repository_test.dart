@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '_home.dart';
 
-/// A Mac with no host issue, whose capabilities say [switchGames] (SA8).
+/// A Mac with no host issue, whose capabilities say [switchGames] (SA8) and
+/// Android's (android-support AN1).
 class _Host extends engine.MacPlatform {
   const _Host({required this.switchGames});
 
@@ -31,6 +32,7 @@ class _Host extends engine.MacPlatform {
       gameMode: mac.gameMode,
       syncModes: mac.syncModes,
       switchGames: switchGames,
+      androidGames: switchGames,
       dxvkAsync: mac.dxvkAsync,
       retina: mac.retina,
       lanPlay: mac.lanPlay,
@@ -80,7 +82,10 @@ void main() {
       );
       expect(status.issues, isEmpty);
       expect(status.capabilities.switchGames, switchGames);
+      expect(status.capabilities.androidGames, switchGames);
     }
     expect(const HostCapabilities().switchGames, isTrue);
+    // Never offered until the engine says so.
+    expect(const HostCapabilities().androidGames, isFalse);
   });
 }

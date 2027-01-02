@@ -108,6 +108,7 @@ final failures = <EngineFailure>[
   const HomeUnavailable('/Volumes/d/Bodega'),
   const BadDataFolder('/Users/q', DataFolderProblem.notEmpty),
   ...switchFailures.keys,
+  const AndroidFailed(AndroidProblem.damaged, 'the file is damaged'),
 ];
 
 /// The failures of the dependencies, each with its message as DE10 and RE5
@@ -185,6 +186,7 @@ String? hintOf(EngineFailure failure) => switch (failure) {
   BadBottleName() ||
   BadWindowsPath() ||
   BadUserName() ||
+  AndroidFailed() ||
   AppNotFound() ||
   AppAlreadyAdded() ||
   MissingFile() ||
@@ -253,10 +255,10 @@ void main() {
     }
   });
 
-  test('the list holds each of the 51 failures', () {
+  test('the list holds each of the 52 failures', () {
     expect(
       failures.map((failure) => failure.runtimeType).toSet(),
-      hasLength(51),
+      hasLength(52),
     );
   });
 

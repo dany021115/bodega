@@ -173,6 +173,7 @@ class LinuxPlatform extends HostPlatform {
     gameMode: _onPath('gamemoderun'),
     syncModes: const ['none'],
     switchGames: emulators.supported,
+    androidGames: false,
     dxvkAsync: false,
     lanPlay: true,
   );

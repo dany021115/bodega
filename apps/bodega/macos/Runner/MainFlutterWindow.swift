@@ -41,8 +41,37 @@ class MainFlutterWindow: NSWindow {
     self.keepButtonsInset()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    // desktop_drop lays a view over the whole page for the files dropped on it,
+    // and that view would take the clicks meant for Android's screen
+    // (AndroidScreen.swift). Without them it still gets the drops: AppKit looks
+    // for those by the types a view registered, not by its hit test. A class of
+    // its own, because AppKit reads once whether a class has a hit test: one
+    // added to the plugin's own class is never asked for real clicks (27.2).
+    let noHit: @convention(block) (NSView, NSPoint) -> NSView? = { _, _ in nil }
+    for view in flutterViewController.view.subviews where !view.registeredDraggedTypes.isEmpty {
+      guard let quiet = objc_allocateClassPair(type(of: view), "BodegaDropTarget", 0) else { continue }
+      class_addMethod(
+        quiet, #selector(NSView.hitTest(_:)), imp_implementationWithBlock(noHit), "@@:{CGPoint=dd}")
+      objc_registerClassPair(quiet)
+      object_setClass(view, quiet)
+    }
+    flutterViewController.registrar(forPlugin: "AndroidScreen").register(
+      AndroidScreenFactory(flutterViewController.engine.binaryMessenger), withId: AndroidScreenFactory.type)
     Self.menu = FlutterMethodChannel(
       name: "bodega/menu", binaryMessenger: flutterViewController.engine.binaryMessenger)
+    // Android's section gives a game the whole screen, and asks for it.
+    Self.menu?.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "toggleFullScreen" else { return result(FlutterMethodNotImplemented) }
+      self?.toggleFullScreen(nil)
+      result(nil)
+    }
+    for (name, full) in [
+      (NSWindow.didEnterFullScreenNotification, true), (NSWindow.didExitFullScreenNotification, false),
+    ] {
+      NotificationCenter.default.addObserver(forName: name, object: self, queue: .main) { _ in
+        Self.menu?.invokeMethod("fullScreen", arguments: full)
+      }
+    }
 
     // Games open the microphone (voice chat) through Wine, and macOS asks
     // Bodega. Asked here, once, so no game waits on the question with its
