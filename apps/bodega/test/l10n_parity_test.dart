@@ -21,12 +21,17 @@ const _esFile = 'app_es.arb';
 /// Words a Spanish message may keep from its English one (check 4), matched
 /// whole and ignoring case, a name of several words as a whole.
 const _sameInBothLanguages = {
+  // The same words in Spanish: the Android controls (AN6).
+  'Macro',
+  'Macros',
+  'Zoom',
   // The name of a settings pane in both languages, as in System Settings.
   'General',
   // The same word in Spanish: the bottle's environment variables (EA1).
   'variable',
   'variables',
   // Brand and product names the app shows.
+  'Android',
   'Apple',
   'ARM64',
   'AreWeAntiCheatYet',

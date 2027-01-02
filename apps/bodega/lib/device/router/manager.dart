@@ -9,6 +9,7 @@ class RouterManager {
     AppRoute.setup: (_) => '/setup',
     AppRoute.library: (_) => '/library',
     AppRoute.switchGames: (_) => '/switch',
+    AppRoute.android: (_) => '/android',
     AppRoute.catalog: (_) => '/catalog',
     AppRoute.catalogDetail: (p) => '/catalog/${p['id']}',
     AppRoute.games: (_) => '/games',

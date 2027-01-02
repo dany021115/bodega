@@ -41,7 +41,8 @@ abstract class PortSocket with _$PortSocket {
 
   /// A TCP socket that waits for connections: a browser or a friend can
   /// reach it (AP10).
-  bool get listening => protocol == PortProtocol.tcp && state == TcpState.listen;
+  bool get listening =>
+      protocol == PortProtocol.tcp && state == TcpState.listen;
 
   /// TCP in LISTEN and UDP: what the dialog lists before connections (AP9).
   bool get open => listening || protocol == PortProtocol.udp;

@@ -704,3 +704,16 @@ final class BadDataFolder extends EngineFailure {
       'the disk of $path cannot hold symbolic links, which Wine needs',
   };
 }
+
+/// The Android engine did not do what was asked (android-support AN5).
+final class AndroidFailed extends EngineFailure {
+  const AndroidFailed(this.problem, this.said);
+
+  final AndroidProblem problem;
+
+  /// The engine's own words, in English.
+  final String said;
+
+  @override
+  String get message => 'Android: $said';
+}

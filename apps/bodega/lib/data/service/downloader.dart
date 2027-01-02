@@ -17,14 +17,14 @@ class Downloader {
   @visibleForTesting
   bool httpsOnly = true;
 
-  /// The bytes free where [dir] lives, or null when the system does not say.
-  @visibleForTesting
+  /// The bytes free where a folder lives, or null when the system does not say.
   Future<int?> Function(String dir) freeSpace = _freeBytes;
 
   /// What stays free after a download, so the disk is not left full.
   static const reserve = 200 * 1000 * 1000;
 
-  /// Returns [dest], or null if [cancel] fired, which removes the `.part`. Any
+  /// Returns [dest], or null if [cancel] fired, which removes the `.part`
+  /// unless [keepPart], for a big file that should go on where it stopped. Any
   /// other failure leaves it, for the next attempt to resume.
   // ponytail: no If-Range; a file changed on the server between two attempts
   // ends up mixed. Installers without a checksum would fail when run; send the
@@ -33,6 +33,7 @@ class Downloader {
     String url,
     String dest, {
     required CancelToken cancel,
+    bool keepPart = false,
     void Function(int received, int? total)? onProgress,
   }) async {
     _requireHttps(Uri.parse(url));
@@ -61,7 +62,13 @@ class Downloader {
       // The leftover is already whole, or longer than the file now is.
       if (response.statusCode == 416) {
         part.deleteSync();
-        return await fetch(url, dest, cancel: cancel, onProgress: onProgress);
+        return await fetch(
+          url,
+          dest,
+          cancel: cancel,
+          keepPart: keepPart,
+          onProgress: onProgress,
+        );
       }
 
       // A server that ignores Range answers 200: from zero (design §4).
@@ -104,7 +111,7 @@ class Downloader {
       return dest;
     } on DioException catch (e) {
       if (!CancelToken.isCancel(e)) rethrow;
-      if (part.existsSync()) part.deleteSync();
+      if (!keepPart && part.existsSync()) part.deleteSync();
       return null;
     }
   }

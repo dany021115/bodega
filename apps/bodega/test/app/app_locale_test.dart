@@ -5,6 +5,7 @@
 // (L5).
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:bodega/app/bloc/android/android_bloc.dart';
 import 'package:bodega/app/bloc/backends/backends_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/catalog/catalog_bloc.dart';
@@ -60,6 +61,9 @@ class _MockInstall extends MockBloc<InstallEvent, InstallState>
 class _MockLibrary extends MockBloc<LibraryEvent, LibraryState>
     implements LibraryBloc {}
 
+class _MockAndroid extends MockBloc<AndroidEvent, AndroidState>
+    implements AndroidBloc {}
+
 class _MockSwitch extends MockBloc<SwitchEvent, SwitchState>
     implements SwitchBloc {}
 
@@ -109,6 +113,7 @@ void main() {
       ..registerSingleton<InstallBloc>(_MockInstall())
       ..registerSingleton<LibraryBloc>(_MockLibrary())
       ..registerSingleton<SwitchBloc>(_MockSwitch())
+      ..registerSingleton<AndroidBloc>(_MockAndroid())
       ..registerSingleton<DependenciesBloc>(_MockDependencies())
       ..registerSingleton<ViewModeBloc>(_MockViewMode())
       ..registerSingleton<SectionsBloc>(_MockSections())

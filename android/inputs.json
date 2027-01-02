@@ -1,0 +1,11 @@
+{
+  "avo": {
+    "url": "https://github.com/nizwar/avo.git",
+    "commit": "8758854f168bcc1f13e9988e3177d2f03407994a"
+  },
+  "image": {
+    "android": "17",
+    "sdk": 37,
+    "build": "16644040"
+  }
+}

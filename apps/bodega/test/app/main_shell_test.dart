@@ -6,6 +6,7 @@ import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/shared/widgets/language_menu.dart';
 import 'package:bodega/app/shared/widgets/app_version.dart';
 import 'package:bodega/app/shared/widgets/main_shell.dart';
+import 'package:bodega/app/shared/widgets/shell_state.dart';
 import 'package:bodega/app/shared/widgets/side_bar.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/domain/entities/bottle.dart';
@@ -432,9 +433,8 @@ void main() {
       await pumpBar(tester, '/library');
       await tester.tap(find.text(en.navImportBottle));
       await tester.pumpAndSettle();
-      verify(
-        () => bottles.add(const BottlesEvent.import('/d/steam.tar.gz')),
-      ).called(1);
+      verify(() => bottles.add(const BottlesEvent.import('/d/steam.tar.gz')))
+          .called(1);
     });
 
     testWidgets('cancelling the file dialog imports nothing', (tester) async {
@@ -464,5 +464,19 @@ void main() {
       verify(() => bottles.add(const BottlesEvent.load())).called(1);
       verify(() => library.add(const LibraryEvent.load())).called(1);
     });
+  });
+
+  testWidgets('a game hides the side bar, and the section stays as it was '
+      '(android-support AN19)', (tester) async {
+    await pumpShell(tester, 1200);
+    final page = tester.element(find.byKey(const ValueKey('page')));
+    addTearDown(() => sideBarHidden.value = false);
+    sideBarHidden.value = true;
+    await tester.pump();
+    expect(find.byType(SideBar), findsNothing);
+    expect(tester.element(find.byKey(const ValueKey('page'))), same(page));
+    sideBarHidden.value = false;
+    await tester.pump();
+    expect(find.byType(SideBar), findsOneWidget);
   });
 }

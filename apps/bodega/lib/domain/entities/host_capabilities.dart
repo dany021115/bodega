@@ -19,6 +19,10 @@ abstract class HostCapabilities with _$HostCapabilities {
     /// apps users make of them: the Mac only, for now.
     @Default(true) bool switchGames,
 
+    /// Android in a window, an optional download: Macs with Apple silicon
+    /// (android-support AN1).
+    @Default(false) bool androidGames,
+
     /// DXVK's async compiling: only the Mac's DXVK reads it (RE8).
     @Default(false) bool dxvkAsync,
 

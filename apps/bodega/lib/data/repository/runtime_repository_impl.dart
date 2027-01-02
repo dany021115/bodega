@@ -42,6 +42,7 @@ class RuntimeRepositoryImpl implements RuntimeRepository {
         gameMode: caps.gameMode,
         syncModes: caps.syncModes,
         switchGames: caps.switchGames,
+        androidGames: caps.androidGames,
         dxvkAsync: caps.dxvkAsync,
         nativeEngine: nativeEngineHere(),
         lanPlay: caps.lanPlay,

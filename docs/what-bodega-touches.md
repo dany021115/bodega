@@ -25,6 +25,8 @@ What Bodega downloads only when you ask, each file checked by SHA-256 or GitHub'
 |---|---|
 | `github.com` (release downloads) | A Bodega update; Mach9's DMG; Wine Mono; SDL2, DXMT and DXVK-macOS when they need reinstalling |
 | `api.github.com` | The release of the Wine Mono version Mach9 names |
+| `github.com` (release downloads), on a Mac | The optional Android engine, and Google Play's package (MindTheGapps) if you choose it |
+| `androidbuild-pa.googleapis.com` and Google's storage it points to, on a Mac | Android's system image, 1.1 GB, if you install Android. Android itself then uses the network as any Android does |
 | `raw.githubusercontent.com` | The core fonts and `d3dcompiler_47`, from the copies winetricks uses, at a pinned commit |
 | `download.microsoft.com`, `download.visualstudio.microsoft.com` | Windows runtimes: Visual C++, .NET Framework 4.8, D3DX9, D3DX10, D3DX11, XACT |
 | `msedge.sf.dl.delivery.mp.microsoft.com` | Microsoft Edge WebView2 (Microsoft's Fixed Version runtime, one 439 MB cabinet) |

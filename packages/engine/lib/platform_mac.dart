@@ -176,6 +176,7 @@ class MacPlatform extends HostPlatform {
     gameMode: false,
     syncModes: const ['msync', 'none'],
     switchGames: emulators.supported,
+    androidGames: androidBlock != RuntimeBlock.appleSiliconOnly,
     dxvkAsync: true,
     lanPlay: true,
   );
@@ -370,7 +371,12 @@ class MacPlatform extends HostPlatform {
   Map<String, String> perfEnv(String bottleDir) => const {};
 
   @override
-  RuntimeBlock? get mach9Block => (_mach9Block ??= (_readMach9Block(),)).$1;
+  RuntimeBlock? get mach9Block =>
+      (_mach9Block ??= (_readBlock(mach9Identity.minimumMacos),)).$1;
+
+  @override
+  RuntimeBlock? get androidBlock =>
+      (_androidBlock ??= (_readBlock(androidEngine.minimumMacos),)).$1;
 
   @override
   Future<String> signingTeam(String path, {bool deep = false}) async {
@@ -527,7 +533,10 @@ bool lsofNamesUnder(String output, String home) {
 /// [MacPlatform.mach9Block], read once: neither changes while Bodega runs.
 (RuntimeBlock?,)? _mach9Block;
 
-RuntimeBlock? _readMach9Block() {
+/// [MacPlatform.androidBlock], as [_mach9Block].
+(RuntimeBlock?,)? _androidBlock;
+
+RuntimeBlock? _readBlock(String minimumMacos) {
   String ask(String exe, List<String> args) {
     try {
       return '${Process.runSync(exe, args).stdout}'.trim();
@@ -540,7 +549,7 @@ RuntimeBlock? _readMach9Block() {
     return RuntimeBlock.appleSiliconOnly;
   }
   final version = ask('/usr/bin/sw_vers', ['-productVersion']);
-  return _versionAtLeast(version, mach9Identity.minimumMacos)
+  return _versionAtLeast(version, minimumMacos)
       ? null
       : RuntimeBlock.macosTooOld;
 }

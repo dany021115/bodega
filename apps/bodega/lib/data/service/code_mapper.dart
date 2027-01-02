@@ -1,3 +1,4 @@
+import 'package:bodega/domain/entities/android_problem.dart';
 import 'package:bodega/domain/entities/data_folder_problem.dart';
 import 'package:bodega/domain/entities/backend_role.dart';
 import 'package:bodega/domain/entities/gptk_step.dart';
@@ -124,4 +125,15 @@ DataFolderProblem dataFolderProblemOf(engine.DataFolderProblem problem) =>
     switch (problem) {
       engine.DataFolderProblem.notEmpty => DataFolderProblem.notEmpty,
       engine.DataFolderProblem.noLinks => DataFolderProblem.noLinks,
+    };
+
+AndroidProblem androidProblemOf(engine.AndroidProblem problem) =>
+    switch (problem) {
+      engine.AndroidProblem.damaged => AndroidProblem.damaged,
+      engine.AndroidProblem.encrypted => AndroidProblem.encrypted,
+      engine.AndroidProblem.only32 => AndroidProblem.only32,
+      engine.AndroidProblem.onlyX86 => AndroidProblem.onlyX86,
+      engine.AndroidProblem.newerAndroid => AndroidProblem.newerAndroid,
+      engine.AndroidProblem.noSpace => AndroidProblem.noSpace,
+      engine.AndroidProblem.other => AndroidProblem.other,
     };

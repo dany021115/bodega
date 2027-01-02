@@ -1,10 +1,15 @@
+import 'package:bodega/app/bloc/android/android_bloc.dart';
 import 'package:bodega/app/bloc/bottles/bottles_bloc.dart';
 import 'package:bodega/app/bloc/dependencies/dependencies_bloc.dart';
+import 'package:bodega/app/bloc/setup/setup_bloc.dart';
 import 'package:bodega/app/presentation/add_app/add_app_dialog.dart';
+import 'package:bodega/app/router.dart';
 import 'package:bodega/device/helpers/app_toast.dart';
+import 'package:bodega/device/router/manager.dart';
 import 'package:bodega/device/theme/radius.dart';
 import 'package:bodega/device/theme/spacing.dart';
 import 'package:bodega/device/theme/typography.dart';
+import 'package:bodega/domain/entities/android_status.dart';
 import 'package:bodega/domain/entities/bottle.dart';
 import 'package:bodega/domain/entities/runtime_kind.dart';
 import 'package:bodega/l10n/l10n.dart';
@@ -32,6 +37,16 @@ class _ProgramDropState extends State<ProgramDrop> {
   Future<void> _dropped(List<DropItem> items) async {
     if (!_free) return;
     final l10n = context.l10n;
+    final androidApps = [
+      for (final item in items)
+        if (item is! DropItemDirectory && isAndroidFile(item.path)) item.path,
+    ];
+    if (androidApps.isNotEmpty &&
+        context.read<SetupBloc>().state.capabilities.androidGames) {
+      // AN5. The page tells how it goes, or that Android is not installed.
+      context.read<AndroidBloc>().add(AndroidEvent.addApps(androidApps));
+      return RouterManager.go(AppRoute.android, context: context);
+    }
     final programs = items.where(
       (item) =>
           item is! DropItemDirectory &&

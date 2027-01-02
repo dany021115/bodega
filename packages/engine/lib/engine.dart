@@ -14,6 +14,7 @@ import 'catalog_data.dart';
 import 'fixes_data.dart';
 import 'probe_data.dart';
 
+part 'android.dart';
 part 'apps.dart';
 part 'backends.dart';
 part 'bottle_files.dart';

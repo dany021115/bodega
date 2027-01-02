@@ -67,6 +67,10 @@ On Linux, see [Install](#install), then follow the same steps from step 5.
   Downloads, and in the folders right inside it, for a file named `prod.keys`, without opening it,
   and offers its folder: nothing is copied until you click. Bodega launches the games with Ryubing, and also opens
   Switch games you made into Mac apps with nxnative.
+- **Android games on the Mac (first version).** An optional download puts a whole Android inside
+  Bodega's window, on macOS 15 or later: install APK files, or add Google Play and sign in yourself.
+  Each game has keys, mouse and controller controls you can place over the picture. Android runs in
+  a virtual machine and does not hide it, so games that refuse emulators will not start.
 - **Play with friends.** LAN games with friends on other networks, on the Mac, on Linux and on
   Windows (where Bodega has only the rooms): one
   of you opens a room and sends its code, and up to 8 players join it, as if on one network.
@@ -206,6 +210,7 @@ releases.
 |---|---|
 | [apps/bodega](apps/bodega) | The Flutter app, for macOS and Linux, and its rooms-only build for Windows |
 | [packages/engine](packages/engine) | The engine (pure Dart) and the `bodega` CLI |
+| [android](android) | `Bodega Android.app`, the optional Android engine for the Mac (Swift), built on Avo |
 | [wine](wine) | The recipe and patches that build Wine and its host libraries |
 | [lan](lan) | `bodega-lan`, the rooms' helper (Rust), and how to run the relay |
 | [packaging](packaging) | Packaging files for Linux (Debian, Arch, AppImage), macOS and Windows (Inno Setup) |
@@ -233,6 +238,9 @@ Releases bundle third-party components under their own licenses, among them Wine
 MoltenVK, vkd3d and SDL2: see [wine/NOTICE.md](wine/NOTICE.md) and
 [packaging/linux/LICENSES](packaging/linux/LICENSES).
 
+The Android engine is downloaded, never bundled. It is built on Avo (Apache-2.0), whose virtual
+machine is under the BSD 3-Clause License; Android's system image comes from Google's own server.
+
 The Native engine is downloaded, never bundled, and never modified: Mach9 (Zlib, © 2026 Alexander
 Theißen) with what it ships, among them mtld3d (Zlib), FEX (MIT), DXMT and vkd3d-proton, and Wine
 Mono (MIT/MPL), downloaded from WineHQ. Each keeps its own license.
@@ -245,8 +253,9 @@ Mono (MIT/MPL), downloaded from WineHQ. Each keeps its own license.
   Bodega builds on.
 - [Mach9](https://github.com/athei/mach9) by Alexander Theißen, the Native engine, with mtld3d
   and FEX.
+- [Avo](https://github.com/nizwar/avo), which the Android engine is built on.
 - DXVK, DXMT, MoltenVK, vkd3d-proton, Wine Mono, SDL and AreWeAntiCheatYet.
 
-Bodega is not affiliated with Apple, CodeWeavers or Nintendo. CrossOver is a trademark of
-CodeWeavers, D3DMetal and Game Porting Toolkit belong to Apple, and Nintendo Switch is a
-trademark of Nintendo.
+Bodega is not affiliated with Apple, CodeWeavers, Google or Nintendo. CrossOver is a trademark of
+CodeWeavers, D3DMetal and Game Porting Toolkit belong to Apple, Android and Google Play are
+trademarks of Google LLC, and Nintendo Switch is a trademark of Nintendo.

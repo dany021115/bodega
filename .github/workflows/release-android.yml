@@ -1,0 +1,99 @@
+# Builds the optional Android engine (android/) and publishes it as android-<version>, the release
+# that packages/engine/lib/android.dart pins. Manual dispatch only: macOS runner time.
+# Raise the version in android/Info.plist and android.dart together; a published one never changes.
+name: release-android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-android
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the version is new
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' android/Info.plist)
+          if gh release view "android-$version" >/dev/null 2>&1; then
+            echo "::error::android-$version is already published."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: |
+          set -euo pipefail
+          for tool in cmake ninja; do command -v "$tool" >/dev/null || brew install "$tool"; done
+          android/build.sh
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir dist
+          ditto -c -k --keepParent "android/build/Bodega Android.app" "dist/Bodega-Android-$VERSION.zip"
+          # The licences and the source of what is inside go with it.
+          tar -czf dist/android-src.tar.gz --exclude android/build --exclude android/.build android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-engine
+          retention-days: 1
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: android-${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-engine
+          path: dist/
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -- * > ../SHA256SUMS-android)
+          mv SHA256SUMS-android dist/
+          cat dist/SHA256SUMS-android
+      # As release-macos: Bodega installs the engine only when this checks against its public key.
+      - name: Sign the checksums
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::error::The RELEASE_SIGNING_KEY secret is empty: the app would refuse this engine."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/key.pem"
+          (umask 077 && printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key")
+          openssl dgst -sha256 -sign "$key" -out dist/SHA256SUMS-android.sig dist/SHA256SUMS-android
+          rm -f "$key"
+          openssl dgst -sha256 -verify packaging/release-key.pub \
+            -signature dist/SHA256SUMS-android.sig dist/SHA256SUMS-android
+      # Not the latest release: that is always an app's.
+      - name: Publish
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" dist/* --latest=false --target "$GITHUB_SHA" \
+            --title "Android engine ${TAG#android-}" \
+            --notes "The optional Android engine that Bodega downloads when you install Android in it. Nothing to download by hand."

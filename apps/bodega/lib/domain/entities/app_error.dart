@@ -1,3 +1,4 @@
+import 'package:bodega/domain/entities/android_problem.dart';
 import 'package:bodega/domain/entities/data_folder_problem.dart';
 import 'package:bodega/domain/entities/dependency.dart';
 import 'package:bodega/domain/entities/path_problem.dart';
@@ -263,6 +264,12 @@ sealed class AppError with _$AppError implements Exception {
   /// [source], picked as keys, is no `.keys` file and holds none.
   const factory AppError.noSwitchKeys(String source, {String? detail}) =
       NoSwitchKeysError;
+
+  // Android.
+
+  /// Android did not do what was asked, or did not take an app, for [problem].
+  const factory AppError.android(AndroidProblem problem, {String? detail}) =
+      AndroidError;
 
   // Downloads and updates.
 
